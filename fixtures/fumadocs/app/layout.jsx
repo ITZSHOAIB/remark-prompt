@@ -13,7 +13,7 @@ export default function RootLayout({ children }) {
           <PromptClient />
           <DocsLayout
             tree={source.pageTree}
-            nav={{ title: "Fumadocs prompt fixture" }}
+            nav={{ title: "remark-prompt on Fumadocs" }}
           >
             {children}
           </DocsLayout>

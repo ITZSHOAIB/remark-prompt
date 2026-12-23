@@ -7,6 +7,7 @@ import { satteriPrompt } from "remark-prompt/satteri";
 import { promptOptions } from "../options.mjs";
 
 export default defineConfig({
+  site: "https://remark-prompt.sohab.dev",
   base: "/starlight/",
   trailingSlash: "always",
   markdown: {
@@ -14,11 +15,9 @@ export default defineConfig({
   },
   integrations: [
     starlight({
-      title: "Starlight prompt fixture",
-      sidebar: [
-        { label: "Prompt fixtures", slug: "" },
-        { label: "Prompt fences", slug: "fences" },
-      ],
+      title: "remark-prompt on Starlight",
+      // Only the demo page. The test pages are reached by address.
+      sidebar: [{ label: "Prompts in your docs", slug: "" }],
     }),
     mdx(),
     promptAssets(),

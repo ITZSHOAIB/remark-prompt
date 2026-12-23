@@ -13,6 +13,7 @@
       "!**/node_modules",
       "!tsconfig.json",
       "!**/coverage",
+      "!!demo-dist",
       "!!fixtures/docusaurus/.docusaurus",
       "!!fixtures/docusaurus/build",
       "!!fixtures/starlight/.astro",

@@ -1,13 +1,16 @@
 import { AxeBuilder } from "@axe-core/playwright";
 import { test as base, expect } from "@playwright/test";
 
-// Known problems in the hosts' own code blocks, allowed only inside
-// `.remark-prompt-source`: Docusaurus's Prism theme has a low-contrast token,
-// and Starlight's Expressive Code doesn't make a hidden block focusable.
+// Known problems in the hosts' own themes, allowed only where the theme decides:
+// the code block, and links in the preview. Docusaurus's Prism theme and link
+// color, and Fumadocs's Shiki theme, have low-contrast colors. Starlight's
+// Expressive Code doesn't make a hidden block focusable, and makes each block that
+// scrolls sideways a region with no name.
+const themed = ".remark-prompt-source, .remark-prompt-preview a";
 const allowed = {
   docusaurus: ["color-contrast"],
-  starlight: ["scrollable-region-focusable"],
-  fumadocs: [],
+  starlight: ["scrollable-region-focusable", "landmark-unique"],
+  fumadocs: ["color-contrast"],
 };
 // Starlight loads a new document for every link.
 const clientNavigation = { docusaurus: true, starlight: false, fumadocs: true };
@@ -66,10 +69,39 @@ const copies = async (page, prompt) => {
   await expect.poll(() => clipboard(page)).toBe(await promptText(prompt));
 };
 
+const looksSelected = (prompt, name) =>
+  viewLabel(prompt, name).evaluate(
+    (label) => getComputedStyle(label).textDecorationLine === "underline",
+  );
+
 const checkViews = async (prompt, view) => {
+  expect(await looksSelected(prompt, "Preview")).toBe(view === "preview");
+  expect(await looksSelected(prompt, "Markdown")).toBe(view === "markdown");
   await expect(preview(prompt)).toBeVisible({ visible: view === "preview" });
   await expect(source(prompt)).toBeVisible({ visible: view === "markdown" });
 };
+
+test("links to each site, and has no accessibility violations", async ({
+  page,
+}) => {
+  await page.goto("/");
+  const { violations } = await new AxeBuilder({ page }).analyze();
+  expect(violations).toEqual([]);
+  for (const host of Object.keys(allowed)) {
+    await page.getByRole("link", { name: host }).click();
+    await expect(page).toHaveURL(`/${host}/`);
+    await expect(block(page, "Add remark-prompt")).toBeVisible();
+    await page.goBack();
+  }
+});
+
+test("answers unknown addresses with a 404 page", async ({ page }) => {
+  for (const route of ["nope", "nope/deeper/", "docusaurus/nope/"]) {
+    const response = await page.goto(`/${route}`);
+    expect(response.status(), route).toBe(404);
+    await expect(page.getByText(/not found/i).first()).toBeVisible();
+  }
+});
 
 for (const host of Object.keys(allowed)) {
   test.describe(host, () => {
@@ -91,6 +123,9 @@ for (const host of Object.keys(allowed)) {
     test("switches views by mouse and arrow keys", async ({ page }) => {
       await page.goto(`/${host}/fences/`);
       const prompt = block(page, "Add an example");
+      await page.emulateMedia({ forcedColors: "active" });
+      await checkViews(prompt, "preview");
+      await page.emulateMedia({ forcedColors: "none" });
       await checkViews(prompt, "preview");
       await viewLabel(prompt, "Markdown").click();
       await checkViews(prompt, "markdown");
@@ -103,6 +138,7 @@ for (const host of Object.keys(allowed)) {
     test("copies the exact text of every prompt", async ({ page }) => {
       for (const [route, count] of [
         ["", 2],
+        ["markdown/", 2],
         ["fences/", 5],
       ]) {
         await page.goto(`/${host}/${route}`);
@@ -235,7 +271,7 @@ for (const host of Object.keys(allowed)) {
         window.sameDocument = true;
       });
       await page.locator(`a[href="/${host}/"]:visible`).first().click();
-      const prompt = block(page, "Summarize **the work**");
+      const prompt = block(page, "Add remark-prompt");
       await expect(prompt).toBeVisible();
       expect(await page.evaluate(() => Boolean(window.sameDocument))).toBe(
         clientNavigation[host],
@@ -275,17 +311,17 @@ for (const host of Object.keys(allowed)) {
             const problems = [];
             for (const { id, help, nodes } of violations)
               for (const { target, html } of nodes) {
-                const inSource = await page
+                const isThemed = await page
                   .locator(target.join(" "))
                   .first()
-                  .evaluate((node) => !!node.closest(".remark-prompt-source"));
-                if (!(inSource && allowed[host].includes(id)))
+                  .evaluate((node, where) => !!node.closest(where), themed);
+                if (!(isThemed && allowed[host].includes(id)))
                   problems.push(`${state}: ${id}: ${help}: ${html}`);
               }
             expect(problems).toEqual([]);
           };
 
-          for (const route of ["", "fences/"]) {
+          for (const route of ["", "markdown/", "fences/"]) {
             await page.goto(`/${host}/${route}`);
             await expect(page.locator(".remark-prompt").first()).toBeVisible();
             await scan("as loaded");

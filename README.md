@@ -281,6 +281,7 @@ Everything is namespaced under `.remark-prompt`. The bundled stylesheet is small
 
 - `.remark-prompt-details` and `.remark-prompt-title`
 - `.remark-prompt-views`, `.remark-prompt-preview`, `.remark-prompt-source`
+- `.remark-prompt-view` and `.remark-prompt-view-preview`, the switch's radio buttons. They are visually hidden, so style the label after each one instead
 - `.remark-prompt-actions`, `.remark-prompt-copy` (`[data-copied]` for two seconds after a copy), `.remark-prompt-service` (a form, a link, or a button, by service)
 - `.remark-prompt-status`, the message after copying; empty until then, and read out by screen readers
 

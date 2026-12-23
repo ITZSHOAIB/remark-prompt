@@ -1,13 +1,20 @@
 // Builds every host from a clean cache, since a cached page prints no warnings,
-// and checks that the mistyped service in content/fences.mdx is reported.
+// checks that the mistyped service in content/fences.mdx is reported, and puts
+// the sites in demo-dist/ next to the start page. That folder is deployed.
 import assert from "node:assert/strict";
 import { spawn } from "node:child_process";
-import { rm } from "node:fs/promises";
+import { cp, rm } from "node:fs/promises";
 
 const caches = {
   docusaurus: [".docusaurus", "node_modules/.cache"],
   starlight: [".astro", "node_modules/.astro"],
   fumadocs: [".next", ".source"],
+};
+
+const outputs = {
+  docusaurus: "docusaurus/build/",
+  starlight: "starlight/dist/",
+  fumadocs: "fumadocs/out/",
 };
 
 async function build(host) {
@@ -46,3 +53,14 @@ for (const { host, code, output } of await Promise.all(
     `${host} prints the unknown-service warning`,
   );
 }
+
+const demo = new URL("../demo-dist/", import.meta.url);
+await rm(demo, { recursive: true, force: true });
+await cp(new URL("../demo/", import.meta.url), demo, {
+  recursive: true,
+  filter: (source) => !source.endsWith("README.md"),
+});
+for (const [host, output] of Object.entries(outputs))
+  await cp(new URL(output, import.meta.url), new URL(`${host}/`, demo), {
+    recursive: true,
+  });

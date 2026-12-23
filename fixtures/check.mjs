@@ -2,17 +2,9 @@ import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 
 const hosts = [
-  {
-    name: "docusaurus",
-    output: "docusaurus/build/",
-    highlighter: "prism-code",
-  },
-  {
-    name: "starlight",
-    output: "starlight/dist/",
-    highlighter: "expressive-code",
-  },
-  { name: "fumadocs", output: "fumadocs/out/", highlighter: "shiki" },
+  { name: "docusaurus", highlighter: "prism-code" },
+  { name: "starlight", highlighter: "expressive-code" },
+  { name: "fumadocs", highlighter: "shiki" },
 ];
 
 const prompts = (html) =>
@@ -42,9 +34,26 @@ async function loadsAsset(html, directory, basePath, extension, marker) {
   return false;
 }
 
-for (const { name, output, highlighter } of hosts) {
-  const directory = new URL(output, import.meta.url);
-  const markdown = await readFile(new URL("index.html", directory), "utf8");
+const demo = new URL("../demo-dist/", import.meta.url);
+const headers = await readFile(new URL("_headers", demo), "utf8");
+
+for (const { name, highlighter } of hosts) {
+  const directory = new URL(`${name}/`, demo);
+  assert.ok(
+    headers.includes(`/${name}/*\n  X-Robots-Tag: noindex`),
+    `${name} is kept out of search results`,
+  );
+  const home = await readFile(new URL("index.html", directory), "utf8");
+  assert.equal(prompts(home).length, 2, `${name} demo page`);
+  assert.doesNotMatch(
+    home,
+    new RegExp(`href="/${name}/(fences|markdown)/`),
+    `${name} demo page links to no test page`,
+  );
+  const markdown = await readFile(
+    new URL("markdown/index.html", directory),
+    "utf8",
+  );
   const mdx = await readFile(new URL("fences/index.html", directory), "utf8");
 
   assert.deepEqual(
@@ -98,7 +107,8 @@ for (const { name, output, highlighter } of hosts) {
 
   const basePath = `/${name}/`;
   for (const [route, html] of [
-    ["/", markdown],
+    ["/", home],
+    ["/markdown/", markdown],
     ["/fences/", mdx],
   ]) {
     const page = `${name} ${route}`;
