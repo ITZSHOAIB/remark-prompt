@@ -28,7 +28,8 @@ const el = (
 
 const text = (value: string): Text => ({ type: "text", value });
 
-export interface PromptInput extends Omit<PromptMeta, "services"> {
+export interface PromptInput
+  extends Omit<PromptMeta, "services" | "notServices"> {
   id: string;
   value: string;
   services: readonly ResolvedService[];

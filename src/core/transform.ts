@@ -31,7 +31,7 @@ const defaultLabels: Labels = {
   open: "Open in {service}",
 };
 
-// Adapters attach source locations to warnings. Current syntax stays silent.
+// Adapters attach source locations to warnings.
 type WarningSink = (message: string) => void;
 
 interface FileTransform {
@@ -63,7 +63,16 @@ export function createTransform(
   return () => {
     let count = 0;
 
-    const render = (value: string, meta: PromptMeta) => {
+    const render = (
+      value: string,
+      { notServices, ...meta }: PromptMeta,
+      warn: WarningSink,
+    ) => {
+      for (const id of new Set(meta.services)) {
+        if (registry.has(id) || notServices.includes(id)) continue;
+        const known = [...registry.keys()].join(", ");
+        warn(`Unknown service "${id}". Known services: ${known}.`);
+      }
       const named = meta.services.flatMap((id) => registry.get(id) ?? []);
       return buildPrompt(
         {
@@ -77,15 +86,15 @@ export function createTransform(
     };
 
     return {
-      fence(node) {
+      fence(node, warn) {
         if (node.lang !== "prompt" || !node.value.trim()) return;
-        return render(node.value, parseMeta(node.meta ?? ""));
+        return render(node.value, parseMeta(node.meta ?? ""), warn);
       },
-      directive(node, { source, labelText }) {
+      directive(node, { source, labelText, warn }) {
         if (node.name !== "prompt") return;
         const { value, ...meta } = readDirective(node, source(), labelText);
         if (!value.trim()) return;
-        return render(value, meta);
+        return render(value, meta, warn);
       },
     };
   };

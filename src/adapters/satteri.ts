@@ -29,6 +29,10 @@ export function satteriPrompt(
     ) => {
       const warn = (message: string) => {
         ctx.report({ message, node, severity: "warning" });
+        // Astro drops reports, so print it too. No line: Astro strips the
+        // frontmatter of `.md` files first, which shifts it.
+        const place = ctx.fileURL ? `${ctx.fileURL.href} ` : "";
+        console.warn(`[remark-prompt] ${place}${message}`);
       };
       return node.type === "code"
         ? transform.fence(node, warn)

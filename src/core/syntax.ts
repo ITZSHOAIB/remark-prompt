@@ -1,10 +1,13 @@
 import type { Node } from "mdast";
+import { validId } from "./services.js";
 
 export interface PromptMeta {
   title?: string;
   open: boolean;
   /** Words that may name services; the transform keeps the ones it knows. */
   services: string[];
+  /** The `services` that may mean something else, so an unknown one is no mistake. */
+  notServices: string[];
 }
 
 const titlePattern = /title=(?:"([^"]*)"|'([^']*)'|(\S+))/;
@@ -13,10 +16,12 @@ const titlePattern = /title=(?:"([^"]*)"|'([^']*)'|(\S+))/;
 export const parseMeta = (meta: string): PromptMeta => {
   const title = titlePattern.exec(meta);
   const words = meta.replace(titlePattern, "").split(/\s+/).filter(Boolean);
+  const services = words.filter((word) => word !== "open");
   return {
     title: title ? (title[1] ?? title[2] ?? title[3]) : undefined,
     open: words.includes("open"),
-    services: words.filter((word) => word !== "open"),
+    services,
+    notServices: services.filter((word) => !validId.test(word)),
   };
 };
 
@@ -44,13 +49,18 @@ export const readDirective = <Child extends Node>(
   const end = body.at(-1)?.position?.end.offset;
   const attributes = node.attributes ?? {};
   const { title } = attributes;
+  const services = Object.keys(attributes).filter(
+    (name) => name !== "open" && name !== "title",
+  );
   return {
     value:
       start === undefined || end === undefined ? "" : source.slice(start, end),
     title: title ?? (label ? labelText(label) : undefined),
     open: "open" in attributes,
-    services: Object.keys(attributes).filter(
-      (name) => name !== "open" && name !== "title",
+    services,
+    // `{.wide #intro}` arrives as `class` and `id`.
+    notServices: services.filter(
+      (name) => name === "class" || name === "id" || attributes[name],
     ),
   };
 };
