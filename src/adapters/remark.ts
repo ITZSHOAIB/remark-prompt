@@ -23,6 +23,7 @@ export default function remarkPrompt(options: RemarkPromptOptions = {}) {
     tree: Root,
     file: {
       value?: unknown;
+      path?: string;
       message?: (message: string, place?: RootContent["position"]) => unknown;
     },
   ) => {
@@ -35,6 +36,10 @@ export default function remarkPrompt(options: RemarkPromptOptions = {}) {
 
       const warn = (message: string) => {
         file.message?.(message, node.position);
+        // Docusaurus and Fumadocs drop file messages, so print it too.
+        const { line, column } = node.position?.start ?? {};
+        const place = [file.path, line, column].filter(Boolean).join(":");
+        console.warn(["[remark-prompt]", place, message].join(" "));
       };
       const replacement =
         node.type === "code"

@@ -33,7 +33,7 @@ The only package that tries to fill the gap, Mirrordown's `remd-prompt`, emits r
   - The `services` option sets the default ids.
   - `customServices: { id: { label, url: "…{prompt}…", maxLength? } }` adds services or overrides presets.
 - **Length limits:** a limit for each service, decided at build time, with copy-and-open above it ([ADR 0003](./adr/0003-copy-and-open-decided-at-build-time.md)).
-- **Build warnings**, with file and line, for an unknown service id.
+- **Build warnings**, printed in the terminal, for an unknown service id. They name the file, and with remark the line and column too.
 - **Accessibility:**
   - `labels.view`, `labels.copied` and a copy-and-open message
   - an `aria-live="polite"` status region

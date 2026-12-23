@@ -39,7 +39,7 @@ export type ServiceId = PresetId | (string & {});
 
 /** Written in fences and directives as bare words, so they can't be these. */
 const reserved = new Set(["open", "title"]);
-const validId = /^[A-Za-z0-9][\w-]*$/;
+export const validId = /^[A-Za-z0-9][\w-]*$/;
 
 const placeholder = "{prompt}";
 

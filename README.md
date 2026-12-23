@@ -182,7 +182,15 @@ const html = await unified()
 
 ## Services
 
-The ids match [Mirrordown](https://github.com/mirrordown/mirrordown)'s, so existing fences keep working. List the ones you want on the fence line, or set defaults with the `services` option. Unknown ids are ignored.
+The ids match [Mirrordown](https://github.com/mirrordown/mirrordown)'s, so existing fences keep working. List the ones you want on the fence line, or set defaults with the `services` option.
+
+A mistyped id doesn't stop the build. The prompt shows the other services it names, or the defaults if there are none, and the build prints a warning:
+
+```text
+[remark-prompt] docs/setup.md:12:1 Unknown service "cursro". Known services: chatgpt, claude, cursor, …
+```
+
+With Sätteri the warning names the file but not the line. An unknown id in the `services` option does stop the build.
 
 | Id | Button | What it does |
 | --- | --- | --- |
