@@ -4,11 +4,12 @@ import { test as base, expect } from "@playwright/test";
 // Known problems in the hosts' own themes, allowed only where the theme decides:
 // the code block, and links in the preview. Docusaurus's Prism theme and link
 // color, and Fumadocs's Shiki theme, have low-contrast colors. Starlight's
-// Expressive Code doesn't make a hidden block focusable.
+// Expressive Code doesn't make a hidden block focusable, and makes each block that
+// scrolls sideways a region with no name.
 const themed = ".remark-prompt-source, .remark-prompt-preview a";
 const allowed = {
   docusaurus: ["color-contrast"],
-  starlight: ["scrollable-region-focusable"],
+  starlight: ["scrollable-region-focusable", "landmark-unique"],
   fumadocs: ["color-contrast"],
 };
 // Starlight loads a new document for every link.
@@ -70,7 +71,7 @@ const copies = async (page, prompt) => {
 
 const looksSelected = (prompt, name) =>
   viewLabel(prompt, name).evaluate(
-    (label) => getComputedStyle(label).boxShadow !== "none",
+    (label) => getComputedStyle(label).textDecorationLine === "underline",
   );
 
 const checkViews = async (prompt, view) => {
@@ -122,6 +123,9 @@ for (const host of Object.keys(allowed)) {
     test("switches views by mouse and arrow keys", async ({ page }) => {
       await page.goto(`/${host}/fences/`);
       const prompt = block(page, "Add an example");
+      await page.emulateMedia({ forcedColors: "active" });
+      await checkViews(prompt, "preview");
+      await page.emulateMedia({ forcedColors: "none" });
       await checkViews(prompt, "preview");
       await viewLabel(prompt, "Markdown").click();
       await checkViews(prompt, "markdown");

@@ -22,10 +22,12 @@
   cursor: pointer;
   padding-block: 0.125rem;
 }
-/* Nothing is checked at first, because the preview shows by default. */
+/* Nothing is checked at first, because the preview shows by default. A text
+   underline, unlike a shadow, also shows in high contrast mode. */
 .remark-prompt-view:checked + label,
 .remark-prompt-views:not(:has(:checked)) .remark-prompt-view-preview + label {
-  box-shadow: inset 0 -2px currentColor;
+  text-decoration: underline 2px;
+  text-underline-offset: 0.375em;
 }
 .remark-prompt-view:focus-visible + label {
   outline: 2px solid currentColor;
