@@ -91,6 +91,7 @@ describe.each([
     for (const markdown of [
       fence(""),
       fence('claude kagi open title="Not a service"'),
+      fence("title open"),
       fence("{1,3} key=value"),
       directive("claude kagi open title=T"),
       directive('.wide #intro data-x="1" claude="yes"'),
