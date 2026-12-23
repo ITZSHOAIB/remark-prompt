@@ -16,7 +16,7 @@ const titlePattern = /title=(?:"([^"]*)"|'([^']*)'|(\S+))/;
 export const parseMeta = (meta: string): PromptMeta => {
   const title = titlePattern.exec(meta);
   const words = meta.replace(titlePattern, "").split(/\s+/).filter(Boolean);
-  const services = words.filter((word) => word !== "open");
+  const services = words.filter((word) => word !== "open" && word !== "title");
   return {
     title: title ? (title[1] ?? title[2] ?? title[3]) : undefined,
     open: words.includes("open"),
