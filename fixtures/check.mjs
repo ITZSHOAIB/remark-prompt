@@ -65,7 +65,7 @@ for (const { name, output, highlighter } of hosts) {
   );
 
   const mdxPrompts = prompts(mdx);
-  assert.equal(mdxPrompts.length, 4, name);
+  assert.equal(mdxPrompts.length, 5, name);
   assert.match(
     mdxPrompts[0],
     /^Add an example for <NAME> with the value \{var\}/,

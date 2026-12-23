@@ -6,5 +6,9 @@ export const promptOptions = {
       label: "Fixture assistant",
       url: "https://assistant.example/ask?source=docs&q={prompt}",
     },
+    "fixture-link": {
+      label: "Fixture link",
+      url: "https://assistant.example/#prompt={prompt}",
+    },
   },
 };
