@@ -4,6 +4,7 @@
     "@changesets/changelog-github",
     { "repo": "ITZSHOAIB/remark-prompt" }
   ],
+  "format": false,
   "commit": false,
   "fixed": [],
   "linked": [],
