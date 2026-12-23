@@ -15,9 +15,9 @@ export default defineConfig({
   },
   integrations: [
     starlight({
-      title: "remark-prompt on Starlight",
+      title: "Acme Mail",
       // Only the demo page. The test pages are reached by address.
-      sidebar: [{ label: "Prompts in your docs", slug: "" }],
+      sidebar: [{ label: "Send your first email", slug: "" }],
     }),
     mdx(),
     promptAssets(),

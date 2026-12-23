@@ -25,16 +25,15 @@ export interface RemarkPromptOptions {
 
 const defaultLabels: Labels = {
   title: "Prompt",
-  preview: "Preview",
-  markdown: "Markdown",
+  preview: "Prompt",
+  markdown: "Raw",
   copy: "Copy",
   open: "Open in {service}",
   copyAndOpen: "Copy the prompt and open {service}",
   view: "View",
   copied: "Prompt copied.",
   pasteInto: "Prompt copied. Paste it into {service}.",
-  copyFailed:
-    "Couldn't copy the prompt. Select and copy it from the Markdown view.",
+  copyFailed: "Couldn't copy the prompt. Select and copy it from the Raw view.",
 };
 
 // Adapters attach source locations to warnings.

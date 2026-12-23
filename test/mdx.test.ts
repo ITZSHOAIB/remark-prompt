@@ -25,6 +25,21 @@ describe("MDX", () => {
     expect(js).toContain('"data-prompt": "Summarize **this page**."');
   });
 
+  it("starts on the rendered prompt without fixing the choice in React", async () => {
+    const compiled = async (path: string) =>
+      String(
+        await compile(
+          { value: "```prompt\nHi\n```\n", path },
+          { remarkPlugins: [remarkPrompt] },
+        ),
+      );
+    const mdx = await compiled("page.mdx");
+    expect(mdx.match(/defaultChecked: true/g)).toHaveLength(1);
+    expect(mdx).not.toMatch(/\bchecked:/);
+    // Docusaurus lowercases it in `.md` files, and React then warns.
+    expect(await compiled("page.md")).not.toMatch(/checked/i);
+  });
+
   it("lets a theme replace content, but not the block's own elements", async () => {
     type Node = { type: unknown; props: Record<string, unknown> };
     const nodes: Node[] = [];

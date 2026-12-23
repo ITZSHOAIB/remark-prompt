@@ -12,6 +12,24 @@ const allowed = {
   starlight: ["scrollable-region-focusable", "landmark-unique"],
   fumadocs: ["color-contrast"],
 };
+// Where each site keeps the settings the block picks up.
+const siteLook = {
+  docusaurus: [
+    ["--ifm-color-primary", "copy", "borderTopColor"],
+    ["--ifm-color-emphasis-300", "block", "borderTopColor"],
+    ["--ifm-global-radius", "block", "borderRadius"],
+  ],
+  // Starlight has no setting for corners.
+  starlight: [
+    ["--sl-color-text-accent", "copy", "borderTopColor"],
+    ["--sl-color-gray-5", "block", "borderTopColor"],
+  ],
+  fumadocs: [
+    ["--color-fd-primary", "copy", "borderTopColor"],
+    ["--color-fd-border", "block", "borderTopColor"],
+    ["--radius-lg", "block", "borderRadius"],
+  ],
+};
 // Starlight loads a new document for every link.
 const clientNavigation = { docusaurus: true, starlight: false, fumadocs: true };
 
@@ -75,8 +93,11 @@ const looksSelected = (prompt, name) =>
   );
 
 const checkViews = async (prompt, view) => {
-  expect(await looksSelected(prompt, "Preview")).toBe(view === "preview");
-  expect(await looksSelected(prompt, "Markdown")).toBe(view === "markdown");
+  const radio = (name) => prompt.getByRole("radio", { name });
+  await expect(radio("Prompt")).toBeChecked({ checked: view === "preview" });
+  await expect(radio("Raw")).toBeChecked({ checked: view === "markdown" });
+  expect(await looksSelected(prompt, "Prompt")).toBe(view === "preview");
+  expect(await looksSelected(prompt, "Raw")).toBe(view === "markdown");
   await expect(preview(prompt)).toBeVisible({ visible: view === "preview" });
   await expect(source(prompt)).toBeVisible({ visible: view === "markdown" });
 };
@@ -90,7 +111,7 @@ test("links to each site, and has no accessibility violations", async ({
   for (const host of Object.keys(allowed)) {
     await page.getByRole("link", { name: host }).click();
     await expect(page).toHaveURL(`/${host}/`);
-    await expect(block(page, "Add remark-prompt")).toBeVisible();
+    await expect(block(page, "Add a welcome email")).toBeVisible();
     await page.goBack();
   }
 });
@@ -127,12 +148,104 @@ for (const host of Object.keys(allowed)) {
       await checkViews(prompt, "preview");
       await page.emulateMedia({ forcedColors: "none" });
       await checkViews(prompt, "preview");
-      await viewLabel(prompt, "Markdown").click();
+      await viewLabel(prompt, "Raw").click();
       await checkViews(prompt, "markdown");
-      await prompt.getByRole("radio", { name: "Markdown" }).press("ArrowLeft");
+      await prompt.getByRole("radio", { name: "Raw" }).press("ArrowLeft");
       await checkViews(prompt, "preview");
-      await prompt.getByRole("radio", { name: "Preview" }).press("ArrowRight");
+      await prompt.getByRole("radio", { name: "Prompt" }).press("ArrowRight");
       await checkViews(prompt, "markdown");
+    });
+
+    test("looks like the site, and can be changed", async ({ page }) => {
+      await page.goto(`/${host}/`);
+      const prompt = block(page, "Add a welcome email");
+      const copy = prompt.locator(".remark-prompt-copy");
+      const style = (locator, name) =>
+        locator.evaluate((node, key) => getComputedStyle(node)[key], name);
+      const setOnSite = (name, value) =>
+        page.evaluate(
+          ([key, set]) => document.documentElement.style.setProperty(key, set),
+          [name, value],
+        );
+
+      // The site's own accent, border and corners.
+      await page.emulateMedia({ reducedMotion: "reduce" });
+      for (const [variable, node, property] of siteLook[host]) {
+        const value = property === "borderRadius" ? "13px" : "rgb(1, 2, 3)";
+        await setOnSite(variable, value);
+        const target = node === "copy" ? copy : prompt;
+        expect(await style(target, property), variable).toContain(
+          property === "borderRadius" ? value : "1, 2, 3",
+        );
+      }
+
+      // Our variables win over the site's.
+      await setOnSite("--remark-prompt-accent", "rgb(4, 5, 6)");
+      await setOnSite("--remark-prompt-border", "rgb(7, 8, 9)");
+      await setOnSite("--remark-prompt-radius", "3px");
+      expect(await style(copy, "borderTopColor")).toBe("rgb(4, 5, 6)");
+      expect(await style(prompt, "borderTopColor")).toBe("rgb(7, 8, 9)");
+      expect(await style(prompt, "borderRadius")).toBe("3px");
+    });
+
+    test("fits narrow screens, large text and right-to-left", async ({
+      page,
+    }) => {
+      const checkFit = async (state) => {
+        const problems = await page.evaluate(() => {
+          const found = [];
+          const root = document.documentElement;
+          if (root.scrollWidth > root.clientWidth) found.push("page scrolls");
+          for (const prompt of document.querySelectorAll(".remark-prompt")) {
+            const box = prompt.getBoundingClientRect();
+            const title = prompt.querySelector("summary");
+            if (title.scrollWidth > title.clientWidth) found.push("title cut");
+            const controls = [
+              ...prompt.querySelectorAll(
+                ".remark-prompt-actions :is(button, a), .remark-prompt-views label",
+              ),
+            ];
+            const a = title.getBoundingClientRect();
+            for (const control of controls) {
+              const b = control.getBoundingClientRect();
+              if (!b.width) continue;
+              const name = control.textContent;
+              if (b.width < 24 || b.height < 24) found.push(`${name} small`);
+              if (b.left < box.left || b.right > box.right)
+                found.push(`${name} outside`);
+              if (
+                b.left < a.right &&
+                b.right > a.left &&
+                b.top < a.bottom &&
+                b.bottom > a.top
+              )
+                found.push(`${name} covers the title`);
+            }
+          }
+          return found;
+        });
+        expect(problems, state).toEqual([]);
+      };
+      for (const width of [1280, 768, 320]) {
+        await page.setViewportSize({ width, height: 800 });
+        await page.goto(`/${host}/`);
+        await checkFit(`${width}px`);
+        await page.evaluate(() => {
+          document.querySelector(".remark-prompt summary").textContent =
+            "A much longer title that goes on until it needs a second line";
+        });
+        await checkFit(`${width}px, long title`);
+        await page.evaluate(() => {
+          document.documentElement.dir = "rtl";
+        });
+        await checkFit(`${width}px, right to left`);
+      }
+      await page.setViewportSize({ width: 1280, height: 800 });
+      await page.goto(`/${host}/`);
+      await page.addStyleTag({
+        content: ".remark-prompt { font-size: 200%; }",
+      });
+      await checkFit("200% text");
     });
 
     test("copies the exact text of every prompt", async ({ page }) => {
@@ -237,7 +350,7 @@ for (const host of Object.keys(allowed)) {
       });
       await copy.click();
       await expect(status(prompt)).toHaveText(
-        "Couldn't copy the prompt. Select and copy it from the Markdown view.",
+        "Couldn't copy the prompt. Select and copy it from the Raw view.",
       );
       await expect(copy).toHaveAttribute("data-copy-failed", "");
       // The service still opens.
@@ -271,7 +384,7 @@ for (const host of Object.keys(allowed)) {
         window.sameDocument = true;
       });
       await page.locator(`a[href="/${host}/"]:visible`).first().click();
-      const prompt = block(page, "Add remark-prompt");
+      const prompt = block(page, "Add a welcome email");
       await expect(prompt).toBeVisible();
       expect(await page.evaluate(() => Boolean(window.sameDocument))).toBe(
         clientNavigation[host],
@@ -288,7 +401,7 @@ for (const host of Object.keys(allowed)) {
         await expect(preview(prompt)).toBeHidden();
         await prompt.locator("summary").click();
         await checkViews(prompt, "preview");
-        await viewLabel(prompt, "Markdown").click();
+        await viewLabel(prompt, "Raw").click();
         await checkViews(prompt, "markdown");
         await expect(prompt.locator(".remark-prompt-copy")).toBeHidden();
         const url = await openedBy(page, service(prompt, "Fixture assistant"));
@@ -332,8 +445,8 @@ for (const host of Object.keys(allowed)) {
             }
             await scan("expanded");
             for (const prompt of await page.locator(".remark-prompt").all())
-              await prompt.getByRole("radio", { name: "Markdown" }).check();
-            await scan("Markdown view");
+              await prompt.getByRole("radio", { name: "Raw" }).check();
+            await scan("Raw view");
             const [first] = await page.locator(".remark-prompt").all();
             await first.locator(".remark-prompt-copy").click();
             await expect(status(first)).toHaveText("Prompt copied.");

@@ -13,6 +13,13 @@ const copyText = async (text: string) => navigator.clipboard.writeText(text);
 
 if (typeof document !== "undefined" && !window.__remarkPrompt) {
   window.__remarkPrompt = true;
+  // Tells screen readers which view is open, where the HTML couldn't.
+  for (const views of document.querySelectorAll(selector(classes.views))) {
+    const start = views.querySelector<HTMLInputElement>(
+      selector(classes.viewPreview),
+    );
+    if (start && !views.querySelector(":checked")) start.checked = true;
+  }
   document.addEventListener("click", async (event) => {
     const target = event.target instanceof Element ? event.target : null;
     const opener = target?.closest(`[${attributes.openUrl}]`);

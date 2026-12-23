@@ -22,8 +22,8 @@ declare module "mdast" {
  */
 const root = "remark-prompt";
 
-/** Classes the bundled stylesheet styles. Every one must appear in `styles.css`. */
-export const styledClasses = {
+/** Every one must appear in `styles.css`. */
+export const classes = {
   root,
   title: `${root}-title`,
   views: `${root}-views`,
@@ -36,15 +36,9 @@ export const styledClasses = {
   copy: `${root}-copy`,
   service: `${root}-service`,
   status: `${root}-status`,
-} as const;
-
-/** Classes that exist for user CSS and scripts; the stylesheet leaves them alone. */
-export const hookClasses = {
   details: `${root}-details`,
   body: `${root}-body`,
 } as const;
-
-export const classes = { ...styledClasses, ...hookClasses } as const;
 
 /** Attribute names, as written in HTML. */
 export const attributes = {

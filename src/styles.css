@@ -1,17 +1,223 @@
+/*
+ * Looks native by default: each setting is yours (--remark-prompt-*) if set,
+ * then the site's own (Docusaurus, Starlight, Fumadocs), then a neutral value.
+ */
 .remark-prompt {
-  border: 1px solid color-mix(in srgb, currentColor 20%, transparent);
-  border-radius: 0.5rem;
-  margin: 1rem 0;
-  padding: 0.5rem 0.75rem;
+  --_accent: var(
+    --remark-prompt-accent,
+    var(
+      --ifm-color-primary,
+      var(--sl-color-text-accent, var(--color-fd-primary, currentColor))
+    )
+  );
+  --_border: var(
+    --remark-prompt-border,
+    var(
+      --ifm-color-emphasis-300,
+      var(
+        --sl-color-gray-5,
+        var(
+          --color-fd-border,
+          color-mix(in srgb, currentColor 20%, transparent)
+        )
+      )
+    )
+  );
+  --_radius: var(
+    --remark-prompt-radius,
+    var(--ifm-global-radius, var(--radius-lg, 0.375rem))
+  );
+  --_space: var(--remark-prompt-space, 1rem);
+  --_header: var(
+    --remark-prompt-header-background,
+    color-mix(in srgb, currentColor 4%, transparent)
+  );
+  display: flex;
+  flex-wrap: wrap;
+  margin: 1.5rem 0;
+  overflow: clip;
+  border: 1px solid var(--_border);
+  border-radius: var(--_radius);
+  background: var(--remark-prompt-background, transparent);
+}
+.remark-prompt > *,
+.remark-prompt-body > * {
+  box-sizing: border-box;
+  margin-block: 0;
+}
+
+/* The header: the title, then the buttons. They share a row if both fit. */
+.remark-prompt-details {
+  flex: 1 0 100%;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  box-shadow: none;
 }
 .remark-prompt-title {
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  gap: 0.625em;
+  margin: 0;
+  padding: 0.75em var(--_space);
+  background: var(--_header);
+  color: inherit;
   cursor: pointer;
+  font-size: 1.0625em;
   font-weight: 600;
+  line-height: 1.4;
+  list-style: none;
+}
+.remark-prompt-title::-webkit-details-marker {
+  display: none;
+}
+.remark-prompt-title::marker {
+  content: "";
+}
+.remark-prompt .remark-prompt-title::before {
+  content: "";
+  position: static;
+  flex: none;
+  box-sizing: border-box;
+  width: 0.5em;
+  height: 0.5em;
+  margin: 0;
+  border: solid currentColor;
+  border-width: 0 0.125em 0.125em 0;
+  background: none;
+  mask: none;
+  opacity: 0.7;
+  transform: rotate(-45deg);
+  transition: transform 0.15s;
+}
+.remark-prompt:dir(rtl) .remark-prompt-title::before {
+  transform: rotate(135deg);
+}
+.remark-prompt .remark-prompt-details[open] > .remark-prompt-title::before {
+  transform: translateY(-0.125em) rotate(45deg);
+}
+.remark-prompt-title:hover::before {
+  opacity: 1;
+}
+.remark-prompt-actions {
+  /* Barely grows beside the title, but fills a row of its own. */
+  flex: 1 1 auto;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.375rem;
+  min-width: 0;
+  max-width: 100%;
+  padding: 0.5rem var(--_space);
+  background: var(--_header);
+}
+.remark-prompt-status {
+  flex: 1 0 100%;
+}
+/* Hiding it while empty would stop screen readers announcing it. */
+.remark-prompt-status:not(:empty) {
+  padding: 0 var(--_space) 0.625rem;
+  background: var(--_header);
+  font-size: 0.875em;
+}
+/* Lets the title and the prompt be laid out beside the buttons. Without it, the
+   buttons follow the prompt. */
+@supports selector(::details-content) {
+  .remark-prompt-details {
+    display: contents;
+  }
+  .remark-prompt-title {
+    flex: 999 1 14em;
+    min-width: 0;
+  }
+  .remark-prompt-details::details-content {
+    order: 1;
+    flex: 1 0 100%;
+    min-width: 0;
+    max-width: 100%;
+  }
+}
+
+/* The buttons. */
+.remark-prompt-service {
+  margin: 0;
+}
+.remark-prompt-actions button,
+.remark-prompt-actions a {
+  position: relative;
+  box-sizing: border-box;
+  display: inline-flex;
+  align-items: center;
+  min-height: 2rem;
+  margin: 0;
+  padding: 0.25rem 0.75rem;
+  border: 1px solid var(--remark-prompt-button-border, var(--_border));
+  border-radius: calc(var(--_radius) * 0.8);
+  background: var(--remark-prompt-button-background, transparent);
+  color: var(--remark-prompt-button-color, inherit);
+  cursor: pointer;
+  font: inherit;
+  font-size: 0.875em;
+  font-weight: 500;
+  line-height: 1.4;
+  text-decoration: none;
+  transition:
+    background-color 0.15s,
+    border-color 0.15s;
+}
+.remark-prompt-actions button:hover,
+.remark-prompt-actions a:hover {
+  border-color: currentColor;
+  text-decoration: none;
+}
+.remark-prompt-actions button:active,
+.remark-prompt-actions a:active {
+  transform: translateY(1px);
+}
+.remark-prompt-actions .remark-prompt-copy {
+  border-color: var(--_accent);
+  background: var(
+    --remark-prompt-copy-background,
+    color-mix(in srgb, var(--_accent) 14%, transparent)
+  );
+  color: var(--remark-prompt-copy-color, inherit);
+  font-weight: 600;
+}
+.remark-prompt-actions .remark-prompt-copy:hover {
+  box-shadow: 0 0 0 1px var(--_accent);
+}
+/* A tick takes the place of "Copy", so the button keeps its size. */
+.remark-prompt-copy[data-copied]::after {
+  content: "✓";
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  border-radius: inherit;
+  background: Canvas;
+  color: CanvasText;
+}
+@media (pointer: coarse) {
+  .remark-prompt-actions button,
+  .remark-prompt-actions a {
+    min-height: 2.5rem;
+  }
+}
+
+/* The prompt, and the switch between its two views. */
+.remark-prompt-body {
+  margin: 0;
+  padding: 0.75rem var(--_space) var(--_space);
+  border-top: 1px solid var(--_border);
 }
 .remark-prompt-views {
   display: flex;
-  gap: 0.75rem;
-  margin: 0.5rem 0;
+  gap: 1rem;
+  margin-bottom: 0.5rem;
+  font-size: 0.875em;
 }
 /* The labels are the visible switch. Each radio stays focusable under its own. */
 .remark-prompt-view {
@@ -19,23 +225,35 @@
   opacity: 0;
 }
 .remark-prompt-view + label {
+  min-width: 1.5rem;
+  margin: 0;
+  padding-block: 0.25rem;
   cursor: pointer;
-  padding-block: 0.125rem;
 }
-/* Nothing is checked at first, because the preview shows by default. A text
-   underline, unlike a shadow, also shows in high contrast mode. */
+.remark-prompt-view + label:hover {
+  background: var(--_header);
+  box-shadow: 0 0 0 0.25rem var(--_header);
+}
+/* If no view is checked, the prompt shows. A text underline, unlike a shadow,
+   also shows in high contrast mode. */
 .remark-prompt-view:checked + label,
 .remark-prompt-views:not(:has(:checked)) .remark-prompt-view-preview + label {
-  text-decoration: underline 2px;
+  font-weight: 600;
+  text-decoration: underline 2px var(--_accent);
   text-underline-offset: 0.375em;
 }
-.remark-prompt-view:focus-visible + label {
-  outline: 2px solid currentColor;
-  outline-offset: 2px;
+.remark-prompt-preview > :first-child {
+  margin-top: 0;
 }
-/* The preview shows by default; picking "Markdown" swaps in the source. */
+.remark-prompt-preview > :last-child {
+  margin-bottom: 0;
+}
+/* The rendered prompt shows by default; picking "Raw" swaps in the source. */
 .remark-prompt-source {
   display: none;
+}
+.remark-prompt .remark-prompt-source > * {
+  margin-block: 0;
 }
 .remark-prompt:has(.remark-prompt-view-markdown:checked) .remark-prompt-source {
   display: block;
@@ -44,37 +262,29 @@
   .remark-prompt-preview {
   display: none;
 }
-.remark-prompt-actions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.5rem;
-  margin-top: 0.5rem;
+
+.remark-prompt-title:focus-visible,
+.remark-prompt-actions button:focus-visible,
+.remark-prompt-actions a:focus-visible,
+.remark-prompt-view:focus-visible + label {
+  outline: 2px solid var(--_accent);
+  outline-offset: 2px;
 }
-.remark-prompt-actions button,
-.remark-prompt-actions a {
-  border: 1px solid color-mix(in srgb, currentColor 25%, transparent);
-  border-radius: 0.375rem;
-  background: transparent;
-  color: inherit;
-  cursor: pointer;
-  font: inherit;
-  padding: 0.25rem 0.75rem;
-  text-decoration: none;
+/* The block clips what is outside it. */
+.remark-prompt-title:focus-visible {
+  outline-offset: -3px;
 }
-.remark-prompt-service {
-  margin: 0;
-}
-.remark-prompt-copy[data-copied]::after {
-  content: " ✓";
-}
-/* Hiding it while empty would stop screen readers announcing it. */
-.remark-prompt-status:not(:empty) {
-  margin-top: 0.5rem;
+@media (prefers-reduced-motion: reduce) {
+  .remark-prompt-title::before,
+  .remark-prompt-actions button,
+  .remark-prompt-actions a {
+    transition: none;
+  }
 }
 /* Copying needs the script; forms and links work without it. */
 @media (scripting: none) {
-  .remark-prompt-copy,
-  .remark-prompt-service[data-open-url] {
+  .remark-prompt-actions .remark-prompt-copy,
+  .remark-prompt-actions .remark-prompt-service[data-open-url] {
     display: none;
   }
 }
