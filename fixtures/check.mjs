@@ -83,8 +83,17 @@ for (const { name, output, highlighter } of hosts) {
   );
   assert.equal(
     mdxPrompts[3],
-    "Send this to the fixture's custom service when it is configured.",
+    "Send this to the fixture's custom service.",
     name,
+  );
+  const [, customBlock] = mdx.split('data-prompt="Send this to the fixture');
+  assert.ok(
+    customBlock?.includes('action="https://assistant.example/ask"') &&
+      customBlock.includes("Fixture assistant") &&
+      /name="source"[^>]*value="docs"|value="docs"[^>]*name="source"/.test(
+        customBlock,
+      ),
+    `${name} custom service`,
   );
 
   const basePath = `/${name}/`;

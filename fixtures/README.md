@@ -15,6 +15,5 @@ pnpm test:fixtures
 
 Each build copies both pages from [content](content/) into the host's content
 directory. The home page exercises the Markdown directive, and `fences/`
-exercises the MDX fences. The custom service ID currently exercises the
-configured default fallback. Custom service registration is tracked in
-[Epic #5](https://github.com/ITZSHOAIB/remark-prompt/issues/5).
+exercises the MDX fences. [options.mjs](options.mjs) sets the default service
+and registers the custom one.

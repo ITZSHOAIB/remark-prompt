@@ -1,16 +1,22 @@
 packages:
+  - .
   - fixtures/*
 
 minimumReleaseAge: 4320
 blockExoticSubdeps: true
 strictDepBuilds: true
 
-# Keep the Docusaurus fixture within the workspace's dependency audit policy.
+# Keep the host fixtures within the workspace's dependency audit policy.
+# Only fixture dependencies match these; the published package has none of them.
 overrides:
   "@docusaurus/core>tinypool": 2.1.2
   "copy-webpack-plugin>serialize-javascript": 7.1.4
   "css-minimizer-webpack-plugin>serialize-javascript": 7.1.4
   "sockjs>uuid": 11.1.1
+  css-what: 8.1.0
+  domutils: 4.1.2
+  parse5: 8.1.1
+  websocket-driver: 0.8.3
 
 allowBuilds:
   core-js: false
