@@ -8,6 +8,9 @@ declare global {
   }
 }
 
+// Async, so a missing clipboard (plain http) rejects instead of throwing.
+const copyText = async (text: string) => navigator.clipboard.writeText(text);
+
 if (typeof document !== "undefined" && !window.__remarkPrompt) {
   window.__remarkPrompt = true;
   document.addEventListener("click", async (event) => {
@@ -19,11 +22,14 @@ if (typeof document !== "undefined" && !window.__remarkPrompt) {
       .closest(selector(classes.root))
       ?.getAttribute(attributes.prompt);
     if (value == null) return;
-    // Open first: a window opened after the clipboard await loses the click.
+    // Start copying, then open, both within the click. Opening uses up the
+    // click, so a copy started after it would need permission; a window opened
+    // after awaiting the copy would be blocked.
+    const copying = copyText(value);
     const url = opener?.getAttribute(attributes.openUrl);
     if (url) window.open(url, "_blank", "noopener,noreferrer");
     try {
-      await navigator.clipboard.writeText(value);
+      await copying;
       button.setAttribute(attributes.copied, "");
       setTimeout(() => button.removeAttribute(attributes.copied), 2000);
     } catch {
