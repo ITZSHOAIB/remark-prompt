@@ -1,7 +1,7 @@
 import type { RootContent, Text } from "mdast";
 import { classes, type PromptElement } from "./contract.js";
 import { parsePreview } from "./preview.js";
-import type { ResolvedService } from "./services.js";
+import { type ResolvedService, submittedAction } from "./services.js";
 import type { PromptMeta } from "./syntax.js";
 
 export interface Labels {
@@ -12,6 +12,16 @@ export interface Labels {
   copy: string;
   /** Accessible name of each service button; `{service}` is replaced. */
   open: string;
+  /** The same, for a button that copies the prompt and opens the service. */
+  copyAndOpen: string;
+  /** Accessible name of the Preview/Markdown switch. */
+  view: string;
+  /** Message after Copy. */
+  copied: string;
+  /** Message after copy-and-open; `{service}` is replaced. */
+  pasteInto: string;
+  /** Message when the browser refused to copy. */
+  copyFailed: string;
 }
 
 type Properties = Record<string, unknown>;
@@ -35,13 +45,19 @@ export interface PromptInput
   services: readonly ResolvedService[];
 }
 
+// A function, so `$` in a service name is kept as written.
+const forService = (template: string, label: string) =>
+  template.replace("{service}", () => label);
+
 /** The "Open in …" control: a form, a link, or a copy-and-open button. */
 const serviceAction = (
-  { label, action }: ResolvedService,
+  service: ResolvedService,
   value: string,
   labels: Labels,
 ): PromptElement => {
-  const name = { ariaLabel: labels.open.replace("{service}", label) };
+  const { label } = service;
+  const action = submittedAction(service, value);
+  const name = { ariaLabel: forService(labels.open, label) };
   const className = [classes.service];
   if (action.kind === "form")
     return el(
@@ -66,9 +82,17 @@ const serviceAction = (
       },
       [text(label)],
     );
+  const copyAndOpen = forService(labels.copyAndOpen, label);
   return el(
     "button",
-    { type: "button", className, dataOpenUrl: action.url, ...name },
+    {
+      type: "button",
+      className,
+      dataOpenUrl: action.url,
+      dataCopiedMessage: forService(labels.pasteInto, label),
+      ariaLabel: copyAndOpen,
+      title: copyAndOpen,
+    },
     [text(label)],
   );
 };
@@ -105,7 +129,7 @@ export const buildPrompt = (
           {
             className: [classes.views],
             role: "radiogroup",
-            ariaLabel: "View",
+            ariaLabel: labels.view,
           },
           [
             ...view("preview", labels.preview),
@@ -120,10 +144,22 @@ export const buildPrompt = (
       ]),
     ]),
     el("div", { className: [classes.actions] }, [
-      el("button", { type: "button", className: [classes.copy] }, [
-        text(labels.copy),
-      ]),
+      el(
+        "button",
+        {
+          type: "button",
+          className: [classes.copy],
+          dataCopiedMessage: labels.copied,
+        },
+        [text(labels.copy)],
+      ),
       ...offered.map((service) => serviceAction(service, value, labels)),
     ]),
+    // Empty until the client script fills it. `status` is a polite live region.
+    el("div", {
+      className: [classes.status],
+      role: "status",
+      dataFailedMessage: labels.copyFailed,
+    }),
   ]);
 };

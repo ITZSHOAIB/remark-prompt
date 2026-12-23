@@ -18,10 +18,20 @@ if (typeof document !== "undefined" && !window.__remarkPrompt) {
     const opener = target?.closest(`[${attributes.openUrl}]`);
     const button = opener ?? target?.closest(selector(classes.copy));
     if (!button) return;
-    const value = button
-      .closest(selector(classes.root))
-      ?.getAttribute(attributes.prompt);
-    if (value == null) return;
+    const root = button.closest(selector(classes.root));
+    const value = root?.getAttribute(attributes.prompt);
+    if (!root || value == null) return;
+    const status = root.querySelector(selector(classes.status));
+    // Emptied first, then filled in a later task, so that screen readers
+    // announce the same message again.
+    if (status) status.textContent = "";
+    const say = (message: string | null | undefined) =>
+      setTimeout(() => {
+        if (status) status.textContent = message ?? "";
+      }, 100);
+    root
+      .querySelector(`[${attributes.copyFailed}]`)
+      ?.removeAttribute(attributes.copyFailed);
     // Start copying, then open, both within the click. Opening uses up the
     // click, so a copy started after it would need permission; a window opened
     // after awaiting the copy would be blocked.
@@ -31,9 +41,11 @@ if (typeof document !== "undefined" && !window.__remarkPrompt) {
     try {
       await copying;
       button.setAttribute(attributes.copied, "");
+      say(button.getAttribute(attributes.copiedMessage));
       setTimeout(() => button.removeAttribute(attributes.copied), 2000);
     } catch {
       button.setAttribute(attributes.copyFailed, "");
+      say(status?.getAttribute(attributes.failedMessage));
     }
   });
 }

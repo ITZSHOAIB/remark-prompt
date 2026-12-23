@@ -6,7 +6,10 @@
 export interface ServiceDefinition {
   label: string;
   url: string;
-  /** Longest prompt, in characters, the service's link may carry. */
+  /**
+   * Longest prompt the link may carry, in URL-encoded characters. Default
+   * 8000. A longer prompt is copied, and the service opens without it.
+   */
   maxLength?: number;
 }
 
@@ -59,7 +62,7 @@ export type ServiceAction =
 export interface ResolvedService {
   id: string;
   label: string;
-  maxLength?: number;
+  maxLength: number;
   action: ServiceAction;
 }
 
@@ -126,18 +129,47 @@ const parseAction = (id: string, template: string): ServiceAction => {
 
 const resolveService = (
   id: string,
-  { label, url, maxLength }: ServiceDefinition,
+  { label, url, maxLength = 8000 }: ServiceDefinition,
 ): ResolvedService => {
   if (!validId.test(id) || reserved.has(id))
     fail(id, "ids use letters, digits, - and _, and can't be open or title.");
   if (typeof label !== "string" || !label.trim()) fail(id, "needs a label.");
-  if (
-    maxLength !== undefined &&
-    !(Number.isInteger(maxLength) && maxLength > 0)
-  )
+  if (!(Number.isInteger(maxLength) && maxLength > 0))
     fail(id, "maxLength must be a positive integer.");
   return { id, label, maxLength, action: parseAction(id, String(url)) };
 };
+
+/** The prompt's length as a form or link sends it. A form sends CRLF. */
+const sentLength = (kind: "form" | "link", value: string) =>
+  kind === "link"
+    ? encodeURIComponent(value).length
+    : new URLSearchParams([["", value.replace(/\r\n?|\n/g, "\r\n")]]).toString()
+        .length - 1;
+
+/** The service's page without the prompt. */
+const bareUrl = (action: Exclude<ServiceAction, { kind: "copy" }>) => {
+  if (action.kind === "link") {
+    // Without its prompt a path may not exist, so use the site's root.
+    const [page = "", fragment] = action.before.split("#");
+    return fragment === undefined ? new URL("/", page).href : page;
+  }
+  const url = new URL(action.action);
+  url.search = new URLSearchParams(
+    action.fields.flatMap(([name, value]) =>
+      value === null ? [] : [[name, value]],
+    ),
+  ).toString();
+  return url.href;
+};
+
+/** How this prompt reaches the service: copy-and-open when it's too long. */
+export const submittedAction = (
+  { action, maxLength }: ResolvedService,
+  value: string,
+): ServiceAction =>
+  action.kind !== "copy" && sentLength(action.kind, value) > maxLength
+    ? { kind: "copy", url: bareUrl(action) }
+    : action;
 
 /** Presets plus `customServices`; a custom id adds a service or replaces a preset. */
 export const createRegistry = (

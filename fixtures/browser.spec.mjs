@@ -33,6 +33,12 @@ const source = (prompt) => prompt.locator(".remark-prompt-source");
 const promptText = (prompt) => prompt.getAttribute("data-prompt");
 const service = (prompt, name) =>
   prompt.getByRole("button", { name: `Open in ${name}`, exact: true });
+const copyAndOpen = (prompt, name) =>
+  prompt.getByRole("button", {
+    name: `Copy the prompt and open ${name}`,
+    exact: true,
+  });
+const status = (prompt) => prompt.getByRole("status");
 
 const viewLabel = (prompt, name) =>
   prompt.locator(".remark-prompt-views").getByText(name, { exact: true });
@@ -131,12 +137,83 @@ for (const host of Object.keys(allowed)) {
           return write(text);
         };
       });
-      const url = await openedBy(page, service(prompt, "Gemini"));
+      const url = await openedBy(page, copyAndOpen(prompt, "Gemini"));
       // Readers haven't granted clipboard access as this test has, so the copy
       // must start before opening the window uses up their click.
       expect(await page.evaluate(() => window.clickWasActive)).toBe(true);
       expect(url.href).toBe("https://gemini.google.com/app");
       await expect.poll(() => clipboard(page)).toBe(await promptText(prompt));
+      await expect(status(prompt)).toHaveText(
+        "Prompt copied. Paste it into Gemini.",
+      );
+    });
+
+    test("copies an over-limit prompt and opens the service without it", async ({
+      page,
+    }) => {
+      await page.goto(`/${host}/fences/`);
+      const prompt = block(page, "Repeat this sentence.");
+      await page.evaluate(() => navigator.clipboard.writeText("not copied"));
+      const url = await openedBy(page, copyAndOpen(prompt, "Claude"));
+      expect(url.href).toBe("https://claude.ai/new");
+      await expect.poll(() => clipboard(page)).toBe(await promptText(prompt));
+      await expect(prompt.locator("form, a[href*=Repeat]")).toHaveCount(0);
+    });
+
+    test("works by keyboard and announces each copy", async ({ page }) => {
+      await page.goto(`/${host}/fences/`);
+      const prompt = block(page, "Compare a&b");
+      await expect(status(prompt)).toBeEmpty();
+      // Every text the status has shown. It must empty before a repeat, or
+      // screen readers may not announce it.
+      await status(prompt).evaluate((node) => {
+        window.said = [];
+        new MutationObserver(() => window.said.push(node.textContent)).observe(
+          node,
+          { childList: true },
+        );
+      });
+      const said = () => page.evaluate(() => window.said);
+      await prompt.locator("summary").focus();
+      await page.keyboard.press("Tab");
+      const copy = prompt.locator(".remark-prompt-copy");
+      await expect(copy).toBeFocused();
+      await page.keyboard.press("Enter");
+      await expect.poll(said).toEqual(["Prompt copied."]);
+      await page.keyboard.press("Space");
+      await expect.poll(said).toEqual(["Prompt copied.", "", "Prompt copied."]);
+      await page.keyboard.press("Tab");
+      await expect(copyAndOpen(prompt, "Gemini")).toBeFocused();
+      await page.keyboard.press("Tab");
+      await expect(
+        prompt.getByRole("link", { name: "Open in Fixture link" }),
+      ).toBeFocused();
+    });
+
+    test("says when copying failed, until it works", async ({ page }) => {
+      await page.goto(`/${host}/fences/`);
+      const prompt = block(page, "Compare a&b");
+      const copy = prompt.locator(".remark-prompt-copy");
+      await page.evaluate(() => {
+        const { clipboard } = navigator;
+        window.write = clipboard.writeText.bind(clipboard);
+        clipboard.writeText = () => Promise.reject(new Error("refused"));
+      });
+      await copy.click();
+      await expect(status(prompt)).toHaveText(
+        "Couldn't copy the prompt. Select and copy it from the Markdown view.",
+      );
+      await expect(copy).toHaveAttribute("data-copy-failed", "");
+      // The service still opens.
+      const url = await openedBy(page, copyAndOpen(prompt, "Gemini"));
+      expect(url.href).toBe("https://gemini.google.com/app");
+      await expect(status(prompt)).toContainText("Couldn't copy");
+      await page.evaluate(() => {
+        navigator.clipboard.writeText = window.write;
+      });
+      await copy.click();
+      await expect(status(prompt)).toHaveText("Prompt copied.");
+      await expect(prompt.locator("[data-copy-failed]")).toHaveCount(0);
     });
 
     test("opens a link service with the exact prompt", async ({ page }) => {
@@ -180,6 +257,9 @@ for (const host of Object.keys(allowed)) {
         await expect(prompt.locator(".remark-prompt-copy")).toBeHidden();
         const url = await openedBy(page, service(prompt, "Fixture assistant"));
         expect(url.searchParams.get("q")).toBe(await promptText(prompt));
+        const other = block(page, "Compare a&b");
+        await expect(other.locator("[data-open-url]")).toBeHidden();
+        await expect(other.getByRole("link")).toBeVisible();
       });
     });
 
@@ -218,6 +298,10 @@ for (const host of Object.keys(allowed)) {
             for (const prompt of await page.locator(".remark-prompt").all())
               await prompt.getByRole("radio", { name: "Markdown" }).check();
             await scan("Markdown view");
+            const [first] = await page.locator(".remark-prompt").all();
+            await first.locator(".remark-prompt-copy").click();
+            await expect(status(first)).toHaveText("Prompt copied.");
+            await scan("after copying");
           }
         });
       });
