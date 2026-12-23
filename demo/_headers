@@ -1,0 +1,13 @@
+# For Cloudflare Pages. The three sites repeat one demo page, so only the start page
+# should be in search results.
+/docusaurus/*
+  X-Robots-Tag: noindex
+/starlight/*
+  X-Robots-Tag: noindex
+/fumadocs/*
+  X-Robots-Tag: noindex
+# The same site at its free address.
+https://:project.pages.dev/*
+  X-Robots-Tag: noindex
+https://:version.:project.pages.dev/*
+  X-Robots-Tag: noindex

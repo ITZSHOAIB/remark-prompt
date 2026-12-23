@@ -11,7 +11,7 @@ if (!directory) throw new Error("Expected docusaurus, starlight, or fumadocs.");
 const output = new URL(directory, import.meta.url);
 await mkdir(output, { recursive: true });
 
-for (const name of ["index.md", "fences.mdx"]) {
+for (const name of ["index.md", "markdown.md", "fences.mdx"]) {
   const source = await readFile(
     new URL(`content/${name}`, import.meta.url),
     "utf8",
@@ -22,3 +22,7 @@ for (const name of ["index.md", "fences.mdx"]) {
   );
   await writeFile(new URL(name, output), content);
 }
+
+// Fumadocs lists every page unless told otherwise. Only the demo page is linked.
+if (process.argv[2] === "fumadocs")
+  await writeFile(new URL("meta.json", output), '{ "pages": ["index"] }');

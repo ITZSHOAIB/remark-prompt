@@ -7,16 +7,25 @@ pnpm --filter '@remark-prompt/fixture-*...' install --frozen-lockfile
 pnpm test:fixtures
 ```
 
-| Host | Base path | Static output |
-| --- | --- | --- |
-| Docusaurus | `/docusaurus/` | `docusaurus/build/` |
-| Starlight via S?tteri | `/starlight/` | `starlight/dist/` |
-| Fumadocs | `/fumadocs/` | `fumadocs/out/` |
+`pnpm build:demo` builds the package and the three sites, then puts them in
+`demo-dist/` with the start page from [demo](../demo/). The tests run against that
+folder, and it is what gets deployed.
 
-Each build copies both pages from [content](content/) into the host's content
-directory. The home page exercises the Markdown directive, and `fences/`
-exercises the MDX fences. [options.mjs](options.mjs) sets the default service
-and registers the custom one.
+| Host | Address |
+| --- | --- |
+| Docusaurus | `/docusaurus/` |
+| Starlight via Sätteri | `/starlight/` |
+| Fumadocs | `/fumadocs/` |
+
+Each site is built from the same three pages in [content](content/):
+
+- `index.md` is the demo page visitors see. Keep its prompts realistic.
+- `markdown.md` tests the Markdown directive and the default service.
+- `fences.mdx` tests fences in MDX.
+
+The two test pages are at `markdown/` and `fences/`, and the demo doesn't link to
+them. [options.mjs](options.mjs) sets the default service and registers the custom
+ones.
 
 `fences.mdx` names a mistyped service, `cursro`, on purpose. [build.mjs](build.mjs)
 clears each host's cache, builds it, and fails unless the build prints the

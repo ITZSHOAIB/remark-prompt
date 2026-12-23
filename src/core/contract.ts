@@ -27,6 +27,8 @@ export const styledClasses = {
   root,
   title: `${root}-title`,
   views: `${root}-views`,
+  view: `${root}-view`,
+  viewPreview: `${root}-view-preview`,
   viewMarkdown: `${root}-view-markdown`,
   preview: `${root}-preview`,
   source: `${root}-source`,
@@ -40,8 +42,6 @@ export const styledClasses = {
 export const hookClasses = {
   details: `${root}-details`,
   body: `${root}-body`,
-  view: `${root}-view`,
-  viewPreview: `${root}-view-preview`,
 } as const;
 
 export const classes = { ...styledClasses, ...hookClasses } as const;

@@ -13,8 +13,23 @@
   gap: 0.75rem;
   margin: 0.5rem 0;
 }
-.remark-prompt-views label {
-  margin-inline-start: 0.25rem;
+/* The labels are the visible switch. Each radio stays focusable under its own. */
+.remark-prompt-view {
+  position: absolute;
+  opacity: 0;
+}
+.remark-prompt-view + label {
+  cursor: pointer;
+  padding-block: 0.125rem;
+}
+/* Nothing is checked at first, because the preview shows by default. */
+.remark-prompt-view:checked + label,
+.remark-prompt-views:not(:has(:checked)) .remark-prompt-view-preview + label {
+  box-shadow: inset 0 -2px currentColor;
+}
+.remark-prompt-view:focus-visible + label {
+  outline: 2px solid currentColor;
+  outline-offset: 2px;
 }
 /* The preview shows by default; picking "Markdown" swaps in the source. */
 .remark-prompt-source {

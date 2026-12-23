@@ -1,6 +1,7 @@
 node_modules
 dist
 coverage
+demo-dist
 *.tgz
 fixtures/docusaurus/.docusaurus/
 fixtures/docusaurus/build/
