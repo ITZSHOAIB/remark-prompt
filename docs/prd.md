@@ -33,10 +33,7 @@ The only package that tries to fill the gap, Mirrordown's `remd-prompt`, emits r
   - The `services` option sets the default ids.
   - `customServices: { id: { label, url: "…{prompt}…", maxLength? } }` adds services or overrides presets.
 - **Length limits:** a limit for each service, decided at build time, with copy-and-open above it ([ADR 0003](./adr/0003-copy-and-open-decided-at-build-time.md)).
-- **Build warnings**, with file and line, for:
-  - an unknown service id
-  - an invisible character in a prompt
-- **Invisible characters:** shown in the Markdown view as labelled marks (`U+200B`). The copied text is unchanged.
+- **Build warnings**, with file and line, for an unknown service id.
 - **Accessibility:**
   - `labels.view`, `labels.copied` and a copy-and-open message
   - an `aria-live="polite"` status region
@@ -52,6 +49,7 @@ The only package that tries to fill the gap, Mirrordown's `remd-prompt`, emits r
 
 ### Out (revisit on demand)
 
+- **Invisible characters** (planned after 0.2.0): build warnings, and labelled marks (`U+200B`) in the Markdown view. The copied text is unchanged.
 - **`{pageUrl}` placeholders:** they rewrite literal text and don't work without JavaScript. It can be added later without breaking anything.
 - **VitePress / markdown-it adapter.**
 - **A separate docs site:** the README and the demo are the docs.
