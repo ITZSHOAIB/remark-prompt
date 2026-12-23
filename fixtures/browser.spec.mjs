@@ -389,6 +389,7 @@ for (const host of Object.keys(allowed)) {
       expect(await page.evaluate(() => Boolean(window.sameDocument))).toBe(
         clientNavigation[host],
       );
+      await expect(prompt.getByRole("radio", { name: "Prompt" })).toBeChecked();
       await copies(page, prompt);
     });
 

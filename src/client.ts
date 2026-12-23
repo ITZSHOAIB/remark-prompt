@@ -1,5 +1,5 @@
-// One click listener on `document`, so prompts rendered later by client-side
-// navigation work too. Importing on the server does nothing.
+// Listens on `document`, so prompts rendered later by client-side navigation
+// work too. Importing on the server does nothing.
 import { attributes, classes, selector } from "./core/contract.js";
 
 declare global {
@@ -13,13 +13,22 @@ const copyText = async (text: string) => navigator.clipboard.writeText(text);
 
 if (typeof document !== "undefined" && !window.__remarkPrompt) {
   window.__remarkPrompt = true;
-  // Tells screen readers which view is open, where the HTML couldn't.
-  for (const views of document.querySelectorAll(selector(classes.views))) {
-    const start = views.querySelector<HTMLInputElement>(
-      selector(classes.viewPreview),
-    );
-    if (start && !views.querySelector(":checked")) start.checked = true;
-  }
+  // Tells screen readers which view is open, where the HTML couldn't: now, and
+  // in prompts rendered later.
+  const checkStart = (within: ParentNode) => {
+    for (const views of within.querySelectorAll(selector(classes.views))) {
+      const start = views.querySelector<HTMLInputElement>(
+        selector(classes.viewPreview),
+      );
+      if (start && !views.querySelector(":checked")) start.checked = true;
+    }
+  };
+  checkStart(document);
+  new MutationObserver((changes) => {
+    for (const { addedNodes } of changes)
+      for (const node of addedNodes)
+        if (node instanceof Element) checkStart(node);
+  }).observe(document.documentElement, { childList: true, subtree: true });
   document.addEventListener("click", async (event) => {
     const target = event.target instanceof Element ? event.target : null;
     const opener = target?.closest(`[${attributes.openUrl}]`);
