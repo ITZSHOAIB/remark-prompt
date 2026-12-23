@@ -1,9 +1,9 @@
-import type { Parent } from "mdast";
+import type { Data, Parent } from "mdast";
 
 /** An mdast node rendered as a real element through `data.hName`. */
 export interface PromptElement extends Parent {
   type: "promptElement";
-  data: { hName: string; hProperties: Record<string, unknown> };
+  data: Data & { hName: string; hProperties: Record<string, unknown> };
 }
 
 declare module "mdast" {

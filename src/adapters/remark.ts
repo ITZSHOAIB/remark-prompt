@@ -4,6 +4,7 @@ import {
   createTransform,
   type RemarkPromptOptions,
 } from "../core/transform.js";
+import { plainWrappers } from "./plain.js";
 
 const textOf = (node: RootContent): string => {
   if ("value" in node && typeof node.value === "string") return node.value;
@@ -52,7 +53,7 @@ export default function remarkPrompt(options: RemarkPromptOptions = {}) {
       if (!replacement) return;
 
       const children: RootContent[] = parent.children;
-      children[index] = replacement;
+      children[index] = plainWrappers(replacement);
       return "skip";
     });
   };

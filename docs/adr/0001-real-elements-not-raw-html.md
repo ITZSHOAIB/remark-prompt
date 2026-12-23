@@ -1,5 +1,5 @@
 ---
-status: proposed
+status: accepted
 ---
 
 # Prompt blocks are real elements, and their wrappers bypass MDX component maps
@@ -8,14 +8,15 @@ A prompt block is built from mdast nodes that carry `data.hName` and `data.hProp
 
 Inside MDX, every element also passes through the host's component map. On Docusaurus, that turns our `<details>` into its admonition-styled Details component. The wrapper elements (`details`, `summary`, `input`, `label`, `button`, `form`, and our `div`s) are therefore marked with `data._mdxExplicitJsx`, so MDX renders them as plain HTML. Only the nested `code` node goes through the host, so the Markdown view uses the site's own highlighter.
 
-## Open: the mechanism
+## The mechanism
 
-mdast-util-to-hast copies only `hName`, `hProperties` and `hChildren` from mdast `data`, so a remark plugin can't set `_mdxExplicitJsx` directly. rehype-code-group can, because it's a rehype plugin. There are two candidates:
+A remark plugin can't set `_mdxExplicitJsx` directly, because mdast-util-to-hast copies only `hName`, `hProperties` and `hChildren` from mdast `data`. So the remark adapter turns the block's content into hast itself and puts it in `hChildren`, with the mark on each wrapper. Prism, Shiki and Expressive Code still highlight the code view.
 
-- **Build the wrappers as hast in `hChildren`.** This needs checking that the code view is still highlighted by Shiki, Expressive Code and Prism, and that Sätteri honours `hChildren`.
-- **A small rehype companion step.**
+- **The outer `div` isn't marked.** Only what is inside `hChildren` can be. Docusaurus, Starlight and Fumadocs don't replace `div`.
+- **Docusaurus `.md` pages need one more step.** With `markdown.format` set to `detect` or `md`, Docusaurus re-parses these pages as HTML, which drops the mark. `remark-prompt/docusaurus` therefore also wraps the theme's `MDXComponents/Details`, and renders ours as a plain `<details>`. A site's own swizzled version still wins.
+- **Sätteri is unchanged.** Its adapter still returns mdast. Its output is the same HTML, and Astro replaces elements only when a page passes its own components.
 
-A spike on Docusaurus decides which. This ADR becomes `accepted` once the spike works.
+A separate rehype plugin was the alternative. It would cover Docusaurus `.md` pages too, but every site would have to add it as well as the remark plugin.
 
 ## Consequences
 

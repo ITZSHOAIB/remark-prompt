@@ -1,4 +1,4 @@
-import { compile } from "@mdx-js/mdx";
+import { compile, evaluate } from "@mdx-js/mdx";
 import remarkDirective from "remark-directive";
 import { describe, expect, it } from "vitest";
 import remarkPrompt from "../src/index.js";
@@ -16,9 +16,6 @@ describe("MDX", () => {
     expect(js).toContain(
       '"data-prompt": "Add tabs to <PROJECT_NAME>, see {pageUrl}."',
     );
-    // Elements go through the MDX components map, so themes can restyle them.
-    expect(js).toContain("_components.details");
-    expect(js).toContain("_components.pre");
   });
 
   it("compiles a directive whose prompt is valid MDX", async () => {
@@ -26,6 +23,54 @@ describe("MDX", () => {
       ':::prompt{title="Short"}\nSummarize **this page**.\n:::\n',
     );
     expect(js).toContain('"data-prompt": "Summarize **this page**."');
+  });
+
+  it("lets a theme replace content, but not the block's own elements", async () => {
+    type Node = { type: unknown; props: Record<string, unknown> };
+    const nodes: Node[] = [];
+    const jsx = (type: unknown, props: Node["props"]) => {
+      nodes.push({ type, props });
+      return { type, props };
+    };
+    const tags =
+      "a button code details div form input label li p pre summary ul".split(
+        " ",
+      );
+    const { default: Page } = await evaluate(
+      "```prompt gemini claude hash\n- [Docs](/docs)\n\n`x`\n```\n",
+      {
+        remarkPlugins: [
+          [
+            remarkPrompt,
+            {
+              customServices: {
+                hash: { label: "Hash", url: "https://h.test/#p={prompt}" },
+              },
+            },
+          ],
+        ],
+        Fragment: "fragment",
+        jsx: jsx as never,
+        jsxs: jsx as never,
+      },
+    );
+    Page({
+      components: Object.fromEntries(tags.map((tag) => [tag, `theme-${tag}`])),
+    } as never);
+
+    const types = (ours: boolean) =>
+      new Set(
+        nodes
+          .filter(({ props }) => props["data-prompt"] === undefined)
+          .map(({ type }) => String(type))
+          .filter((type) => type.startsWith("theme-") !== ours),
+      );
+    expect([...types(true)].sort()).toEqual(
+      "a button details div form input label summary".split(" "),
+    );
+    expect([...types(false)].sort()).toEqual(
+      ["a", "code", "li", "p", "pre", "ul"].map((tag) => `theme-${tag}`),
+    );
   });
 
   // Why the docs lead with the fence: MDX parses `<NAME>` as JSX before any

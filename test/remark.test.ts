@@ -1,4 +1,9 @@
+import remarkParse from "remark-parse";
+import remarkRehype from "remark-rehype";
+import { unified } from "unified";
+import { visit } from "unist-util-visit";
 import { describe, expect, it } from "vitest";
+import remarkPrompt from "../src/index.js";
 import { prompts, remarkHtml } from "./helpers.js";
 
 const fence = [
@@ -13,6 +18,34 @@ const fence = [
 ].join("\n");
 
 describe("prompt fences", () => {
+  // Fumadocs search reads page text by position, and once indexed the top of
+  // the page for each prompt.
+  it("gives no position inside a prompt, before or after rehype", async () => {
+    const page = unified().use(remarkParse).use(remarkPrompt);
+    const mdast = await page.run(page.parse("```prompt\n- `a`\n```\n"));
+    const hast = await unified().use(remarkRehype).run(mdast);
+    let nodes = 0;
+    for (const tree of [mdast, hast])
+      visit(tree, (node) => {
+        if (node === tree) return;
+        nodes++;
+        expect(node.position, node.type).toBeUndefined();
+      });
+    expect(nodes).toBeGreaterThan(20);
+  });
+
+  it("lists footnotes inside the preview, with their own ids", async () => {
+    const html = await remarkHtml(
+      "Page[^1].\n\n```prompt\nPrompt[^1].\n\n[^1]: Inner.\n```\n",
+    );
+    const preview = html.slice(
+      html.indexOf("remark-prompt-preview"),
+      html.indexOf("remark-prompt-source"),
+    );
+    expect(preview).toContain('id="remark-prompt-0-fn-1"');
+    expect(preview).toContain("Inner.");
+  });
+
   it("renders real elements, with the prompt stored once in data-prompt", async () => {
     const html = await remarkHtml(fence);
     expect(prompts(html)).toEqual([

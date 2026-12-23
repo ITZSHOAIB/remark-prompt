@@ -6,7 +6,7 @@ export default defineConfig({
     coverage: {
       provider: "v8",
       include: ["src/**/*.ts"],
-      exclude: ["src/client.ts", "src/astro.ts"],
+      exclude: ["src/client.ts", "src/astro.ts", "src/theme/**"],
       reporter: ["text", "json"],
       thresholds: {
         branches: 80,

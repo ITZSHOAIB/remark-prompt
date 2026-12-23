@@ -103,6 +103,14 @@ for (const { name, output, highlighter } of hosts) {
   ]) {
     const page = `${name} ${route}`;
     assert.ok(html.includes(highlighter), `${page} host highlighter`);
+    // A theme component would add its own classes or wrappers.
+    assert.equal(
+      html.match(
+        /<details class="remark-prompt-details"[^>]*><summary class="remark-prompt-title">[^<]*<\/summary><div class="remark-prompt-body">/g,
+      )?.length,
+      prompts(html).length,
+      `${page} plain wrappers`,
+    );
     assert.ok(
       await loadsAsset(
         html,

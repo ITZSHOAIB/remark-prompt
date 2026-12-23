@@ -49,6 +49,13 @@ for (const file of docusaurus().getClientModules()) {
   assert(existsSync(file), `Docusaurus client module ${file} is missing`);
 }
 
+assert(
+  existsSync(
+    path.join(docusaurus().getThemePath(), "MDXComponents/Details.js"),
+  ),
+  "the Docusaurus theme component is missing",
+);
+
 const packed = JSON.parse(
   execFileSync("npm", ["pack", "--dry-run", "--json", "--ignore-scripts"], {
     cwd: projectRoot,

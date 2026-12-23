@@ -13,8 +13,10 @@ export const parsePreview = (value: string) => {
     extensions: [gfm()],
     mdastExtensions: [gfmFromMarkdown()],
   });
-  visit(tree, "html", (node, index, parent) => {
-    if (parent && index !== undefined) {
+  visit(tree, (node, index, parent) => {
+    // Relative to the prompt, so another plugin would read the wrong page text.
+    delete node.position;
+    if (node.type === "html" && parent && index !== undefined) {
       const children: RootContent[] = parent.children;
       children[index] = { type: "text", value: node.value };
     }
