@@ -29,6 +29,12 @@ const defaultLabels: Labels = {
   markdown: "Markdown",
   copy: "Copy",
   open: "Open in {service}",
+  copyAndOpen: "Copy the prompt and open {service}",
+  view: "View",
+  copied: "Prompt copied.",
+  pasteInto: "Prompt copied. Paste it into {service}.",
+  copyFailed:
+    "Couldn't copy the prompt. Select and copy it from the Markdown view.",
 };
 
 // Adapters attach source locations to warnings.

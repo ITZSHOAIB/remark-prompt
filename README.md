@@ -204,7 +204,21 @@ With Sätteri the warning names the file but not the line. An unknown id in the 
 | `mistral` | Le Chat | Copies the prompt, then opens Le Chat |
 | `perplexity` | Perplexity | Copies the prompt, then opens Perplexity |
 
-The last four can't take a prompt in the link, so their button copies it and opens the service. That needs the [client script](#setup), as Copy does.
+The last four can't take a prompt in the link, so their button copies it and opens the service, and a message tells the reader to paste it. That needs the [client script](#setup), as Copy does, so without JavaScript these buttons are hidden.
+
+### Long prompts
+
+Services cut off or refuse links that are too long. Above 8,000 characters, counted after URL encoding, any service's button copies the prompt and opens the service without it. Spaces, line breaks and non-English letters take more than one character each once encoded.
+
+To change a service's limit, set `maxLength` on it under `customServices`. This also works for a preset:
+
+```ts
+remarkPrompt({
+  customServices: {
+    chatgpt: { label: "ChatGPT", url: "https://chatgpt.com/?prompt={prompt}", maxLength: 14000 },
+  },
+});
+```
 
 ### Custom services
 
@@ -234,7 +248,8 @@ Explain this page.
 - `url` must be `http` or `https`, with at most one `{prompt}`, and not in the host.
 - In a query, `{prompt}` must be a whole value (`?q={prompt}`), not part of one (`?q=ask-{prompt}`).
 - Ids use letters, digits, `-` and `_`. `open` and `title` are reserved for the fence.
-- `maxLength?: number` is accepted and stored for the upcoming length limits.
+- `maxLength` is the longest prompt the link may carry, in URL-encoded characters. The default is 8,000; see [Long prompts](#long-prompts).
+- Above the limit, the service opens at `url` without the prompt: its query value or the whole fragment is dropped. A template with `{prompt}` in the path opens the site's root.
 - A bad template fails the build and names the service.
 
 ## Options
@@ -249,6 +264,11 @@ remarkPrompt({
     markdown: "Markdown",
     copy: "Copy",
     open: "Open in {service}", // accessible name of each service button
+    copyAndOpen: "Copy the prompt and open {service}", // the same, when it copies first
+    view: "View", // accessible name of the Preview/Markdown switch
+    copied: "Prompt copied.",
+    pasteInto: "Prompt copied. Paste it into {service}.",
+    copyFailed: "Couldn't copy the prompt. Select and copy it from the Markdown view.",
   },
 });
 ```
@@ -262,6 +282,7 @@ Everything is namespaced under `.remark-prompt`. The bundled stylesheet is small
 - `.remark-prompt-details` and `.remark-prompt-title`
 - `.remark-prompt-views`, `.remark-prompt-preview`, `.remark-prompt-source`
 - `.remark-prompt-actions`, `.remark-prompt-copy` (`[data-copied]` for two seconds after a copy), `.remark-prompt-service` (a form, a link, or a button, by service)
+- `.remark-prompt-status`, the message after copying; empty until then, and read out by screen readers
 
 The text is stored once, in the `data-prompt` attribute on `.remark-prompt`.
 

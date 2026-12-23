@@ -50,9 +50,14 @@
 .remark-prompt-copy[data-copied]::after {
   content: " ✓";
 }
-/* Copy needs the script; the forms work without it. */
+/* Hiding it while empty would stop screen readers announcing it. */
+.remark-prompt-status:not(:empty) {
+  margin-top: 0.5rem;
+}
+/* Copying needs the script; forms and links work without it. */
 @media (scripting: none) {
-  .remark-prompt-copy {
+  .remark-prompt-copy,
+  .remark-prompt-service[data-open-url] {
     display: none;
   }
 }

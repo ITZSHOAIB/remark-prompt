@@ -33,6 +33,7 @@ export const styledClasses = {
   actions: `${root}-actions`,
   copy: `${root}-copy`,
   service: `${root}-service`,
+  status: `${root}-status`,
 } as const;
 
 /** Classes that exist for user CSS and scripts; the stylesheet leaves them alone. */
@@ -51,10 +52,14 @@ export const attributes = {
   prompt: "data-prompt",
   /** On a copy-and-open button: copy the prompt, then open this URL. */
   openUrl: "data-open-url",
-  /** On the copy button while "copied" shows. */
+  /** On a button for two seconds after it copied. */
   copied: "data-copied",
-  /** On the copy button after the clipboard refused. */
+  /** On a button after the clipboard refused, until the next copy. */
   copyFailed: "data-copy-failed",
+  /** On each button that copies: what the status says afterwards. */
+  copiedMessage: "data-copied-message",
+  /** On the status: what it says when copying failed. */
+  failedMessage: "data-failed-message",
 } as const;
 
 export const selector = (name: string) => `.${name}`;

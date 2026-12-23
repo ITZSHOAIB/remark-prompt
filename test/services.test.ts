@@ -164,7 +164,8 @@ describe.each(Object.entries(processors))("%s output", (_, render) => {
     for (const [id, { label }] of Object.entries(services)) {
       const html = actions(await render(fence(id)));
       expect(html, id).toContain(`>${label}</`);
-      expect(html, id).toContain(`aria-label="Open in ${label}"`);
+      const name = kind(id) === "copy" ? "Copy the prompt and open" : "Open in";
+      expect(html, id).toContain(`aria-label="${name} ${label}"`);
       expect(html.includes("data-open-url"), id).toBe(kind(id) === "copy");
       expect(html.includes("<form"), id).toBe(kind(id) === "form");
     }

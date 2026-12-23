@@ -20,7 +20,7 @@
     </div>
   </details>
   <div class="remark-prompt-actions">
-    <button type="button" class="remark-prompt-copy">Copy</button>
+    <button type="button" class="remark-prompt-copy" data-copied-message="Prompt copied.">Copy</button>
     <form class="remark-prompt-service" action="https://claude.ai/new" method="get" target="_blank">
       <input type="hidden" name="q" value="Add a dark mode toggle.">
       <button type="submit" aria-label="Open in Claude">Claude</button>
@@ -29,5 +29,7 @@
       <input type="hidden" name="prompt" value="Add a dark mode toggle.">
       <button type="submit" aria-label="Open in ChatGPT">ChatGPT</button>
     </form>
+  </div>
+  <div class="remark-prompt-status" role="status" data-failed-message="Couldn&#x27;t copy the prompt. Select and copy it from the Markdown view.">
   </div>
 </div>
