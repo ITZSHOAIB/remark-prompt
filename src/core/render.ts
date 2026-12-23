@@ -24,7 +24,7 @@ export interface Labels {
   copyFailed: string;
 }
 
-type Properties = Record<string, unknown>;
+type Properties = PromptElement["data"]["hProperties"];
 
 const el = (
   tagName: string,
@@ -113,7 +113,7 @@ export const buildPrompt = (
         name === "preview" ? classes.viewPreview : classes.viewMarkdown,
       ],
     }),
-    el("label", { htmlFor: `${id}-${name}` }, [text(label)]),
+    el("label", { htmlFor: [`${id}-${name}`] }, [text(label)]),
   ];
 
   return el("div", { className: [classes.root], id, dataPrompt: value }, [
