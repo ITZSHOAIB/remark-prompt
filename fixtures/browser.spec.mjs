@@ -33,11 +33,20 @@ const siteLook = {
 // Starlight loads a new document for every link.
 const clientNavigation = { docusaurus: true, starlight: false, fumadocs: true };
 
+// Docusaurus's code blocks throw this if the window resizes while the page is
+// loading, with or without our script.
+const docusaurusResizeError =
+  "Cannot read properties of null (reading 'scrollWidth')";
+
 const test = base.extend({
   // Never reach a real service, and fail on any uncaught page error.
   page: async ({ page, context, baseURL }, use) => {
     const errors = [];
-    page.on("pageerror", (error) => errors.push(error.message));
+    page.on("pageerror", (error) => {
+      const onDocusaurus = page.url().includes("/docusaurus/");
+      if (!(onDocusaurus && error.message === docusaurusResizeError))
+        errors.push(error.message);
+    });
     await context.route(
       (url) => url.origin !== baseURL,
       (route) => route.fulfill({ contentType: "text/html", body: "stub" }),
