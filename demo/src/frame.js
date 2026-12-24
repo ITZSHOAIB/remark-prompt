@@ -1,9 +1,9 @@
 // Shows a real docs site in a frame, with its first prompt always at the same
 // height, so only the site around it seems to change.
-const names = {
-  docusaurus: "Docusaurus",
-  starlight: "Starlight",
-  fumadocs: "Fumadocs",
+const sites = {
+  docusaurus: { name: "Docusaurus", address: "/docusaurus/" },
+  starlight: { name: "Starlight", address: "/starlight/" },
+  fumadocs: { name: "Fumadocs", address: "/fumadocs/" },
 };
 // Below the tallest of the three headers.
 const height = 128;
@@ -24,8 +24,8 @@ export function docsFrame(box, calm) {
   const load = (host) => {
     frames[host] ??= new Promise((done) => {
       const frame = document.createElement("iframe");
-      frame.title = `Acme Mail docs, built with ${names[host]}`;
-      frame.src = `/${host}/`;
+      frame.title = `Acme Mail docs, built with ${sites[host].name}`;
+      frame.src = sites[host].address;
       frame.style.visibility = "hidden";
       // The site's own scripts move things a little after it loads.
       frame.onload = () => {
@@ -39,7 +39,7 @@ export function docsFrame(box, calm) {
 
   return async (host) => {
     current = host;
-    box.dataset.loading = names[host];
+    box.dataset.loading = sites[host].name;
     const frame = await load(host);
     if (current !== host) return;
     delete box.dataset.loading;

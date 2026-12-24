@@ -199,10 +199,11 @@ export async function buildLanding() {
         transformIndexHtml: {
           order: "pre",
           handler: (html) =>
-            html.replace(/<!-- ([\w-]+) -->/g, (_, name) => {
-              if (!(name in values)) throw new Error(`No part "${name}"`);
-              return values[name];
-            }),
+            Object.entries(values).reduce(
+              (page, [name, value]) =>
+                page.replace(`<!-- ${name} -->`, () => value),
+              html,
+            ),
         },
       },
     ],

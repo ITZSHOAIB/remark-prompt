@@ -198,6 +198,8 @@ test.describe("landing page", () => {
 
   test("matches the README on services and setup", async ({ page }) => {
     await page.goto("/");
+    // Every generated part is in place.
+    expect(await page.content()).not.toMatch(/<!-- [\w-]+ -->/);
     const text = await page.locator("main").evaluate((e) => e.textContent);
     const table = readme.split("### Long prompts")[0].split("| Id |")[1];
     const services = [...table.matchAll(/^\| `([\w-]+)` \| ([^|]+) \|/gm)];
