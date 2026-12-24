@@ -37,6 +37,9 @@
     --ifm-font-color-base,
     var(--sl-color-text, var(--color-fd-popover-foreground, CanvasText))
   );
+  /* The opposite colors of the page. */
+  --_tooltip-background: var(--remark-prompt-tooltip-background, var(--_text));
+  --_tooltip-color: var(--remark-prompt-tooltip-color, var(--_surface));
   --_header: var(
     --remark-prompt-header-background,
     color-mix(in srgb, currentColor 4%, transparent)
@@ -309,9 +312,9 @@
   }
 }
 
-/* The tooltip, in the opposite colors of the page. The script places it, and
-   sets where its arrow points. */
-.remark-prompt .remark-prompt-tooltip {
+/* The tooltip. The script adds it at the end of the page, passes on the block's
+   colors and corners, places it, and sets where its arrow points. */
+.remark-prompt-tooltip {
   box-sizing: border-box;
   width: max-content;
   max-width: min(20rem, calc(100vw - 0.5rem));
@@ -319,9 +322,9 @@
   overflow: visible;
   border: 0;
   border-radius: min(var(--_radius), 0.5rem);
-  background: var(--remark-prompt-tooltip-background, var(--_text));
+  background: var(--_tooltip-background);
   box-shadow: 0 0.25rem 0.75rem rgb(0 0 0 / 0.25);
-  color: var(--remark-prompt-tooltip-color, var(--_surface));
+  color: var(--_tooltip-color);
   font-size: 0.8125rem;
   font-weight: 500;
   line-height: 1.4;
@@ -351,7 +354,7 @@
   }
 }
 @media (forced-colors: active) {
-  .remark-prompt .remark-prompt-tooltip {
+  .remark-prompt-tooltip {
     forced-color-adjust: none;
     background: CanvasText;
     color: Canvas;
@@ -438,7 +441,7 @@
   .remark-prompt-actions a {
     transition: none;
   }
-  .remark-prompt .remark-prompt-tooltip {
+  .remark-prompt-tooltip {
     animation: none;
   }
 }

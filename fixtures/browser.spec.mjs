@@ -90,6 +90,13 @@ const expanded = async (page, button) => {
 };
 const menuList = (prompt) => prompt.locator(".remark-prompt-menu-list");
 const tooltip = (page) => page.locator(".remark-prompt-tooltip");
+// React reports changes made to the page before it has taken it over.
+const reactReady = (page) =>
+  page.waitForFunction(() =>
+    Object.keys(document.querySelector(".remark-prompt summary")).some((key) =>
+      key.startsWith("__react"),
+    ),
+  );
 // Moves the pointer off the button and off the tooltip.
 const leave = (page) => page.mouse.move(0, 0);
 
@@ -261,6 +268,7 @@ for (const host of Object.keys(allowed)) {
       for (const width of [1280, 768, 320]) {
         await page.setViewportSize({ width, height: 800 });
         await page.goto(`/${host}/`);
+        if (host !== "starlight") await reactReady(page);
         await checkFit(`${width}px`);
         await page.evaluate(() => {
           document.querySelector(".remark-prompt summary").textContent =
@@ -694,19 +702,51 @@ for (const host of Object.keys(allowed)) {
           JSON.stringify(media),
         ).toBeGreaterThanOrEqual(4.5);
         await leave(page);
+        await expect(tooltip(page)).toBeHidden();
       }
       await page.emulateMedia({ forcedColors: "none" });
       await page.addStyleTag({
-        content: `:root {
-          --remark-prompt-tooltip-color: rgb(1, 2, 3);
-          --remark-prompt-tooltip-background: rgb(250, 251, 252);
-        }`,
+        content: `
+          :root { --remark-prompt-tooltip-color: rgb(1, 2, 3); }
+          .remark-prompt {
+            --remark-prompt-tooltip-background: rgb(250, 251, 252);
+          }`,
       });
       await service(block(page, "Send this"), "Fixture assistant").hover();
       expect(await colors()).toEqual([
         [1, 2, 3, 255],
         [250, 251, 252, 255],
       ]);
+    });
+
+    test("shows a tooltip while the page is still loading", async ({
+      page,
+    }) => {
+      const errors = [];
+      page.on("console", (message) => {
+        if (/React|hydrat/i.test(message.text())) errors.push(message.text());
+      });
+      // Before React takes over the page, which must find it as it was sent.
+      await page.addInitScript(() => {
+        const timer = setInterval(() => {
+          const button = document.querySelector(
+            ".remark-prompt-actions > button[title]",
+          );
+          if (!window.__remarkPrompt || !button) return;
+          clearInterval(timer);
+          button.dispatchEvent(
+            new PointerEvent("pointerover", {
+              bubbles: true,
+              pointerType: "mouse",
+            }),
+          );
+        });
+      });
+      await page.goto(`/${host}/fences/`);
+      if (host !== "starlight") await reactReady(page);
+      await expect(tooltip(page)).toBeVisible();
+      await page.waitForTimeout(300);
+      expect(errors).toEqual([]);
     });
 
     test("keeps the browser's tooltip without popovers", async ({ page }) => {
@@ -740,6 +780,10 @@ for (const host of Object.keys(allowed)) {
       await page.goBack();
       await service(block(page, "Send this"), "Fixture assistant").hover();
       await expect(tooltip(page)).toHaveText("Open in Fixture assistant");
+      // It goes when its button does.
+      await page.goForward();
+      await expect(prompt).toBeVisible();
+      await expect(tooltip(page)).toBeHidden();
     });
 
     test.describe("without JavaScript", () => {

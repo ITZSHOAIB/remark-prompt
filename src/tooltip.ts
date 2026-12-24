@@ -8,11 +8,15 @@ const edge = 4;
 const grace = 150;
 /** How long the page may still be scrolling to a button after Tab reached it. */
 const arrival = 1000;
+/** Set on the block by the stylesheet, and passed on to the tooltip. */
+const look = ["--_tooltip-background", "--_tooltip-color", "--_radius"];
 
 /**
  * Shows our own tooltip for buttons in the row that have a `title`: also on
- * keyboard focus, and in the site's style. A popover, because the block clips
- * what is outside it. Without popovers, the browser's own tooltip stays.
+ * keyboard focus, and in the site's style. A popover at the end of the page,
+ * because the block clips what is outside it, and React redraws the page if it
+ * finds anything new in the block while loading. Without popovers, the browser's
+ * own tooltip stays.
  */
 export const addTooltips = () => {
   if (!("popover" in HTMLElement.prototype)) return;
@@ -58,9 +62,15 @@ export const addTooltips = () => {
 
   const hide = () => {
     clearTimeout(leaving);
+    removal.disconnect();
     shownFor = undefined;
     tip.remove();
   };
+
+  // The button may go with its page while the pointer stays where it was.
+  const removal = new MutationObserver(() => {
+    if (!shownFor?.isConnected) hide();
+  });
 
   const show = (button: Element) => {
     clearTimeout(leaving);
@@ -74,10 +84,14 @@ export const addTooltips = () => {
     if (!name || !root) return hide();
     shownFor = button;
     tip.textContent = name;
-    // In the block, so that it gets the block's variables.
-    root.append(tip);
+    const style = getComputedStyle(root);
+    for (const key of look)
+      tip.style.setProperty(key, style.getPropertyValue(key));
+    tip.dir = style.direction;
+    document.body.append(tip);
     tip.showPopover();
     place();
+    removal.observe(document.body, { childList: true, subtree: true });
   };
 
   document.addEventListener("pointerover", (event) => {

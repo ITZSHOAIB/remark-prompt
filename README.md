@@ -292,7 +292,7 @@ remarkPrompt({
 
 Icon-only buttons, and buttons that copy the prompt before they open a service, show their full name in a tooltip. It appears on hover and on keyboard focus, and Escape closes it. The [client script](#setup) adds it. Without the script, or in browsers without popovers, the browser's own tooltip shows on hover instead, as it does in the menu.
 
-To hide it, add `.remark-prompt .remark-prompt-tooltip { display: none; }` to your CSS.
+To hide it, add `.remark-prompt-tooltip { display: none; }` to your CSS.
 
 The logos are trademarks of their owners. They only show which service a button opens, and don't mean that its owner endorses this plugin or your site. Some owners limit how their logos are used, for example [Anthropic](https://www.anthropic.com/legal/trademark-guidelines), [OpenAI](https://openai.com/brand/) and [Google](https://about.google/brand-resource-center/guidance/), so check their rules for your site. The drawings are from [Lobe Icons](https://github.com/lobehub/lobe-icons) (MIT).
 
@@ -356,7 +356,7 @@ For anything else, style the parts themselves, or leave out the stylesheet and w
 - `.remark-prompt-view` and `.remark-prompt-view-preview`, the switch's radio buttons. They are visually hidden, so style the label after each one instead
 - `.remark-prompt-actions`, `.remark-prompt-copy` (`[data-copied]` for two seconds after a copy), `.remark-prompt-service` (a form, a link, or a button, by service). Each has a `data-service` with its id, so `[data-service="claude"]` styles one
 - `.remark-prompt-menu`, `.remark-prompt-menu-list` and `.remark-prompt-icon`
-- `.remark-prompt-tooltip`, in the block only while it shows
+- `.remark-prompt-tooltip`, at the end of the page and only while it shows
 - `.remark-prompt-status`, the message after copying; empty until then, and read out by screen readers
 
 The text is stored once, in the `data-prompt` attribute on `.remark-prompt`.
