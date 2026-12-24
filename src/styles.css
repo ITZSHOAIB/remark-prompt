@@ -166,19 +166,25 @@
 /* Lets the title and the prompt be laid out beside the buttons. Without it, the
    buttons follow the prompt. */
 @supports selector(::details-content) {
-  .remark-prompt-details {
+  :where(.remark-prompt:not([data-buttons])) > .remark-prompt-details {
     display: contents;
   }
-  .remark-prompt-title {
+  :where(.remark-prompt:not([data-buttons]) > *) > .remark-prompt-title {
     flex: 999 1 14em;
     min-width: 0;
   }
-  .remark-prompt-details::details-content {
+  :where(.remark-prompt:not([data-buttons]))
+    > .remark-prompt-details::details-content {
     order: 1;
     flex: 1 0 100%;
     min-width: 0;
     max-width: 100%;
   }
+}
+/* Buttons below the prompt: a bar like the header, with the same line. */
+:where(.remark-prompt[data-buttons] > .remark-prompt-details[open])
+  + .remark-prompt-actions {
+  border-top: var(--remark-prompt-divider, 1px) solid var(--_border);
 }
 
 /* The buttons. */
@@ -407,6 +413,10 @@
   padding: 0.75rem var(--_space) var(--_space);
   border-top: var(--remark-prompt-divider, 1px) solid var(--_border);
 }
+/* Keeps the prompt off the line above the buttons. */
+:where(.remark-prompt[data-buttons]) .remark-prompt-body {
+  padding-bottom: max(0.75rem, var(--_space));
+}
 .remark-prompt-views {
   display: flex;
   gap: 1rem;
@@ -414,10 +424,12 @@
   font-family: var(--_font, inherit);
   font-size: 0.875em;
 }
-/* The labels are the visible switch. Each radio stays focusable under its own. */
+/* The labels are the visible switch. The radios stay focusable, but both lie over
+   the first label, so they let clicks through. */
 .remark-prompt-view {
   position: absolute;
   opacity: 0;
+  pointer-events: none;
 }
 .remark-prompt-view + label {
   min-width: 1.5rem;
@@ -429,10 +441,12 @@
   background: var(--_header);
   box-shadow: 0 0 0 0.25rem var(--_header);
 }
-/* If no view is checked, the prompt shows. A text underline, unlike a shadow,
+/* If no view is checked, the first one shows. A text underline, unlike a shadow,
    also shows in high contrast mode. */
 .remark-prompt-view:checked + label,
-.remark-prompt-views:not(:has(:checked)) .remark-prompt-view-preview + label {
+.remark-prompt-views:not(:has(:checked))
+  .remark-prompt-view:first-child
+  + label {
   font-weight: 600;
   text-decoration: underline 2px var(--_accent);
   text-underline-offset: 0.375em;
@@ -447,17 +461,27 @@
 .remark-prompt-preview > :last-child {
   margin-bottom: 0;
 }
-/* The rendered prompt shows by default; picking "Raw" swaps in the source. */
-.remark-prompt-source {
+/* With a switch, one view shows. Raw does if it is checked, or if it is first
+   and the other one isn't. */
+:where(.remark-prompt-views) ~ .remark-prompt-source {
   display: none;
 }
 .remark-prompt .remark-prompt-source > * {
   margin-block: 0;
 }
-.remark-prompt:has(.remark-prompt-view-markdown:checked) .remark-prompt-source {
+.remark-prompt:has(
+    .remark-prompt-view-markdown:checked,
+    :where(.remark-prompt-view-markdown:first-child)
+      ~ .remark-prompt-view-preview:not(:checked)
+  )
+  .remark-prompt-source {
   display: block;
 }
-.remark-prompt:has(.remark-prompt-view-markdown:checked)
+.remark-prompt:has(
+    .remark-prompt-view-markdown:checked,
+    :where(.remark-prompt-view-markdown:first-child)
+      ~ .remark-prompt-view-preview:not(:checked)
+  )
   .remark-prompt-preview {
   display: none;
 }
@@ -519,10 +543,20 @@
       mask-image: linear-gradient(#000 calc(100% - 4lh), transparent);
     }
     /* No button in a view that isn't long. */
-    .remark-prompt:has(.remark-prompt-view-markdown:checked)
+    .remark-prompt:has(
+        .remark-prompt-view-markdown:checked,
+        :where(.remark-prompt-view-markdown:first-child)
+          ~ .remark-prompt-view-preview:not(:checked)
+      )
       .remark-prompt-source:not(.remark-prompt-long)
       ~ .remark-prompt-more,
-    .remark-prompt:not(:has(.remark-prompt-view-markdown:checked))
+    .remark-prompt:not(
+        :has(
+          .remark-prompt-view-markdown:checked,
+          :where(.remark-prompt-view-markdown:first-child)
+            ~ .remark-prompt-view-preview:not(:checked)
+        )
+      )
       .remark-prompt-preview:not(.remark-prompt-long)
       ~ .remark-prompt-more {
       display: none;
@@ -537,7 +571,13 @@
       border-bottom: 0;
       mask-image: none;
     }
-    .remark-prompt:not(:has(.remark-prompt-view-markdown:checked))
+    .remark-prompt:not(
+        :has(
+          .remark-prompt-view-markdown:checked,
+          :where(.remark-prompt-view-markdown:first-child)
+            ~ .remark-prompt-view-preview:not(:checked)
+        )
+      )
       .remark-prompt-preview[data-narrow]
       ~ .remark-prompt-more {
       display: none;

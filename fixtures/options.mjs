@@ -20,3 +20,47 @@ export const promptOptions = {
     },
   },
 };
+
+// One test page for each, since a layout is for the whole site.
+export const layouts = {
+  "raw-first": { views: ["raw", "prompt"], buttonsPosition: "bottom" },
+  "prompt-only": { views: ["prompt"], buttonsPosition: "bottom" },
+  "raw-only": { views: ["raw"] },
+};
+const layoutOf = (path = "") =>
+  Object.keys(layouts).find((name) => path.includes(`${name}.`)) ?? "default";
+const forEachLayout = (create) => ({
+  default: create(promptOptions),
+  ...Object.fromEntries(
+    Object.entries(layouts).map(([name, layout]) => [
+      name,
+      create({ ...promptOptions, ...layout }),
+    ]),
+  ),
+});
+
+/** The remark plugin, with the layout of the page it is on. */
+export const promptByPage = (remarkPrompt) =>
+  function () {
+    const transforms = forEachLayout((options) =>
+      remarkPrompt.call(this, options),
+    );
+    return (tree, file) => transforms[layoutOf(file.path)](tree, file);
+  };
+
+/** The same for Sätteri. */
+export const satteriByPage = (satteriPrompt) => {
+  const entries = forEachLayout(satteriPrompt);
+  return () => {
+    const plugins = Object.fromEntries(
+      Object.entries(entries).map(([name, entry]) => [name, entry()]),
+    );
+    const visit = (type) => (node, context) =>
+      plugins[layoutOf(context.fileURL?.pathname)][type](node, context);
+    return {
+      ...plugins.default,
+      code: visit("code"),
+      containerDirective: visit("containerDirective"),
+    };
+  };
+};

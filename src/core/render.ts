@@ -2,6 +2,7 @@ import type { RootContent, Text } from "mdast";
 import type { Button, Icon } from "./buttons.js";
 import { classes, type PromptElement } from "./contract.js";
 import { excerptOf } from "./excerpt.js";
+import type { Layout, ViewOption } from "./layout.js";
 import { parsePreview } from "./preview.js";
 import { type ResolvedService, submittedAction } from "./services.js";
 import type { PromptMeta } from "./syntax.js";
@@ -47,7 +48,8 @@ const el = (
 const text = (value: string): Text => ({ type: "text", value });
 
 export interface PromptInput
-  extends Omit<PromptMeta, "services" | "menu" | "notServices"> {
+  extends Omit<PromptMeta, "services" | "menu" | "notServices">,
+    Layout {
   id: string;
   value: string;
   buttons: readonly Button[];
@@ -209,30 +211,36 @@ const buttonElements = (
 
 /** Build the prompt block as mdast nodes carrying element hints. */
 export const buildPrompt = (
-  { id, value, title, open, buttons, excerpt }: PromptInput,
+  {
+    id,
+    value,
+    title,
+    open,
+    buttons,
+    excerpt,
+    views,
+    buttonsPosition,
+  }: PromptInput,
   labels: Labels,
   look: ButtonLook,
 ): PromptElement => {
-  const view = (name: "preview" | "markdown", label: string) => [
-    el("input", {
-      type: "radio",
-      name: `${id}-view`,
-      id: `${id}-${name}`,
-      value: name,
-      checked: name === "preview" || undefined,
-      className: [
-        classes.view,
-        name === "preview" ? classes.viewPreview : classes.viewMarkdown,
-      ],
-    }),
-    el("label", { htmlFor: [`${id}-${name}`] }, [text(label)]),
-  ];
-
-  const preview = parsePreview(value);
-  // A plain code block, so the site's own highlighter renders it.
-  const source: RootContent[] = [
-    { type: "code", lang: "markdown", meta: null, value },
-  ];
+  const choice = (view: ViewOption, i: number) => {
+    const [name, className] =
+      view === "prompt"
+        ? (["preview", classes.viewPreview] as const)
+        : (["markdown", classes.viewMarkdown] as const);
+    return [
+      el("input", {
+        type: "radio",
+        name: `${id}-view`,
+        id: `${id}-${name}`,
+        value: name,
+        checked: i === 0 || undefined,
+        className: [classes.view, className],
+      }),
+      el("label", { htmlFor: [`${id}-${name}`] }, [text(labels[name])]),
+    ];
+  };
   const content = (name: string, children: RootContent[]) => {
     const long = excerptOf(children, excerpt);
     return el(
@@ -245,31 +253,42 @@ export const buildPrompt = (
       children,
     );
   };
-  const views = [
-    content(classes.preview, preview),
-    content(classes.source, source),
-  ];
-  const isLong = views.some(({ data }) => data.hProperties.style);
+  const contents = views.map((view) =>
+    view === "prompt"
+      ? content(classes.preview, parsePreview(value))
+      : // A plain code block, so the site's own highlighter renders it.
+        content(classes.source, [
+          { type: "code", lang: "markdown", meta: null, value },
+        ]),
+  );
+  const isLong = contents.some(({ data }) => data.hProperties.style);
 
-  return el("div", { className: [classes.root], id, dataPrompt: value }, [
+  const root: Properties = {
+    className: [classes.root],
+    id,
+    dataButtons: buttonsPosition === "bottom" ? "bottom" : undefined,
+    dataPrompt: value,
+  };
+  return el("div", root, [
     el("details", { className: [classes.details], open: open || undefined }, [
       el("summary", { className: [classes.title] }, [
         text(title ?? labels.title),
       ]),
       el("div", { className: [classes.body] }, [
-        el(
-          "div",
-          {
-            className: [classes.views],
-            role: "radiogroup",
-            ariaLabel: labels.view,
-          },
-          [
-            ...view("preview", labels.preview),
-            ...view("markdown", labels.markdown),
-          ],
-        ),
-        ...views,
+        ...(views.length > 1
+          ? [
+              el(
+                "div",
+                {
+                  className: [classes.views],
+                  role: "radiogroup",
+                  ariaLabel: labels.view,
+                },
+                views.flatMap(choice),
+              ),
+            ]
+          : []),
+        ...contents,
         // Empty: whether it is open decides how much of the views shows.
         ...(isLong
           ? [

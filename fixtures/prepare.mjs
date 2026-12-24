@@ -1,4 +1,5 @@
 import { copyFile, mkdir, readFile, rm, writeFile } from "node:fs/promises";
+import { layouts } from "./options.mjs";
 import { groups } from "./pages.mjs";
 
 const host = process.argv[2];
@@ -26,9 +27,12 @@ for (const name of [
   "markdown.md",
   "fences.mdx",
   "long.mdx",
+  // Docusaurus and Fumadocs leave out which view is checked in `.md` files.
+  ...Object.keys(layouts).map((layout) => `${layout}.md`),
 ]) {
+  const file = name.replace(".md", "") in layouts ? "layout.md" : name;
   const source = await readFile(
-    new URL(`content/${name}`, import.meta.url),
+    new URL(`content/${file}`, import.meta.url),
     "utf8",
   );
   let content = source

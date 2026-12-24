@@ -2,6 +2,7 @@ import { readFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import { AxeBuilder } from "@axe-core/playwright";
 import { test as base, expect } from "@playwright/test";
+import { layouts } from "./options.mjs";
 import { groups } from "./pages.mjs";
 
 // Known problems in the hosts' own themes, allowed only where the theme decides:
@@ -188,7 +189,7 @@ const differs = (page, ...pictures) =>
     pictures.map((it) => `data:image/png;base64,${it.toString("base64")}`),
   );
 
-const fits = async (page, host, css = "/**/") => {
+const fits = async (page, host, css = "/**/", route = "") => {
   const checkFit = async (state) => {
     const problems = await page.evaluate(() => {
       const found = [];
@@ -226,7 +227,7 @@ const fits = async (page, host, css = "/**/") => {
   };
   for (const width of [1280, 768, 320]) {
     await page.setViewportSize({ width, height: 800 });
-    await page.goto(`/${host}/`);
+    await page.goto(`/${host}/${route}`);
     if (host !== "starlight") await reactReady(page);
     await page.addStyleTag({ content: css });
     await checkFit(`${width}px`);
@@ -241,7 +242,7 @@ const fits = async (page, host, css = "/**/") => {
     await checkFit(`${width}px, right to left`);
   }
   await page.setViewportSize({ width: 1280, height: 800 });
-  await page.goto(`/${host}/`);
+  await page.goto(`/${host}/${route}`);
   await page.addStyleTag({
     content: `${css} .remark-prompt { font-size: 200%; }`,
   });
@@ -331,14 +332,15 @@ const isAccessible = async (page, host, routes, css = "/**/") => {
     await expect(page.locator(".remark-prompt").first()).toBeVisible();
     await scan("as loaded");
     for (const prompt of await page.locator(".remark-prompt").all()) {
-      if (await preview(prompt).isHidden())
+      const body = prompt.locator(".remark-prompt-body");
+      if (await body.isHidden())
         await prompt.locator(".remark-prompt-title").click();
-      await expect(preview(prompt)).toBeVisible();
+      await expect(body).toBeVisible();
     }
     await scan("expanded");
-    for (const prompt of await page.locator(".remark-prompt").all())
-      await prompt.getByRole("radio", { name: "Raw" }).check();
-    await scan("Raw view");
+    const switches = await page.locator(".remark-prompt-views").all();
+    for (const views of switches) await views.getByRole("radio").nth(1).check();
+    if (switches.length) await scan("the other view");
     const [first] = await page.locator(".remark-prompt").all();
     await first.locator(".remark-prompt-copy").click();
     await expect(status(first)).toHaveText("Prompt copied.");
@@ -1305,8 +1307,196 @@ for (const host of Object.keys(allowed)) {
       await expect(tooltip(page)).toBeHidden();
     });
 
+    test("switches views anywhere on a label", async ({ page }) => {
+      for (const [route, start] of [
+        ["long/", "- Check"],
+        ["raw-first/", "Explain"],
+      ]) {
+        await page.goto(`/${host}/${route}`);
+        const prompt = block(page, start);
+        for (const [name, view] of [
+          ["Prompt", "preview"],
+          ["Raw", "markdown"],
+          ["Prompt", "preview"],
+        ]) {
+          const label = viewLabel(prompt, name);
+          await label.scrollIntoViewIfNeeded();
+          const { x, y, width, height } = await label.boundingBox();
+          for (const left of [2, width / 2, width - 2]) {
+            await prompt
+              .getByRole("radio", { name: name === "Raw" ? "Prompt" : "Raw" })
+              .evaluate((radio) => {
+                radio.checked = true;
+              });
+            await page.mouse.click(x + left, y + height / 2);
+            await checkViews(prompt, view);
+          }
+        }
+      }
+    });
+
+    test("opens on Raw when it is listed first", async ({ page }) => {
+      await page.goto(`/${host}/raw-first/`);
+      const prompt = block(page, "Explain");
+      await checkViews(prompt, "markdown");
+      await viewLabel(prompt, "Prompt").click();
+      await checkViews(prompt, "preview");
+      await page.keyboard.press("ArrowLeft");
+      await checkViews(prompt, "markdown");
+    });
+
+    test("shows one view without a switch, or a gap for it", async ({
+      page,
+    }) => {
+      for (const [route, view] of [
+        ["prompt-only", preview],
+        ["raw-only", source],
+      ]) {
+        await page.goto(`/${host}/${route}/`);
+        const prompt = block(page, "Explain");
+        await expect(view(prompt)).toBeVisible();
+        await expect(page.getByRole("radio")).toHaveCount(0);
+        const { y } = await view(prompt).boundingBox();
+        const body = prompt.locator(".remark-prompt-body");
+        expect(y - (await body.boundingBox()).y, route).toBeLessThan(14);
+      }
+    });
+
+    test("shortens a long prompt in every layout", async ({ page }) => {
+      for (const width of [1280, 390])
+        for (const route of Object.keys(layouts)) {
+          const state = `${width}px, ${route}`;
+          await page.setViewportSize({ width, height: 800 });
+          await page.goto(`/${host}/${route}/`);
+          const prompt = block(page, "Move my app");
+          await isShortened(prompt, state);
+          await more(prompt).click();
+          await isWhole(prompt, state);
+          await more(prompt).click();
+          await isShortened(prompt, state);
+          await expect(more(block(page, "Explain")), state).toHaveCount(0);
+          if (route !== "raw-first") continue;
+          await viewLabel(prompt, "Prompt").click();
+          await isShortened(prompt, `${state}, the other view`);
+        }
+    });
+
+    test("copies and opens the same text in every layout", async ({ page }) => {
+      for (const route of Object.keys(layouts)) {
+        await page.goto(`/${host}/${route}/`);
+        for (const prompt of await page.locator(".remark-prompt").all())
+          await copies(page, prompt);
+        const url = await openedBy(
+          page,
+          service(block(page, "Move my app"), "Claude"),
+        );
+        expect(unix(url.searchParams.get("q"))).toBe(
+          await promptText(block(page, "Move my app")),
+        );
+      }
+    });
+
+    test("puts the buttons below the prompt, or below a closed title", async ({
+      page,
+    }) => {
+      const box = (prompt, part) =>
+        prompt.locator(`.remark-prompt-${part}`).boundingBox();
+      for (const width of [1280, 390]) {
+        await page.setViewportSize({ width, height: 800 });
+        await page.goto(`/${host}/raw-first/`);
+        const prompt = block(page, "Move my app");
+        const button = await more(prompt).boundingBox();
+        const below = await box(prompt, "actions");
+        expect(below.y).toBeGreaterThanOrEqual(button.y + button.height + 8);
+
+        const closed = block(page, "Pick **one**");
+        const title = await box(closed, "title");
+        const actions = await box(closed, "actions");
+        expect(Math.abs(actions.y - title.y - title.height)).toBeLessThan(1);
+        await copies(page, closed);
+        await expect(status(closed)).toHaveText("Prompt copied.");
+        const said = await status(closed).boundingBox();
+        const whole = await closed.boundingBox();
+        expect(said.y).toBeGreaterThanOrEqual(actions.y + actions.height - 1);
+        expect(said.y + said.height).toBeLessThanOrEqual(
+          whole.y + whole.height,
+        );
+      }
+    });
+
+    test("keeps the menu and tooltip of buttons below on the screen", async ({
+      page,
+    }) => {
+      const inView = async (it, button, state) => {
+        await expect(it, state).toBeInViewport({ ratio: 1 });
+        const a = await it.boundingBox();
+        const b = await button.boundingBox();
+        const gap = Math.max(a.y - b.y - b.height, b.y - a.y - a.height);
+        expect(gap, state).toBeGreaterThanOrEqual(0);
+        expect(gap, state).toBeLessThan(16);
+      };
+      for (const width of [1280, 320])
+        for (const block_ of ["start", "end"]) {
+          const state = `${width}px, at the ${block_} of the screen`;
+          await page.setViewportSize({ width, height: 700 });
+          await page.goto(`/${host}/raw-first/`);
+          const scrollTo = (button) =>
+            button.evaluate((node, where) => {
+              node.style.scrollMargin = "5rem";
+              node.scrollIntoView({ block: where, behavior: "instant" });
+            }, block_);
+          const menu = menuButton(block(page, "Pick **one**"));
+          await scrollTo(menu);
+          await menu.click();
+          await inView(menuList(block(page, "Pick **one**")), menu, state);
+          await page.keyboard.press("Escape");
+          const gemini = copyAndOpen(block(page, "Move my app"), "Gemini");
+          await scrollTo(gemini);
+          await gemini.hover();
+          await inView(tooltip(page), gemini, state);
+          await leave(page);
+        }
+    });
+
+    for (const [name, css] of [["no", "/**/"], ...Object.entries(themes)])
+      test.describe(`other layouts with ${name} theme`, () => {
+        test("fit, and cut nothing off", async ({ page }) => {
+          await fits(page, host, css, "raw-first/");
+          await page.emulateMedia({ reducedMotion: "reduce" });
+          await page.goto(`/${host}/prompt-only/`);
+          await page.addStyleTag({ content: css });
+          await cutsNoSides(page, block(page, "Move my app"));
+        });
+        for (const colorScheme of ["light", "dark"])
+          test(`have no accessibility violations in ${colorScheme} mode`, async ({
+            page,
+          }) => {
+            await page.emulateMedia({ colorScheme });
+            const routes = name === "no" ? Object.keys(layouts) : ["raw-first"];
+            await isAccessible(
+              page,
+              host,
+              routes.map((route) => `${route}/`),
+              css,
+            );
+          });
+      });
+
     test.describe("without JavaScript", () => {
       test.use({ javaScriptEnabled: false });
+
+      test("still opens on the first view listed", async ({ page }) => {
+        await page.goto(`/${host}/raw-first/`);
+        const prompt = block(page, "Explain");
+        await expect(source(prompt)).toBeVisible();
+        await expect(preview(prompt)).toBeHidden();
+        expect(await looksSelected(prompt, "Raw")).toBe(true);
+        expect(await looksSelected(prompt, "Prompt")).toBe(false);
+        await viewLabel(prompt, "Prompt").click();
+        await checkViews(prompt, "preview");
+        await viewLabel(prompt, "Raw").click();
+        await checkViews(prompt, "markdown");
+      });
 
       test("still collapses, switches and opens forms", async ({ page }) => {
         await page.goto(`/${host}/fences/`);

@@ -23,11 +23,13 @@ their order and groups in every sidebar. Keep their prompts realistic. Write lin
 between them as `[Errors](/errors/)`. [prepare.mjs](prepare.mjs) adds the site's
 path where it is needed, and the line at the end of each page.
 
-Three more pages are only for tests, and the demo doesn't link to them:
+The other pages are only for tests, and the demo doesn't link to them:
 
 - `markdown/` tests the Markdown directive and the default service.
 - `fences/` tests fences in MDX.
 - `long/` tests which prompts get shortened.
+- `raw-first/`, `prompt-only/` and `raw-only/` test the layouts in
+  [options.mjs](options.mjs), all with the prompts from `layout.md`.
 
 [options.mjs](options.mjs) sets the default service and registers the custom ones.
 

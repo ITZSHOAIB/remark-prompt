@@ -55,6 +55,8 @@ export const classes = {
 export const attributes = {
   /** On the root: the prompt text, stored once. */
   prompt: "data-prompt",
+  /** On the root: `bottom` when the buttons are below the prompt. */
+  buttons: "data-buttons",
   /** On a copy-and-open button: copy the prompt, then open this URL. */
   openUrl: "data-open-url",
   /** On a button for two seconds after it copied. */
