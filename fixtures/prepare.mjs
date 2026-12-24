@@ -31,10 +31,10 @@ for (const name of [
     new URL(`content/${name}`, import.meta.url),
     "utf8",
   );
-  let content = source.replace(
-    "{{LONG_PROMPT}}",
-    "Repeat this sentence. ".repeat(700).trimEnd(),
-  );
+  let content = source
+    // Git writes Windows line endings on Windows, which would end up in the prompts.
+    .replaceAll("\r\n", "\n")
+    .replace("{{LONG_PROMPT}}", "Repeat this sentence. ".repeat(700).trimEnd());
   if (pages.includes(name.replace(".md", ""))) content += closing;
   // The other two add the site's path to links themselves.
   if (host === "starlight")
