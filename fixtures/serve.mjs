@@ -10,8 +10,10 @@ const types = {
   ".html": "text/html; charset=utf-8",
   ".js": "text/javascript",
   ".json": "application/json",
+  ".png": "image/png",
   ".svg": "image/svg+xml",
   ".txt": "text/plain",
+  ".woff2": "font/woff2",
 };
 
 const notFound = async (file) => {

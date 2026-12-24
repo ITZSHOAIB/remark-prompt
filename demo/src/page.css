@@ -1,0 +1,906 @@
+@import "remark-prompt/styles.css";
+
+/* Both fonts: SIL Open Font License, see /OFL.txt */
+@font-face {
+  font-family: "Bricolage Grotesque";
+  font-weight: 200 800;
+  font-display: swap;
+  src: url("../fonts/bricolage-grotesque.woff2") format("woff2");
+}
+@font-face {
+  font-family: "Familjen Grotesk";
+  font-weight: 400 700;
+  font-display: swap;
+  src: url("../fonts/familjen-grotesk.woff2") format("woff2");
+}
+
+/* The five looks. Each sets the page, never the prompt blocks. */
+:root,
+[data-look="leaf"],
+.leaf {
+  --page: #b5e550;
+  --ink: #16240a;
+  --accent: #2f5a00;
+  --line: #6f9a2b;
+  --accent-flip: #c9f26d;
+  --line-flip: #5c7340;
+  --corner: 10px;
+  --face: "Familjen Grotesk", system-ui, sans-serif;
+  --scheme: light;
+  --scheme-flip: dark;
+}
+[data-look="blue"],
+.blue {
+  --page: #2238e8;
+  --ink: #fff;
+  --accent: #ffe14d;
+  --line: #8391ff;
+  --accent-flip: #2238e8;
+  --line-flip: #a9b2f5;
+  --corner: 0px;
+  --face: ui-monospace, "Cascadia Code", Menlo, Consolas, monospace;
+  --scheme: dark;
+  --scheme-flip: light;
+}
+[data-look="sun"],
+.sun {
+  --page: #ffd21f;
+  --ink: #241a00;
+  --accent: #5e4300;
+  --line: #b08c00;
+  --accent-flip: #ffd21f;
+  --line-flip: #7a6420;
+  --corner: 3px;
+  --face: Charter, Georgia, serif;
+  --scheme: light;
+  --scheme-flip: dark;
+}
+[data-look="pink"],
+.pink {
+  --page: #ffc2d6;
+  --ink: #3a0a1e;
+  --accent: #a30f4c;
+  --line: #d987a5;
+  --accent-flip: #ffa9c6;
+  --line-flip: #8a4560;
+  --corner: 20px;
+  --face: "Bricolage Grotesque", system-ui, sans-serif;
+  --scheme: light;
+  --scheme-flip: dark;
+}
+[data-look="night"],
+.night {
+  --page: #14191a;
+  --ink: #eef0ea;
+  --accent: #f5cf85;
+  --line: #4c585a;
+  --accent-flip: #6b4700;
+  --line-flip: #b3b8ae;
+  --corner: 6px;
+  --face: "Familjen Grotesk", system-ui, sans-serif;
+  --scheme: dark;
+  --scheme-flip: light;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-look]) {
+    --page: #14191a;
+    --ink: #eef0ea;
+    --accent: #f5cf85;
+    --line: #4c585a;
+    --accent-flip: #6b4700;
+    --line-flip: #b3b8ae;
+    --corner: 6px;
+    --scheme: dark;
+    --scheme-flip: light;
+  }
+}
+
+/* What a docs site would set. The blocks pick these up by themselves. */
+body,
+.flip {
+  --back: var(--page);
+  --fore: var(--ink);
+  --mark: var(--accent);
+  --rule: var(--line);
+  --ifm-color-primary: var(--mark);
+  --ifm-color-emphasis-300: var(--rule);
+  --ifm-global-radius: var(--corner);
+  --ifm-font-color-base: var(--fore);
+  --ifm-dropdown-background-color: var(--back);
+  color-scheme: var(--scheme);
+  color: var(--fore);
+  background: var(--back);
+}
+.flip {
+  --back: var(--ink);
+  --fore: var(--page);
+  --mark: var(--accent-flip);
+  --rule: var(--line-flip);
+  color-scheme: var(--scheme-flip);
+}
+[data-look="blue"] .flip {
+  --fore: #101a70;
+}
+[data-look="night"] .flip {
+  --fore: #14191a;
+}
+
+* {
+  box-sizing: border-box;
+}
+html {
+  -webkit-text-size-adjust: 100%;
+}
+body {
+  margin: 0;
+  overflow-x: clip;
+  font:
+    1.0625rem / 1.5 "Familjen Grotesk",
+    system-ui,
+    sans-serif;
+}
+h1,
+h2,
+h3,
+p,
+pre,
+ul,
+dl,
+dd,
+fieldset {
+  margin: 0;
+  padding: 0;
+}
+fieldset {
+  min-width: 0;
+  border: 0;
+}
+h1,
+h2 {
+  font-family: "Bricolage Grotesque", system-ui, sans-serif;
+  font-weight: 800;
+  letter-spacing: -0.035em;
+  text-wrap: balance;
+}
+h1 {
+  font-size: clamp(2.1rem, 11.4vw, 3.6rem);
+  line-height: 0.95;
+}
+h2 {
+  font-size: clamp(2.2rem, 10vw, 3.2rem);
+  line-height: 0.98;
+}
+h3 {
+  font-size: 1.2rem;
+  line-height: 1.25;
+}
+a {
+  color: inherit;
+  text-underline-offset: 0.2em;
+}
+button {
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+pre,
+code,
+textarea {
+  font-family:
+    ui-monospace, "Cascadia Code", SFMono-Regular, Menlo, Consolas, monospace;
+}
+:focus-visible {
+  outline: 3px solid var(--fore);
+  outline-offset: 3px;
+}
+html:not(.js) .needs-js {
+  display: none;
+}
+.sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+.wrap {
+  width: 100%;
+  max-width: 74rem;
+  margin-inline: auto;
+  padding-inline: 1.35rem;
+}
+section.wrap:not(.hero),
+.flip {
+  padding-block: 4.5rem;
+}
+.whole {
+  white-space: nowrap;
+}
+.intro-text {
+  max-width: 48rem;
+  margin-bottom: 1.75rem;
+}
+.intro-text p {
+  max-width: 34rem;
+  margin-top: 0.9rem;
+}
+
+/* The prompt blocks: only text spacing that a docs site also sets. */
+.remark-prompt {
+  margin: 0;
+  font-family: var(--face);
+  overflow-wrap: anywhere;
+}
+.remark-prompt :is(p, ul, ol) {
+  margin: 0 0 0.75em;
+}
+.remark-prompt :is(ul, ol) {
+  padding-left: 1.4em;
+}
+.remark-prompt :last-child {
+  margin-bottom: 0;
+}
+.remark-prompt :not(pre) > code {
+  font-size: 0.9em;
+}
+.remark-prompt pre {
+  overflow: auto;
+  font-size: 0.875rem;
+}
+
+/* Top */
+.bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  height: 3.25rem;
+  font-weight: 600;
+}
+.bar a {
+  padding-block: 0.6rem;
+  text-decoration: none;
+}
+.hero {
+  padding-bottom: 4.5rem;
+}
+.pitch p {
+  max-width: 34ch;
+  margin: 0.75rem 0 0.9rem;
+  line-height: 1.4;
+}
+.command {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  max-width: 26rem;
+  height: 3rem;
+  padding-left: 1rem;
+  border-radius: 10px;
+  background: var(--fore);
+  color: var(--back);
+}
+.command code {
+  overflow: hidden;
+  font-size: clamp(0.78rem, 3.8vw, 0.9375rem);
+  white-space: nowrap;
+}
+.command :focus-visible {
+  outline-color: var(--back);
+  outline-offset: -6px;
+}
+.copy {
+  height: 3rem;
+  padding-inline: 1rem;
+  border: 0;
+  background: none;
+  font-weight: 700;
+}
+
+.pitch .maker {
+  max-width: none;
+  margin: 0.6rem 0 0;
+  font-size: 0.9rem;
+}
+
+/* Two or three choices, one at a time */
+.switch {
+  display: grid;
+  grid-auto-columns: 1fr;
+  grid-auto-flow: column;
+  border: 2px solid var(--fore);
+  border-radius: 10px;
+  overflow: clip;
+}
+.switch span {
+  display: grid;
+  place-items: center;
+  height: 2.75rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+:is(.switch, .choices) label {
+  position: relative;
+}
+:is(.switch, .choices) input {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+:is(.switch, .choices) input:checked + span {
+  background: var(--fore);
+  color: var(--back);
+}
+:is(.switch, .choices) input:focus-visible + span {
+  outline: 3px solid var(--mark);
+  outline-offset: -5px;
+}
+:is(.switch, .choices) input:checked:focus-visible + span {
+  outline-color: var(--back);
+}
+
+/* The chameleon stands on the block it makes */
+.stage {
+  position: relative;
+  margin-top: 0.75rem;
+}
+canvas.chameleon {
+  position: relative;
+  z-index: 2;
+  display: block;
+  aspect-ratio: 360 / 210;
+  pointer-events: none;
+}
+.stage canvas {
+  width: min(19rem, 78vw);
+  margin: 0 -1rem -0.7rem auto;
+  view-transition-name: chameleon;
+}
+.food {
+  position: absolute;
+  z-index: 3;
+  top: 0.4rem;
+  left: -0.4rem;
+  width: 6.4rem;
+}
+.food button {
+  position: absolute;
+  width: 3rem;
+  height: 3rem;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: none;
+  /* The name is for screen readers. */
+  font-size: 0;
+}
+.food button::before,
+.food button::after {
+  position: absolute;
+  border-radius: 50%;
+  content: "";
+}
+.food button::before {
+  inset: 0.4rem;
+  background: var(--color);
+  box-shadow:
+    inset -0.2rem -0.25rem 0 rgb(0 0 0 / 0.16),
+    0 0 0 2px var(--fore);
+  transition: scale 0.35s cubic-bezier(0.3, 1.7, 0.5, 1);
+}
+/* What is left of the one it ate */
+.food button::after {
+  z-index: -1;
+  inset: 1.15rem;
+  background: var(--fore);
+  opacity: 0.35;
+}
+.food :is([aria-pressed="true"], .eaten)::before {
+  scale: 0;
+}
+.food button:nth-child(1) {
+  --color: #b5e550;
+  top: 0.4rem;
+  left: 0;
+}
+.food button:nth-child(2) {
+  --color: #2238e8;
+  top: 0;
+  left: 3.2rem;
+}
+.food button:nth-child(3) {
+  --color: #ffd21f;
+  top: 3.3rem;
+  left: 0.9rem;
+}
+.food button:nth-child(4) {
+  --color: #ffc2d6;
+  top: 6.2rem;
+  left: 0;
+}
+.food button:nth-child(5) {
+  --color: #14191a;
+  top: 6.5rem;
+  left: 3rem;
+}
+@media (max-width: 359px) {
+  .food {
+    scale: 0.84;
+    transform-origin: 0 0;
+  }
+}
+.machine {
+  --remark-prompt-border-width: 0px;
+  --remark-prompt-radius: 0px;
+  border: 2px solid var(--fore);
+  border-radius: calc(var(--corner) + 2px);
+  overflow: clip;
+}
+/* The text is pulled out of the box on its way to the mouth. */
+.machine.eating {
+  overflow: visible;
+}
+.machine .switch {
+  border: 0;
+  border-bottom: 2px solid var(--fore);
+  border-radius: 0;
+}
+.sides {
+  display: grid;
+}
+.sides > * {
+  grid-area: 1 / 1;
+  min-width: 0;
+}
+.written {
+  padding: 1rem;
+  font-size: 0.9rem;
+  line-height: 1.6;
+  white-space: pre-wrap;
+}
+.written b {
+  color: var(--mark);
+}
+:where(.machine:has([value="block"]:checked)) .written,
+:where(.machine:has([value="written"]:checked)) .made {
+  visibility: hidden;
+}
+/* Until the script runs, and while the chameleon eats */
+:is(.intro .machine, .machine.eating) .made {
+  visibility: hidden;
+}
+:is(.intro .machine, .machine.eating) .written {
+  z-index: 1;
+  visibility: visible;
+}
+
+#air {
+  position: fixed;
+  z-index: 9;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  pointer-events: none;
+}
+.tongue {
+  fill: none;
+  stroke: #e2415f;
+  stroke-linecap: round;
+  stroke-width: 7;
+}
+.tip {
+  fill: #f0647d;
+}
+.morsel {
+  fill: var(--page);
+}
+
+/* A new look spreads out from the chameleon's mouth. */
+::view-transition-group(chameleon),
+::view-transition-new(chameleon),
+::view-transition-old(root) {
+  animation: none;
+}
+::view-transition-old(chameleon) {
+  display: none;
+}
+::view-transition-old(root),
+::view-transition-new(root) {
+  mix-blend-mode: normal;
+}
+::view-transition-new(root) {
+  animation: spread 0.75s cubic-bezier(0.3, 0, 0.3, 1) both;
+}
+@keyframes spread {
+  from {
+    clip-path: circle(0 at var(--x) var(--y));
+  }
+  to {
+    clip-path: circle(var(--reach) at var(--x) var(--y));
+  }
+}
+
+/* Editor */
+.editor {
+  display: grid;
+  gap: 1.25rem;
+}
+.editor > * {
+  min-width: 0;
+}
+textarea {
+  display: block;
+  width: 100%;
+  margin-top: 0.6rem;
+  padding: 0.9rem 1rem;
+  border: 2px solid var(--fore);
+  border-radius: 10px;
+  background: none;
+  color: inherit;
+  /* Below 16px, iPhones zoom in on a focused field. */
+  font-size: 1rem;
+  line-height: 1.5;
+  resize: vertical;
+}
+.words {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  margin-top: 0.6rem;
+}
+.words button {
+  min-height: 2.75rem;
+  padding: 0 0.8rem;
+  border: 2px solid var(--rule);
+  border-radius: 10px;
+  background: none;
+  font:
+    600 0.9rem ui-monospace,
+    "Cascadia Code",
+    Menlo,
+    Consolas,
+    monospace;
+}
+.words [aria-pressed="true"] {
+  border-color: var(--fore);
+  background: var(--fore);
+  color: var(--back);
+}
+.message:not(:empty) {
+  margin-top: 0.75rem;
+  font-weight: 600;
+}
+
+/* Real sites */
+#docs .switch {
+  max-width: 30rem;
+}
+canvas.small {
+  width: 11.5rem;
+  margin: 0.75rem 0 -0.45rem auto;
+}
+.frame {
+  position: relative;
+  height: min(34rem, 68svh);
+  border: 2px solid var(--fore);
+  border-radius: 10px;
+  overflow: clip;
+  background: Canvas;
+}
+.frame iframe {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  border: 0;
+  background: #fff;
+}
+.frame::before {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  color: CanvasText;
+  content: "Loading " attr(data-loading) "…";
+  opacity: 0;
+}
+.frame[data-loading]::before {
+  opacity: 1;
+}
+.open-site {
+  display: inline-block;
+  padding-block: 0.8rem;
+  font-weight: 600;
+}
+#docs:not(:has([value="docusaurus"]:checked)) [data-site="docusaurus"],
+#docs:not(:has([value="starlight"]:checked)) [data-site="starlight"],
+#docs:not(:has([value="fumadocs"]:checked)) [data-site="fumadocs"] {
+  display: none;
+}
+
+/* Setup text from the README */
+.setup {
+  max-width: 46rem;
+  margin-top: 1.25rem;
+}
+.setup > * + * {
+  margin-top: 0.8rem;
+}
+.setup blockquote {
+  margin-inline: 0;
+  padding: 0.8rem 1rem;
+  border: 2px solid var(--rule);
+  border-radius: 10px;
+}
+.snippet {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: start;
+  border-radius: 10px;
+  background: var(--fore);
+  color: var(--back);
+}
+.snippet pre {
+  padding: 0.9rem 1rem;
+  overflow-x: auto;
+  border-radius: inherit;
+  font-size: 0.875rem;
+  line-height: 1.6;
+}
+.snippet :focus-visible {
+  outline-color: var(--back);
+  outline-offset: -5px;
+}
+
+/* Services */
+.kinds {
+  display: grid;
+  gap: 2.5rem;
+}
+.kinds ul {
+  margin-top: 0.75rem;
+  list-style: none;
+}
+.kinds li {
+  display: grid;
+  grid-template-columns: 2.25rem 1fr auto;
+  align-items: center;
+  min-height: 3.5rem;
+  border-top: 1px solid var(--rule);
+}
+.kinds svg {
+  width: 1.5rem;
+  height: 1.5rem;
+}
+.kinds strong {
+  font-size: 1.25rem;
+}
+.more {
+  margin-top: 2rem;
+}
+
+/* Themes and layouts */
+.fitting {
+  display: grid;
+  gap: 1.75rem;
+}
+.fitting > * {
+  min-width: 0;
+}
+/* On a phone, the block stays above the choices that change it. */
+.mirror {
+  order: -1;
+  min-height: 17rem;
+}
+.choices {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+}
+.choices legend {
+  margin-bottom: 0.5rem;
+  font-weight: 700;
+}
+.choices span {
+  display: grid;
+  place-items: center;
+  height: 2.75rem;
+  padding-inline: 0.85rem;
+  border: 2px solid var(--fore);
+  border-radius: 10px;
+  font-weight: 600;
+}
+.setting {
+  margin: 0.75rem 0 1.5rem;
+}
+.setting:last-child {
+  margin-bottom: 0;
+}
+#look:not(:has([value="none"]:checked)) [data-theme="none"],
+#look:not(:has([value="card"]:checked)) [data-theme="card"],
+#look:not(:has([value="line"]:checked)) [data-theme="line"],
+#look:not(:has([value="minimal"]:checked)) [data-theme="minimal"],
+#look:not(:has([value="terminal"]:checked)) [data-theme="terminal"],
+#look:not(:has([value="Row"]:checked)) [data-layout="Row"],
+#look:not(:has([value="Menu"]:checked)) [data-layout="Menu"],
+#look:not(:has([value="Icons"]:checked)) [data-layout="Icons"] {
+  display: none;
+}
+
+/* More setups */
+#setup details {
+  border-top: 2px solid var(--fore);
+}
+#setup details:last-child {
+  border-bottom: 2px solid var(--fore);
+}
+#setup summary {
+  padding-block: 0.9rem;
+  font-size: 1.25rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+#setup .setup {
+  margin-top: 0;
+  padding-bottom: 1.5rem;
+}
+
+/* Facts */
+dl {
+  display: grid;
+  gap: 1.75rem 3rem;
+  margin-top: 1.75rem;
+}
+dt {
+  margin-bottom: 0.3rem;
+  font-size: 1.25rem;
+  font-weight: 700;
+}
+
+/* The maker's other plugin */
+.count {
+  font-size: 1.25rem;
+  font-weight: 600;
+}
+.count strong {
+  display: block;
+  font:
+    800 clamp(3rem, 18vw, 8.5rem) / 0.95 "Bricolage Grotesque",
+    system-ui,
+    sans-serif;
+  letter-spacing: -0.05em;
+}
+.maker-story .intro-text {
+  margin: 1.75rem 0 0;
+}
+
+/* End */
+footer {
+  padding-block: 4rem 2rem;
+}
+footer canvas {
+  width: min(27rem, 100%);
+  margin: 0 auto -1rem;
+}
+.ground {
+  padding-top: 1.5rem;
+  border-top: 2px solid var(--fore);
+}
+footer h2 {
+  max-width: 14ch;
+  margin: 0.5rem auto 1.5rem;
+  text-align: center;
+}
+footer .command {
+  margin-inline: auto;
+}
+.ground p {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.25rem 1.5rem;
+  margin-top: 1rem;
+  font-weight: 600;
+  line-height: 2.4;
+}
+.ground .fine {
+  margin-top: 0.5rem;
+  line-height: 1.5;
+  font-size: 0.95rem;
+  font-weight: 400;
+  text-align: center;
+}
+
+@media (min-width: 900px) {
+  .hero {
+    display: grid;
+    grid-template-columns: minmax(0, 0.9fr) minmax(0, 1fr);
+    gap: 3.5rem;
+    align-items: center;
+    min-height: min(calc(100svh - 3.25rem), 50rem);
+  }
+  h1 {
+    font-size: clamp(3rem, 5.4vw, 4.3rem);
+  }
+  h2 {
+    font-size: 4rem;
+  }
+  .pitch p {
+    margin-block: 1.25rem 1.5rem;
+    font-size: 1.25rem;
+  }
+  .stage canvas {
+    width: 25rem;
+    margin-bottom: -0.92rem;
+  }
+  .food {
+    top: 1.6rem;
+    left: 0.5rem;
+    scale: 1.2;
+    transform-origin: 0 0;
+  }
+  section.wrap:not(.hero),
+  .flip {
+    padding-block: 7rem;
+  }
+  .mirror {
+    order: 0;
+  }
+  .editor,
+  .fitting {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 3rem;
+    align-items: start;
+  }
+  .kinds {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 4rem;
+  }
+  .split {
+    display: grid;
+    grid-template-columns: minmax(0, 0.8fr) minmax(0, 1fr);
+    gap: 3.5rem;
+    align-items: start;
+  }
+  .maker-story {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    gap: 4rem;
+    align-items: center;
+  }
+  .maker-story .intro-text {
+    margin: 0;
+  }
+  .setup {
+    max-width: 52rem;
+  }
+  canvas.small {
+    width: 16rem;
+    margin: -5rem 0 -0.6rem auto;
+  }
+  dl {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .food button::before {
+    transition: none;
+  }
+}
+
+/* 404 */
+.lost {
+  padding-block: 2rem 4rem;
+  text-align: center;
+}
+.lost canvas {
+  width: min(30rem, 100%);
+  margin: 0 auto 1.5rem;
+}
+.lost p {
+  margin-top: 1rem;
+  font-size: 1.2rem;
+}

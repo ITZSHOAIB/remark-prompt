@@ -36,7 +36,10 @@ async function loadsAsset(html, directory, basePath, extension, marker) {
 }
 
 const demo = new URL("../demo-dist/", import.meta.url);
-const headers = await readFile(new URL("_headers", demo), "utf8");
+const headers = (await readFile(new URL("_headers", demo), "utf8")).replaceAll(
+  "\r\n",
+  "\n",
+);
 
 for (const { name, highlighter } of hosts) {
   const directory = new URL(`${name}/`, demo);

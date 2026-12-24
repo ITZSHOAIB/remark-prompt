@@ -3,34 +3,255 @@
   <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>remark-prompt</title>
-    <style>
-      :root {
-        color-scheme: light dark;
-        font: 1.125rem/1.6 system-ui, sans-serif;
+    <title>Add “Open in Claude” and ChatGPT buttons to your docs | remark-prompt</title>
+    <meta name="description" content="Turn a few lines of Markdown into a prompt that readers copy or open in Claude, ChatGPT or Cursor. For Docusaurus, Starlight, Fumadocs, Nextra and more.">
+    <link rel="canonical" href="https://remark-prompt.sohab.dev/">
+    <meta property="og:type" content="website">
+    <meta property="og:url" content="https://remark-prompt.sohab.dev/">
+    <meta property="og:title" content="Turn Markdown into one-click prompts">
+    <meta property="og:description" content="Readers copy your prompt, or open it in Claude, ChatGPT or Cursor. You only write Markdown.">
+    <meta property="og:image" content="https://remark-prompt.sohab.dev/share.png">
+    <meta property="og:image:width" content="1200">
+    <meta property="og:image:height" content="630">
+    <meta property="og:image:alt" content="A chameleon standing on a prompt block, next to the words: Turn Markdown into one-click prompts">
+    <meta name="twitter:card" content="summary_large_image">
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@type": "SoftwareSourceCode",
+        "name": "remark-prompt",
+        "description": "Turn a few lines of Markdown into a prompt that readers copy or open in Claude, ChatGPT or Cursor. For Docusaurus, Starlight, Fumadocs, Nextra and more.",
+        "url": "https://remark-prompt.sohab.dev/",
+        "codeRepository": "https://github.com/ITZSHOAIB/remark-prompt",
+        "programmingLanguage": "TypeScript",
+        "license": "https://opensource.org/license/mit",
+        "author": {
+          "@type": "Person",
+          "name": "Sohab Sk",
+          "url": "https://sohab.dev"
+        }
       }
-      main {
-        max-width: 36rem;
-        margin: 15vh auto;
-        padding: 0 1.25rem;
-      }
-    </style>
+    </script>
+    <link rel="icon" href="/icon.svg" type="image/svg+xml">
+    <script>
+      document.documentElement.classList.add("js");
+      if (!matchMedia("(prefers-reduced-motion: reduce)").matches)
+        document.documentElement.classList.add("intro");
+    </script>
+    <link rel="stylesheet" href="./src/page.css">
+    <!-- look-css -->
+    <script type="module" src="./src/page.js"></script>
   </head>
   <body>
+    <header class="wrap bar">
+      <a href="/">remark-prompt</a>
+      <a href="https://github.com/ITZSHOAIB/remark-prompt">GitHub</a>
+    </header>
     <main>
-      <h1>remark-prompt</h1>
-      <p>
-        Prompt blocks for Markdown and MDX docs. See the same page in three
-        docs frameworks:
-      </p>
-      <ul>
-        <li><a href="/docusaurus/">Docusaurus</a></li>
-        <li><a href="/starlight/">Starlight</a></li>
-        <li><a href="/fumadocs/">Fumadocs</a></li>
-      </ul>
-      <p>
-        <a href="https://github.com/ITZSHOAIB/remark-prompt">Setup and source on GitHub</a>
-      </p>
+      <section id="top" class="wrap hero">
+        <div class="pitch">
+          <h1>Turn Markdown into <span class="whole">one-click</span> prompts</h1>
+          <p>You write a few lines. Readers copy the prompt, or open it in Claude, ChatGPT or Cursor. It fits right into your docs.</p>
+          <div class="command">
+            <code>npm install remark-prompt</code>
+            <button type="button" class="copy needs-js" aria-label="Copy the command">Copy</button>
+          </div>
+          <p class="maker">By the maker of <a href="#maker">rehype-code-group</a> (200k+ downloads)</p>
+        </div>
+        <div class="stage">
+          <fieldset class="food needs-js" aria-label="Feed the chameleon a color to change the page">
+            <button type="button" value="leaf">Leaf</button>
+            <button type="button" value="blue">Blue</button>
+            <button type="button" value="sun">Sun</button>
+            <button type="button" value="pink">Pink</button>
+            <button type="button" value="night">Night</button>
+          </fieldset>
+          <canvas class="chameleon needs-js" aria-hidden="true"></canvas>
+          <div class="machine">
+            <fieldset class="switch">
+              <legend class="sr">Show</legend>
+              <label><input type="radio" name="hero" value="written"><span>You write</span></label>
+              <label><input type="radio" name="hero" value="block" checked><span>Readers get</span></label>
+            </fieldset>
+            <div class="sides">
+              <pre class="written"><code><!-- hero-written --></code></pre>
+              <div class="made"><!-- hero-block --></div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section id="try" class="flip">
+        <div class="wrap">
+          <div class="intro-text">
+            <h2>If you know Markdown, you know this</h2>
+            <p>Name an AI service on the first line, and its button appears. Go on, change something. This is the real package, running in your browser.</p>
+          </div>
+          <div class="editor">
+            <div class="source">
+              <fieldset class="switch needs-js">
+                <legend class="sr">Syntax</legend>
+                <label><input type="radio" name="syntax" value="fence" checked><span>```prompt</span></label>
+                <label><input type="radio" name="syntax" value="directive"><span>:::prompt</span></label>
+              </fieldset>
+              <textarea aria-label="Your Markdown" spellcheck="false" autocapitalize="off" autocomplete="off" rows="11"><!-- editor-written --></textarea>
+              <fieldset class="words needs-js" aria-label="Words for the first line">
+                <button type="button">open</button>
+                <button type="button">claude</button>
+                <button type="button">chatgpt</button>
+                <button type="button">cursor</button>
+                <button type="button">gemini</button>
+                <button type="button">perplexity</button>
+                <button type="button">menu</button>
+              </fieldset>
+            </div>
+            <div class="output">
+              <div class="made"><!-- editor-block --></div>
+              <p class="message" role="status"></p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section id="docs" class="wrap">
+        <div class="intro-text">
+          <h2>Looks like your docs made it</h2>
+          <p>One Markdown page, three real docs sites, and no styling from us. The block picks up each site’s own colors, borders and corners.</p>
+        </div>
+        <fieldset class="switch">
+          <legend class="sr">Docs framework</legend>
+          <label><input type="radio" name="site" value="docusaurus"><span>Docusaurus</span></label>
+          <label><input type="radio" name="site" value="starlight" checked><span>Starlight</span></label>
+          <label><input type="radio" name="site" value="fumadocs"><span>Fumadocs</span></label>
+        </fieldset>
+        <canvas class="chameleon small needs-js" aria-hidden="true"></canvas>
+        <div class="frame needs-js"></div>
+        <div data-site="docusaurus">
+          <a class="open-site" href="/docusaurus/">Open full site</a>
+          <div class="setup"><h3>Set up Docusaurus</h3><!-- setup-docusaurus --></div>
+        </div>
+        <div data-site="starlight">
+          <a class="open-site" href="/starlight/">Open full site</a>
+          <div class="setup"><h3>Set up Astro and Starlight</h3><!-- setup-starlight --></div>
+        </div>
+        <div data-site="fumadocs">
+          <a class="open-site" href="/fumadocs/">Open full site</a>
+          <div class="setup"><h3>Set up Fumadocs</h3><!-- setup-fumadocs --></div>
+        </div>
+      </section>
+
+      <section id="services" class="flip">
+        <div class="wrap">
+          <div class="intro-text">
+            <h2>Nine AI assistants. One word each.</h2>
+            <p>Type the word, and readers get the button. They keep using the assistant they already like.</p>
+          </div>
+          <div class="kinds">
+            <div>
+              <h3>Opens with the prompt filled in</h3>
+              <ul><!-- services-filled --></ul>
+            </div>
+            <div>
+              <h3>Copies the prompt, then opens</h3>
+              <ul><!-- services-copied --></ul>
+            </div>
+          </div>
+          <p class="more">Missing your favorite? <a href="https://github.com/ITZSHOAIB/remark-prompt#custom-services">Add any service</a> with one link template.</p>
+        </div>
+      </section>
+
+      <section id="look" class="wrap">
+        <div class="intro-text">
+          <h2>One line for a whole new look</h2>
+          <p>It already matches your site. Want more character? Each theme is a single import, and your colors stay.</p>
+        </div>
+        <div class="fitting">
+          <div class="settings">
+            <fieldset class="choices">
+              <legend>Theme</legend>
+              <label><input type="radio" name="theme" value="none" checked><span>None</span></label>
+              <label><input type="radio" name="theme" value="card"><span>Card</span></label>
+              <label><input type="radio" name="theme" value="line"><span>Line</span></label>
+              <label><input type="radio" name="theme" value="minimal"><span>Minimal</span></label>
+              <label><input type="radio" name="theme" value="terminal"><span>Terminal</span></label>
+            </fieldset>
+            <div class="setting">
+              <p data-theme="none">Nothing to add. It looks like your site.</p>
+              <!-- look-themes -->
+            </div>
+            <fieldset class="choices">
+              <legend>Buttons</legend>
+              <label><input type="radio" name="layout" value="Row" checked><span>Row</span></label>
+              <label><input type="radio" name="layout" value="Menu"><span>Menu</span></label>
+              <label><input type="radio" name="layout" value="Icons"><span>Icons</span></label>
+            </fieldset>
+            <div class="setting"><!-- look-layouts --></div>
+          </div>
+          <div class="mirror"><!-- look-blocks --></div>
+        </div>
+      </section>
+
+      <section id="assistant" class="flip">
+        <div class="wrap split">
+          <div class="intro-text">
+            <h2>Busy? Let your AI set it up</h2>
+            <p>Give this prompt to Claude Code or Cursor in your docs project. It’s a remark-prompt block too: a long prompt shows its first lines, and Copy takes all of it.</p>
+          </div>
+          <div><!-- assistant-block --></div>
+        </div>
+      </section>
+
+      <section id="setup" class="wrap">
+        <div class="intro-text">
+          <h2>Using something else? You’re covered</h2>
+          <p>Nextra, Rspress, or any site that runs remark plugins.</p>
+        </div>
+        <details>
+          <summary>Nextra</summary>
+          <div class="setup"><!-- setup-nextra --></div>
+        </details>
+        <details>
+          <summary>Rspress</summary>
+          <div class="setup"><!-- setup-rspress --></div>
+        </details>
+        <details>
+          <summary>Any unified pipeline</summary>
+          <div class="setup"><!-- setup-unified --></div>
+        </details>
+      </section>
+
+      <section id="safe" class="flip">
+        <div class="wrap">
+          <h2>Built to stay out of your way</h2>
+          <dl>
+            <div><dt>Put anything in a prompt</dt><dd><code>&lt;PROJECT_NAME&gt;</code>, <code>{var}</code> and HTML inside a <code>```prompt</code> fence show as written, and can’t break your MDX.</dd></div>
+            <div><dt>Light on every page</dt><dd>Plain HTML and one small script, with no framework runtime. Without the script, readers can still open prompts, switch views and use the links.</dd></div>
+            <div><dt>A typo won’t stop your release</dt><dd>Misspell a service, and the build warns you, names the file and carries on.</dd></div>
+            <div><dt>Every reader can use it</dt><dd>With a mouse, a keyboard or a screen reader, in light and dark.</dd></div>
+          </dl>
+        </div>
+      </section>
+
+      <section id="maker" class="wrap maker-story">
+        <p class="count"><strong>200,000+</strong> npm downloads of rehype-code-group</p>
+        <div class="intro-text">
+          <h2>You may know its older sibling</h2>
+          <p><a href="https://rehype-code-group.sohab.dev">rehype-code-group</a> turns Markdown code blocks into tabs. remark-prompt comes from the same developer, with the same idea: you write Markdown, and readers get something they can use.</p>
+        </div>
+      </section>
     </main>
+    <footer class="wrap">
+      <canvas class="chameleon needs-js" aria-hidden="true"></canvas>
+      <div class="ground">
+        <h2>Your first prompt is three lines away</h2>
+        <div class="command">
+          <code>npm install remark-prompt</code>
+          <button type="button" class="copy needs-js" aria-label="Copy the command">Copy</button>
+        </div>
+        <p><a href="https://github.com/ITZSHOAIB/remark-prompt">GitHub</a> <a href="https://www.npmjs.com/package/remark-prompt">npm</a> <a href="https://sohab.dev">Made by Sohab Sk</a></p>
+        <p class="fine">Logos belong to their owners, who don’t endorse this project.</p>
+      </div>
+    </footer>
+    <svg id="air" aria-hidden="true"></svg>
   </body>
 </html>

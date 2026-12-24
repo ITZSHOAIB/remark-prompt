@@ -1,0 +1,330 @@
+import { readFileSync } from "node:fs";
+import { AxeBuilder } from "@axe-core/playwright";
+import { expect, test } from "@playwright/test";
+
+const hosts = ["Docusaurus", "Starlight", "Fumadocs"];
+const sizes = [
+  [1280, 800],
+  [390, 844],
+];
+const readme = readFileSync(
+  new URL("../README.md", import.meta.url),
+  "utf8",
+).replaceAll("\r\n", "\n");
+const demoPage = readFileSync(
+  new URL("content/index.md", import.meta.url),
+  "utf8",
+);
+
+const clipboard = (page) => page.evaluate(() => navigator.clipboard.readText());
+const hero = (page) => page.locator("#top");
+const live = (page) => page.locator("#try");
+const pick = (scope, name) => scope.locator("label", { hasText: name }).click();
+// Reduced motion shows the result at once, so nothing moves under the test.
+const still = { reducedMotion: "reduce" };
+
+test.describe("landing page", () => {
+  test("says what it does, with the command and a real prompt, on the first screen", async ({
+    page,
+  }) => {
+    await page.emulateMedia(still);
+    for (const [width, height] of sizes) {
+      await page.setViewportSize({ width, height });
+      await page.goto("/");
+      await expect(page.locator("h1")).toBeInViewport({ ratio: 1 });
+      await expect(
+        hero(page).getByText("npm install remark-prompt"),
+      ).toBeInViewport({ ratio: 1 });
+      await expect(hero(page).locator(".remark-prompt-title")).toBeInViewport({
+        ratio: 1,
+      });
+      await expect(hero(page).locator(".remark-prompt-copy")).toBeInViewport({
+        ratio: 1,
+      });
+    }
+    await hero(page).getByRole("button", { name: "Copy the command" }).click();
+    await expect.poll(() => clipboard(page)).toBe("npm install remark-prompt");
+  });
+
+  test("the chameleon turns Markdown into the block, and a color into a new look", async ({
+    page,
+  }) => {
+    await page.goto("/");
+    const written = hero(page).locator(".written");
+    const block = hero(page).locator(".remark-prompt");
+    // By itself, once.
+    await expect(block).toBeVisible();
+    await expect(written).toBeHidden();
+    await pick(hero(page), "You write");
+    await expect(written).toContainText('```prompt title="Add dark mode"');
+    await expect(block).toBeHidden();
+    await pick(hero(page), "Readers get");
+    await expect(block).toBeVisible();
+
+    const before = await block
+      .locator(".remark-prompt-copy")
+      .evaluate((button) => getComputedStyle(button).borderTopColor);
+    // A color tapped while the chameleon is still eating is not lost.
+    await pick(hero(page), "You write");
+    await pick(hero(page), "Readers get");
+    await hero(page).getByRole("button", { name: "Pink" }).click();
+    await expect(page.locator("html")).toHaveAttribute("data-look", "pink");
+    await expect
+      .poll(() =>
+        block
+          .locator(".remark-prompt-copy")
+          .evaluate((button) => getComputedStyle(button).borderTopColor),
+      )
+      .not.toBe(before);
+  });
+
+  test("an early tap or key shows the block, unless it chose the Markdown", async ({
+    page,
+  }) => {
+    const block = hero(page).locator(".remark-prompt");
+    await page.goto("/");
+    await page.keyboard.press("Shift");
+    await expect(block).toBeVisible();
+    await page.goto("/");
+    await page.locator("h1").click();
+    await expect(block).toBeVisible();
+    await page.goto("/");
+    await pick(hero(page), "You write");
+    await page.waitForTimeout(2500);
+    await expect(block).toBeHidden();
+  });
+
+  test("turns typed Markdown into a block with the real package", async ({
+    page,
+  }) => {
+    await page.goto("/");
+    const editor = page.getByRole("textbox", { name: "Your Markdown" });
+    await editor.scrollIntoViewIfNeeded();
+    const block = live(page).locator(".remark-prompt");
+    await expect(live(page)).toHaveAttribute("data-ready", "");
+    await editor.fill(
+      '```prompt title="Say hi" open claude\nSay **hi** to <NAME>.\n```',
+    );
+    await expect(block.locator(".remark-prompt-title")).toHaveText("Say hi");
+    await expect(block.locator("strong")).toHaveText("hi");
+    await expect(block.locator(".remark-prompt-service")).toHaveCount(1);
+
+    // A word is added to the first line, or taken out of it.
+    const gemini = live(page).getByRole("button", {
+      name: "gemini",
+      exact: true,
+    });
+    await gemini.click();
+    await expect(editor).toHaveValue(/^```prompt .* open claude gemini\n/);
+    await expect(gemini).toHaveAttribute("aria-pressed", "true");
+    await expect(block.locator(".remark-prompt-service")).toHaveCount(2);
+    await gemini.click();
+    await expect(editor).toHaveValue(/ open claude\n/);
+
+    await block.locator(".remark-prompt-copy").click();
+    await expect.poll(() => clipboard(page)).toBe("Say **hi** to <NAME>.");
+
+    await pick(live(page), ":::prompt");
+    await expect(editor).toHaveValue(
+      ':::prompt{title="Say hi" open claude}\nSay **hi** to <NAME>.\n:::',
+    );
+    await expect(block.locator(".remark-prompt-title")).toHaveText("Say hi");
+
+    await editor.fill("```prompt cursro\nHi\n```");
+    await expect(live(page).getByRole("status").last()).toContainText(
+      'Unknown service "cursro"',
+    );
+    await editor.fill("Only text");
+    await expect(live(page).getByRole("status").last()).toContainText("prompt");
+  });
+
+  for (const [width, height] of sizes)
+    test(`tries the same prompt in three real sites, at the same spot, at ${width}px`, async ({
+      page,
+    }) => {
+      await page.setViewportSize({ width, height });
+      await page.goto("/");
+      const sites = page.locator("#docs");
+      const frame = sites.locator(".frame");
+      await expect(frame.locator("iframe")).toHaveCount(0);
+      await frame.scrollIntoViewIfNeeded();
+      const tops = [];
+      for (const host of ["Starlight", "Docusaurus", "Fumadocs"]) {
+        await pick(sites, host);
+        const site = page.frameLocator(`iframe[title*="${host}"]`);
+        const prompt = site
+          .locator(".remark-prompt")
+          .filter({ hasText: "Add a welcome email" });
+        await expect(prompt.locator(".remark-prompt-copy")).toBeInViewport();
+        await expect(frame).not.toHaveAttribute("data-loading");
+        await expect
+          .poll(async () => {
+            const [outer, inner] = [
+              await frame.boundingBox(),
+              await prompt.boundingBox(),
+            ];
+            return Math.abs(inner.y - outer.y - 128);
+          })
+          .toBeLessThan(6);
+        tops.push((await prompt.boundingBox()).y);
+        await prompt.locator(".remark-prompt-copy").click();
+        await expect
+          .poll(async () => demoPage.includes(await clipboard(page)))
+          .toBe(true);
+        await expect(
+          sites
+            .getByRole("link", { name: "Open full site" })
+            .and(sites.locator(":visible")),
+        ).toHaveAttribute("href", `/${host.toLowerCase()}/`);
+        await expect(sites.locator(".setup:visible pre").first()).toContainText(
+          "remark-prompt",
+        );
+      }
+      // Part of the screen always stays outside the site, to scroll past it.
+      expect((await frame.boundingBox()).height).toBeLessThan(height * 0.72);
+    });
+
+  test("previews the themes and button layouts, with settings to copy", async ({
+    page,
+  }) => {
+    await page.emulateMedia(still);
+    await page.goto("/");
+    const look = page.locator("#look");
+    const block = look.locator(".remark-prompt:visible");
+    const style = (name) =>
+      block.evaluate((element, key) => getComputedStyle(element)[key], name);
+    await pick(look, "Card");
+    expect(await style("boxShadow")).not.toBe("none");
+    await look.getByRole("button", { name: "Copy the theme setting" }).click();
+    await expect
+      .poll(() => clipboard(page))
+      .toBe('@import "remark-prompt/themes/card.css";');
+    await pick(look, "Line");
+    expect(await style("boxShadow")).toBe("none");
+
+    await expect(block).toHaveCount(1);
+    await pick(look, "Menu");
+    await expect(block.locator(".remark-prompt-menu")).toBeVisible();
+    await look.getByRole("button", { name: "Copy the button setting" }).click();
+    await expect.poll(() => clipboard(page)).toContain("menu: [");
+    await pick(look, "Icons");
+    await expect(block.locator(".remark-prompt-copy")).toHaveAccessibleName(
+      "Copy",
+    );
+    const { width } = await block.locator(".remark-prompt-copy").boundingBox();
+    expect(width).toBeLessThan(60);
+  });
+
+  test("matches the README on services and setup", async ({ page }) => {
+    await page.goto("/");
+    // Every generated part is in place.
+    expect(await page.content()).not.toContain("<!--");
+    const text = await page.locator("main").evaluate((e) => e.textContent);
+    const table = readme.split("### Long prompts")[0].split("| Id |")[1];
+    const services = [...table.matchAll(/^\| `([\w-]+)` \| ([^|]+) \|/gm)];
+    // The heading says "Nine", so change it when this fails.
+    expect(services).toHaveLength(9);
+    await expect(page.locator("#services h2")).toHaveText(/^Nine /);
+    await expect(page.locator("#services li")).toHaveCount(services.length);
+    for (const [, id, label] of services) {
+      const row = page.locator("#services li", {
+        has: page.getByText(id, { exact: true }),
+      });
+      await expect(row, id).toContainText(label.trim());
+    }
+    const setup = readme.split("## Setup\n")[1].split("## Services\n")[0];
+    const code = [...setup.matchAll(/^```\w+\n([\s\S]*?)^```$/gm)];
+    expect(code.length).toBeGreaterThan(6);
+    for (const [, snippet] of code) expect(text).toContain(snippet.trim());
+  });
+
+  test("shortens the setup prompt, and copies all of it", async ({ page }) => {
+    await page.goto("/");
+    const block = page.locator("#assistant .remark-prompt");
+    await block.getByText("Show all").click();
+    await expect(block.getByText("Show less")).toBeVisible();
+    await block.locator(".remark-prompt-copy").click();
+    await expect.poll(() => clipboard(page)).toContain("remark-prompt/client");
+  });
+
+  test("fits every width, and has no accessibility violations", async ({
+    page,
+  }) => {
+    test.slow();
+    await page.emulateMedia(still);
+    for (const colorScheme of ["light", "dark"])
+      for (const [width, height] of [[320, 568], ...sizes]) {
+        await page.emulateMedia({ colorScheme });
+        await page.setViewportSize({ width, height });
+        await page.goto("/");
+        const wide = await page.evaluate(
+          () => document.documentElement.scrollWidth - window.innerWidth,
+        );
+        expect(wide, `${width}px`).toBeLessThanOrEqual(0);
+        if (width === 320) continue;
+        const { violations } = await new AxeBuilder({ page })
+          .exclude("iframe")
+          .analyze();
+        expect(violations, `${colorScheme} ${width}px`).toEqual([]);
+      }
+    for (const look of ["Leaf", "Blue", "Sun", "Pink", "Night"]) {
+      const color = hero(page).getByRole("button", { name: look });
+      if ((await color.getAttribute("aria-pressed")) === "false") {
+        await color.focus();
+        await page.keyboard.press("Enter");
+      }
+      await expect(color).toHaveAttribute("aria-pressed", "true");
+      const { violations } = await new AxeBuilder({ page })
+        .exclude("iframe")
+        .analyze();
+      expect(violations, look).toEqual([]);
+    }
+  });
+
+  test("works without JavaScript", async ({ browser }) => {
+    const context = await browser.newContext({ javaScriptEnabled: false });
+    const page = await context.newPage();
+    await page.goto("/");
+    await expect(hero(page).locator(".remark-prompt")).toBeVisible();
+    await pick(hero(page), "You write");
+    await expect(hero(page).locator(".written")).toBeVisible();
+    await expect(live(page).locator(".remark-prompt")).toBeVisible();
+    for (const host of hosts) {
+      await pick(page.locator("#docs"), host);
+      await expect(
+        page.locator("#docs .setup:visible pre").first(),
+      ).toBeVisible();
+      const link = page.locator("#docs a:visible", {
+        hasText: "Open full site",
+      });
+      await link.click();
+      await expect(page).toHaveURL(`/${host.toLowerCase()}/`);
+      await expect(page.locator(".remark-prompt").first()).toBeVisible();
+      await page.goBack();
+    }
+    // Buttons that would do nothing are hidden.
+    await expect(page.locator(".needs-js:visible")).toHaveCount(0);
+    await context.close();
+  });
+
+  test("has a title, description, share image and icon", async ({
+    page,
+    request,
+  }) => {
+    await page.goto("/");
+    await expect(page).toHaveTitle(/remark-prompt/);
+    for (const [selector, attribute] of [
+      ['meta[name="description"]', "content"],
+      ['meta[property="og:title"]', "content"],
+      ['meta[property="og:image"]', "content"],
+      ['meta[property="og:image:alt"]', "content"],
+      ['link[rel="icon"]', "href"],
+    ]) {
+      const value = await page.locator(selector).getAttribute(attribute);
+      expect(value, selector).toBeTruthy();
+      if (!/image"|icon/.test(selector)) continue;
+      const file = new URL(value, page.url()).pathname;
+      expect((await request.get(file)).ok(), file).toBe(true);
+    }
+  });
+});

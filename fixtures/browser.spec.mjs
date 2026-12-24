@@ -351,20 +351,6 @@ const isAccessible = async (page, host, routes, css = "/**/") => {
   }
 };
 
-test("links to each site, and has no accessibility violations", async ({
-  page,
-}) => {
-  await page.goto("/");
-  const { violations } = await new AxeBuilder({ page }).analyze();
-  expect(violations).toEqual([]);
-  for (const host of Object.keys(allowed)) {
-    await page.getByRole("link", { name: host }).click();
-    await expect(page).toHaveURL(`/${host}/`);
-    await expect(block(page, "Add a welcome email")).toBeVisible();
-    await page.goBack();
-  }
-});
-
 test("answers unknown addresses with a 404 page", async ({ page }) => {
   for (const route of ["nope", "nope/deeper/", "docusaurus/nope/"]) {
     const response = await page.goto(`/${route}`);
