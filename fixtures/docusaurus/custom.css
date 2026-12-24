@@ -1,2 +1,52 @@
 /* Tested in browser.spec.mjs. Only for print, so the demo keeps its look. */
 @import "remark-prompt/themes/card.css" print;
+
+/* Acme Mail's colors, in Docusaurus's own settings. */
+:root {
+  --ifm-color-primary: #0a6e4b;
+  --ifm-color-primary-dark: #096344;
+  --ifm-color-primary-darker: #095e40;
+  --ifm-color-primary-darkest: #074d35;
+  --ifm-color-primary-light: #0b7952;
+  --ifm-color-primary-lighter: #0b7e56;
+  --ifm-color-primary-lightest: #0d8f61;
+  --ifm-font-color-base: #1d2823;
+  --ifm-heading-color: #101a15;
+  --ifm-pre-background: #f3f7f5;
+  --ifm-code-background: #edf3f0;
+  --ifm-navbar-shadow: 0 1px 0 #dfe7e3;
+  /* Tips. */
+  --ifm-color-success-dark: #0a6e4b;
+  --ifm-color-success-contrast-background: #ecf7f1;
+  --ifm-color-success-contrast-foreground: #0b3d2b;
+  /* Code, used in prism.mjs. */
+  --acme-code-comment: #56665e;
+  --acme-code-string: #0b6b49;
+  --acme-code-keyword: #8a3b12;
+  --acme-code-name: #1f5c99;
+  --acme-code-number: #7a4a00;
+}
+html[data-theme="dark"] {
+  --ifm-color-primary: #4fd8a0;
+  --ifm-color-primary-dark: #34d191;
+  --ifm-color-primary-darker: #2dc787;
+  --ifm-color-primary-darkest: #25a46f;
+  --ifm-color-primary-light: #6adfaf;
+  --ifm-color-primary-lighter: #78e2b7;
+  --ifm-color-primary-lightest: #a1ecce;
+  --ifm-font-color-base: #d3ddd8;
+  --ifm-heading-color: #f0f5f2;
+  --ifm-background-color: #0f1412;
+  --ifm-background-surface-color: #141b18;
+  --ifm-pre-background: #18211d;
+  --ifm-code-background: #202b26;
+  --ifm-navbar-shadow: 0 1px 0 #26312c;
+  --ifm-color-success-dark: #4fd8a0;
+  --ifm-color-success-contrast-background: #152c22;
+  --ifm-color-success-contrast-foreground: #d5f5e7;
+  --acme-code-comment: #93a69d;
+  --acme-code-string: #6fdcab;
+  --acme-code-keyword: #f3a77f;
+  --acme-code-name: #8cc4ff;
+  --acme-code-number: #efc46f;
+}

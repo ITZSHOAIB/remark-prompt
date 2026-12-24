@@ -2,15 +2,15 @@ import { readFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import { AxeBuilder } from "@axe-core/playwright";
 import { test as base, expect } from "@playwright/test";
+import { groups } from "./pages.mjs";
 
 // Known problems in the hosts' own themes, allowed only where the theme decides:
-// code blocks, and links in the preview. Docusaurus's Prism theme and link
-// color, and Fumadocs's Shiki theme, have low-contrast colors. Starlight's
+// code blocks. Fumadocs's Shiki theme has low-contrast colors. Starlight's
 // Expressive Code doesn't make a hidden block focusable, and makes each block that
 // scrolls sideways a region with no name.
-const themed = ".remark-prompt-source, .remark-prompt-preview :is(a, pre)";
+const themed = ".remark-prompt-source, .remark-prompt-preview pre";
 const allowed = {
-  docusaurus: ["color-contrast"],
+  docusaurus: [],
   starlight: ["scrollable-region-focusable", "landmark-unique"],
   fumadocs: ["color-contrast"],
 };
@@ -39,6 +39,22 @@ const themes = Object.fromEntries(
     readFileSync(resolve(`remark-prompt/themes/${name}.css`), "utf8"),
   ]),
 );
+const demoPages = groups.flatMap(({ pages }) =>
+  pages.map((id) => (id === "index" ? "" : `${id}/`)),
+);
+const demoTitles = [
+  "Send your first email",
+  "API keys",
+  "Use a template",
+  "Handle bounces",
+  "Move to Acme Mail",
+  "Errors",
+];
+const sidebar = {
+  docusaurus: ".theme-doc-sidebar-container",
+  starlight: "#starlight__sidebar",
+  fumadocs: "#nd-sidebar",
+};
 // Starlight loads a new document for every link.
 const clientNavigation = { docusaurus: true, starlight: false, fumadocs: true };
 
@@ -359,6 +375,71 @@ test("answers unknown addresses with a 404 page", async ({ page }) => {
 
 for (const host of Object.keys(allowed)) {
   test.describe(host, () => {
+    test("reads as finished docs, from the first page to the last", async ({
+      page,
+    }) => {
+      await page.goto(`/${host}/`);
+      const menu = page.locator(sidebar[host]);
+      for (const { label } of groups)
+        await expect(menu.getByText(label, { exact: true })).toBeVisible();
+      const links = (await menu.getByRole("link").allTextContents())
+        .map((name) => name.trim())
+        .filter((name) => demoTitles.includes(name));
+      expect(links).toEqual(demoTitles);
+      for (const [i, title] of demoTitles.entries()) {
+        await expect(page).toHaveURL(`/${host}/${demoPages[i]}`);
+        await expect(page.locator("h1")).toHaveText(title);
+        const logo = page.locator('img[src*="logo"]:visible').first();
+        await expect(logo).toBeVisible();
+        expect(await logo.evaluate((image) => image.naturalWidth)).not.toBe(0);
+        // The last link with the next page's name is the one under the text.
+        const next = page.locator("a:visible", { hasText: demoTitles[i + 1] });
+        if (demoTitles[i + 1]) await next.last().click();
+      }
+    });
+
+    test("shows the first prompt at once, and no page scrolls sideways", async ({
+      page,
+    }) => {
+      for (const [width, height] of [
+        [1280, 800],
+        [390, 844],
+      ]) {
+        await page.setViewportSize({ width, height });
+        await page.goto(`/${host}/`);
+        const prompt = block(page, "Add a welcome email");
+        const { y } = await prompt.boundingBox();
+        // The title and the buttons, not only the top edge.
+        expect(y + 90, `${width}px`).toBeLessThan(height);
+        const notice = page.getByText("Acme Mail is a made-up product").first();
+        const above = await notice.boundingBox();
+        expect(above.y + above.height).toBeLessThan(y);
+        expect(y - above.y - above.height).toBeLessThan(70);
+      }
+      await page.setViewportSize({ width: 320, height: 800 });
+      for (const route of demoPages) {
+        await page.goto(`/${host}/${route}`);
+        const extra = await page.evaluate(() => {
+          const { scrollWidth, clientWidth } = document.documentElement;
+          return scrollWidth - clientWidth;
+        });
+        expect(extra, route).toBe(0);
+      }
+    });
+
+    test("shows each kind of prompt somewhere in the docs", async ({
+      page,
+    }) => {
+      await page.goto(`/${host}/api-keys/`);
+      await expect(preview(page.locator(".remark-prompt"))).toBeHidden();
+      await page.goto(`/${host}/templates/`);
+      await expect(menuButton(page)).toBeVisible();
+      await page.goto(`/${host}/move/`);
+      await isShortened(page.locator(".remark-prompt"), "the long prompt");
+      await page.goto(`/${host}/errors/`);
+      await expect(copyAndOpen(page, "Gemini")).toBeVisible();
+    });
+
     test("collapses by mouse and keyboard", async ({ page }) => {
       await page.goto(`/${host}/fences/`);
       const prompt = block(page, "Keep the zero-width");
@@ -741,7 +822,8 @@ for (const host of Object.keys(allowed)) {
 
     test("copies the exact text of every prompt", async ({ page }) => {
       for (const [route, count] of [
-        ["", 2],
+        ["", 1],
+        ["errors/", 1],
         ["markdown/", 2],
         ["fences/", 6],
       ]) {
@@ -1276,8 +1358,33 @@ for (const host of Object.keys(allowed)) {
       test.describe(`in ${colorScheme} mode`, () => {
         test.use({ colorScheme });
 
-        test("has no accessibility violations", async ({ page }) => {
-          await isAccessible(page, host, ["", "markdown/", "fences/", "long/"]);
+        for (const route of [...demoPages, "markdown/", "fences/", "long/"])
+          test(`has no accessibility violations on /${route}`, async ({
+            page,
+          }) => {
+            await isAccessible(page, host, [route]);
+          });
+
+        test("has readable colors on every demo page", async ({ page }) => {
+          await page.emulateMedia({ reducedMotion: "reduce" });
+          for (const route of demoPages) {
+            await page.goto(`/${host}/${route}`);
+            const { violations } = await new AxeBuilder({ page })
+              .withRules(["color-contrast"])
+              // Tested on their own.
+              .exclude(".remark-prompt")
+              // Fumadocs's own colors.
+              .exclude(host === "fumadocs" ? "pre" : ".none")
+              .analyze();
+            const nodes = violations.flatMap((violation) => violation.nodes);
+            expect(
+              nodes.map((node) => [
+                node.any[0].data.contrastRatio,
+                node.html.slice(0, 120),
+              ]),
+              route,
+            ).toEqual([]);
+          }
         });
       });
     }

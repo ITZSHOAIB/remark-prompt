@@ -12,6 +12,11 @@ export function generateStaticParams() {
   return source.generateParams();
 }
 
+export async function generateMetadata({ params }) {
+  const page = source.getPage((await params).slug);
+  return { title: page?.data.title, description: page?.data.description };
+}
+
 export default async function Page({ params }) {
   const { slug } = await params;
   const page = source.getPage(slug);
@@ -19,7 +24,7 @@ export default async function Page({ params }) {
   const Content = page.data.body;
 
   return (
-    <DocsPage toc={page.data.toc}>
+    <DocsPage toc={page.data.toc} tableOfContent={{ style: "clerk" }}>
       <DocsTitle>{page.data.title}</DocsTitle>
       <DocsDescription>{page.data.description}</DocsDescription>
       <DocsBody>

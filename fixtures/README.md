@@ -17,16 +17,23 @@ folder, and it is what gets deployed.
 | Starlight via Sätteri | `/starlight/` |
 | Fumadocs | `/fumadocs/` |
 
-Each site is built from the same four pages in [content](content/):
+Each site is built from the same pages in [content](content/). Visitors see the
+demo docs, for a made-up product called Acme Mail. [pages.mjs](pages.mjs) sets
+their order and groups in every sidebar. Keep their prompts realistic. Write links
+between them as `[Errors](/errors/)`. [prepare.mjs](prepare.mjs) adds the site's
+path where it is needed, and the line at the end of each page.
 
-- `index.md` is the demo page visitors see. Keep its prompts realistic.
-- `markdown.md` tests the Markdown directive and the default service.
-- `fences.mdx` tests fences in MDX.
-- `long.mdx` tests which prompts get shortened.
+Three more pages are only for tests, and the demo doesn't link to them:
 
-The test pages are at `markdown/`, `fences/` and `long/`, and the demo doesn't link
-to them. [options.mjs](options.mjs) sets the default service and registers the custom
-ones.
+- `markdown/` tests the Markdown directive and the default service.
+- `fences/` tests fences in MDX.
+- `long/` tests which prompts get shortened.
+
+[options.mjs](options.mjs) sets the default service and registers the custom ones.
+
+The logo in [brand](brand/) and Acme Mail's colors are the same on every site. The
+colors are set only through each framework's own CSS variables, so the prompt
+blocks pick them up as they would on any other site.
 
 Each site's own CSS imports the Card theme, but only for print. That tests the
 import, and the demo keeps its default look.

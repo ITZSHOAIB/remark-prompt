@@ -3,7 +3,7 @@ title: Send your first email
 description: Get from an API key to a delivered email in about five minutes.
 ---
 
-Use Acme Mail to send email from your app with one request. Follow the steps below, or give the prompt below to your assistant.
+Acme Mail sends email from your app with one request. Follow the steps below, or give this prompt to your coding assistant.
 
 :::tip[Live example]
 The prompt block below is built with [remark-prompt](https://github.com/ITZSHOAIB/remark-prompt). Try its buttons. Acme Mail is a made-up product.
@@ -27,36 +27,49 @@ Add a welcome email to my app using the Acme Mail API.
 Write the code only. Acme Mail is a demo service, so don't call the API.
 ```
 
+## Before you start
+
+You need two things:
+
+- An [API key](/api-keys/), saved as `ACME_API_KEY` in your environment.
+- An address to send from. Until you add your own domain, use `hello@sandbox.acme.example`.
+
 ## Send a request
 
-```js
-await fetch("https://api.acme.example/v1/emails", {
+Send a POST request with the address, the subject and the text:
+
+```js title="send.js"
+const response = await fetch("https://api.acme.example/v1/emails", {
   method: "POST",
   headers: {
     Authorization: `Bearer ${process.env.ACME_API_KEY}`,
     "Content-Type": "application/json",
   },
   body: JSON.stringify({
+    from: "hello@sandbox.acme.example",
     to: "ada@example.com",
     subject: "Welcome",
     text: "Thanks for signing up.",
   }),
 });
+
+const { id } = await response.json();
 ```
 
-## Fix a failed request
+## Check that it arrived
 
-A `401` means the key is missing or wrong. A `422` means a field is missing. If you're still stuck, copy this prompt and paste your error into it:
+A `202` response means that we accepted the email. Keep its `id`, because it is how you look the email up later:
 
-```prompt title="Find out why my email failed" open gemini mistral perplexity
-My request to the Acme Mail API failed. Help me find the cause before you suggest a fix.
-
-**Status code:** <STATUS CODE>
-
-**Response:** <PASTE THE RESPONSE>
-
-- `401` means the API key is missing or wrong.
-- `422` means `to`, `subject` or `text` is missing.
-
-Ask me one question at a time, then show me the smallest fix.
+```json
+{
+  "id": "em_7Kd2p",
+  "status": "queued"
+}
 ```
+
+Any other status is an error. See [Errors](/errors/) for what each one means.
+
+## Next steps
+
+- [Use a template](/templates/) instead of writing the text in your code.
+- [Handle bounces](/bounces/) so you stop writing to addresses that don't exist.
