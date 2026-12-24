@@ -326,6 +326,8 @@ const isAccessible = async (page, host, routes, css = "/**/") => {
     expect(problems).toEqual([]);
   };
 
+  // Colors that are still fading would fail.
+  await page.emulateMedia({ reducedMotion: "reduce" });
   for (const route of routes) {
     await page.goto(`/${host}/${route}`);
     await page.addStyleTag({ content: css });
@@ -339,7 +341,7 @@ const isAccessible = async (page, host, routes, css = "/**/") => {
     }
     await scan("expanded");
     const switches = await page.locator(".remark-prompt-views").all();
-    for (const views of switches) await views.getByRole("radio").nth(1).check();
+    for (const views of switches) await views.locator("label").nth(1).click();
     if (switches.length) await scan("the other view");
     const [first] = await page.locator(".remark-prompt").all();
     await first.locator(".remark-prompt-copy").click();
