@@ -1,6 +1,32 @@
-import { copyFile } from "node:fs/promises";
+// Writes dist/styles.css: src/styles.css, then a rule for each default icon, so
+// that a page holds each image once however many prompts it has.
+import { readdir, readFile, writeFile } from "node:fs/promises";
 
-await copyFile(
+const icons = new URL("../src/icons/", import.meta.url);
+const read = async (name) =>
+  (await readFile(new URL(name, icons), "utf8"))
+    .replaceAll("\r\n", "\n")
+    .trim();
+
+const rules = [];
+for (const file of (await readdir(icons)).sort()) {
+  if (!file.endsWith(".svg")) continue;
+  const id = file.slice(0, -".svg".length);
+  const button =
+    id === "copy" || id === "menu"
+      ? `.remark-prompt-${id}`
+      : `.remark-prompt-service[data-service="${id}"]`;
+  const image = (await read(file)).replace(/[%#<>"]/g, encodeURIComponent);
+  rules.push(
+    `${button} .remark-prompt-icon {\n  --_icon: url("data:image/svg+xml,${image}");\n}`,
+  );
+}
+
+const styles = await readFile(
   new URL("../src/styles.css", import.meta.url),
+  "utf8",
+);
+await writeFile(
   new URL("../dist/styles.css", import.meta.url),
+  `${styles}\n/*!\n${await read("LICENSE")}\n*/\n${rules.join("\n")}\n`,
 );

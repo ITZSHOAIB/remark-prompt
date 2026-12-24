@@ -28,7 +28,7 @@ _Avoid_: hidden text, zero-width (as a noun)
 ### Reading
 
 **Prompt block**:
-The rendered unit around one prompt: its title, preview, Markdown view and actions.
+The rendered unit around one prompt: its title, preview, Raw view and actions.
 _Avoid_: widget, card, prompt component, island
 
 **Service**:

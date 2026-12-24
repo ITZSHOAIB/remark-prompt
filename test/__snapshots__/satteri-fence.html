@@ -20,14 +20,20 @@
     </div>
   </details>
   <div class="remark-prompt-actions">
-    <button type="button" class="remark-prompt-copy" data-copied-message="Prompt copied.">Copy</button>
-    <form class="remark-prompt-service" action="https://claude.ai/new" method="get" target="_blank">
+    <button type="button" class="remark-prompt-copy" data-copied-message="Prompt copied.">
+      <span class="remark-prompt-icon" aria-hidden="true">
+      </span>Copy</button>
+    <form class="remark-prompt-service" data-service="claude" action="https://claude.ai/new" method="get" target="_blank">
       <input type="hidden" name="q" value="Add a dark mode toggle.">
-      <button type="submit" aria-label="Open in Claude">Claude</button>
+      <button type="submit" aria-label="Open in Claude">
+        <span class="remark-prompt-icon" aria-hidden="true" data-full-color="">
+        </span>Claude</button>
     </form>
-    <form class="remark-prompt-service" action="https://chatgpt.com/" method="get" target="_blank">
+    <form class="remark-prompt-service" data-service="chatgpt" action="https://chatgpt.com/" method="get" target="_blank">
       <input type="hidden" name="prompt" value="Add a dark mode toggle.">
-      <button type="submit" aria-label="Open in ChatGPT">ChatGPT</button>
+      <button type="submit" aria-label="Open in ChatGPT">
+        <span class="remark-prompt-icon" aria-hidden="true">
+        </span>ChatGPT</button>
     </form>
   </div>
   <div class="remark-prompt-status" role="status" data-failed-message="Couldn&#x27;t copy the prompt. Select and copy it from the Raw view.">

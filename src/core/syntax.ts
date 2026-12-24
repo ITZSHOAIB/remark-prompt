@@ -6,9 +6,26 @@ export interface PromptMeta {
   open: boolean;
   /** Words that may name services; the transform keeps the ones it knows. */
   services: string[];
+  /** The same, for what follows the word `menu`. Absent without that word. */
+  menu?: string[];
   /** The `services` that may mean something else, so an unknown one is no mistake. */
   notServices: string[];
 }
+
+const keywords = new Set(["open", "title", "menu"]);
+
+/** Split the words at `menu`, and leave out the ones that aren't services. */
+const readServices = (words: string[]) => {
+  const at = words.indexOf("menu");
+  const services = (part: string[]) =>
+    part.filter((word) => !keywords.has(word));
+  return at === -1
+    ? { services: services(words) }
+    : {
+        services: services(words.slice(0, at)),
+        menu: services(words.slice(at)),
+      };
+};
 
 const titlePattern = /title=(?:"([^"]*)"|'([^']*)'|(\S+))/;
 
@@ -16,12 +33,11 @@ const titlePattern = /title=(?:"([^"]*)"|'([^']*)'|(\S+))/;
 export const parseMeta = (meta: string): PromptMeta => {
   const title = titlePattern.exec(meta);
   const words = meta.replace(titlePattern, "").split(/\s+/).filter(Boolean);
-  const services = words.filter((word) => word !== "open" && word !== "title");
   return {
     title: title ? (title[1] ?? title[2] ?? title[3]) : undefined,
     open: words.includes("open"),
-    services,
-    notServices: services.filter((word) => !validId.test(word)),
+    ...readServices(words),
+    notServices: words.filter((word) => !validId.test(word)),
   };
 };
 
@@ -49,17 +65,15 @@ export const readDirective = <Child extends Node>(
   const end = body.at(-1)?.position?.end.offset;
   const attributes = node.attributes ?? {};
   const { title } = attributes;
-  const services = Object.keys(attributes).filter(
-    (name) => name !== "open" && name !== "title",
-  );
+  const names = Object.keys(attributes);
   return {
     value:
       start === undefined || end === undefined ? "" : source.slice(start, end),
     title: title ?? (label ? labelText(label) : undefined),
     open: "open" in attributes,
-    services,
+    ...readServices(names),
     // `{.wide #intro}` arrives as `class` and `id`.
-    notServices: services.filter(
+    notServices: names.filter(
       (name) => name === "class" || name === "id" || attributes[name],
     ),
   };

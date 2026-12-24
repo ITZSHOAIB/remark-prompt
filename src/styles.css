@@ -154,6 +154,7 @@
   min-height: 2rem;
   margin: 0;
   padding: 0.25rem 0.75rem;
+  gap: 0.5em;
   border: 1px solid var(--remark-prompt-button-border, var(--_border));
   border-radius: calc(var(--_radius) * 0.8);
   background: var(--remark-prompt-button-background, transparent);
@@ -199,6 +200,116 @@
   border-radius: inherit;
   background: Canvas;
   color: CanvasText;
+}
+/* An icon is an image in the text color, unless it is shown as it is. */
+.remark-prompt-icon {
+  flex: none;
+  width: 1.125em;
+  height: 1.125em;
+  background: currentColor;
+  mask: var(--_icon) center / contain no-repeat;
+}
+.remark-prompt-icon[data-full-color] {
+  background: var(--_icon) center / contain no-repeat;
+  mask: none;
+}
+@media (forced-colors: active) {
+  .remark-prompt-icon:not([data-full-color]) {
+    forced-color-adjust: none;
+    background: ButtonText;
+  }
+  a > .remark-prompt-icon:not([data-full-color]) {
+    background: LinkText;
+  }
+}
+
+/* The menu. Browsers without popovers show its buttons in the row instead. */
+.remark-prompt-actions .remark-prompt-menu {
+  display: none;
+}
+.remark-prompt-menu-list {
+  display: contents;
+}
+@supports selector(:popover-open) {
+  .remark-prompt-actions .remark-prompt-menu {
+    display: inline-flex;
+    anchor-name: --_menu;
+  }
+  .remark-prompt-actions {
+    anchor-scope: --_menu;
+  }
+  .remark-prompt-menu::after {
+    content: "";
+    box-sizing: border-box;
+    width: 0.45em;
+    height: 0.45em;
+    border: solid currentColor;
+    border-width: 0 0.125em 0.125em 0;
+    opacity: 0.7;
+    transform: translateY(-0.125em) rotate(45deg);
+  }
+  .remark-prompt-menu-list {
+    display: none;
+  }
+  .remark-prompt-menu-list:popover-open {
+    box-sizing: border-box;
+    display: grid;
+    min-width: 11rem;
+    max-width: calc(100vw - 1rem);
+    max-height: calc(100vh - 1rem);
+    padding: 0.25rem;
+    overflow: auto;
+    border: 1px solid var(--_border);
+    border-radius: var(--_radius);
+    background: var(
+      --remark-prompt-menu-background,
+      var(
+        --ifm-dropdown-background-color,
+        var(--sl-color-bg, var(--color-fd-popover, Canvas))
+      )
+    );
+    box-shadow: 0 0.5rem 1.5rem rgb(0 0 0 / 0.2);
+    color: var(
+      --remark-prompt-menu-color,
+      var(
+        --ifm-font-color-base,
+        var(--sl-color-text, var(--color-fd-popover-foreground, CanvasText))
+      )
+    );
+  }
+  .remark-prompt-menu-list button,
+  .remark-prompt-menu-list a {
+    width: 100%;
+    min-height: 2.25rem;
+    border-color: transparent;
+    background: transparent;
+    color: inherit;
+    text-align: start;
+  }
+  .remark-prompt-menu-list button:hover,
+  .remark-prompt-menu-list a:hover {
+    border-color: transparent;
+    background: color-mix(in srgb, currentColor 8%, transparent);
+  }
+  /* Inside, so the list doesn't cut it off. */
+  .remark-prompt-actions .remark-prompt-menu-list :is(button, a):focus-visible {
+    outline-offset: -2px;
+  }
+}
+/* Beside its button. Elsewhere the menu opens in the middle of the screen. */
+@supports (anchor-scope: --_menu) and (position-area: block-end) {
+  .remark-prompt-menu-list:popover-open {
+    position-anchor: --_menu;
+    inset: auto;
+    margin: 0.25rem 0;
+    position-area: block-end span-inline-start;
+    position-try-fallbacks:
+      flip-inline,
+      flip-block,
+      flip-block flip-inline,
+      block-end span-all,
+      block-start span-all;
+  }
 }
 @media (pointer: coarse) {
   .remark-prompt-actions button,
@@ -284,7 +395,11 @@
 /* Copying needs the script; forms and links work without it. */
 @media (scripting: none) {
   .remark-prompt-actions .remark-prompt-copy,
-  .remark-prompt-actions .remark-prompt-service[data-open-url] {
+  .remark-prompt-actions .remark-prompt-service[data-open-url],
+  .remark-prompt-actions
+    .remark-prompt-menu:not(
+      :has(+ * > .remark-prompt-service:not([data-open-url]))
+    ) {
     display: none;
   }
 }

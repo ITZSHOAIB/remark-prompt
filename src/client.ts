@@ -31,6 +31,9 @@ if (typeof document !== "undefined" && !window.__remarkPrompt) {
   }).observe(document.documentElement, { childList: true, subtree: true });
   document.addEventListener("click", async (event) => {
     const target = event.target instanceof Element ? event.target : null;
+    // Choosing from the menu closes it.
+    if (target?.closest("button, a"))
+      target.closest<HTMLElement>(selector(classes.menuList))?.hidePopover?.();
     const opener = target?.closest(`[${attributes.openUrl}]`);
     const button = opener ?? target?.closest(selector(classes.copy));
     if (!button) return;

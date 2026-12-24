@@ -1,4 +1,5 @@
 import type { RootContent, Text } from "mdast";
+import type { Button, Icon } from "./buttons.js";
 import { classes, type PromptElement } from "./contract.js";
 import { parsePreview } from "./preview.js";
 import { type ResolvedService, submittedAction } from "./services.js";
@@ -10,11 +11,13 @@ export interface Labels {
   preview: string;
   markdown: string;
   copy: string;
+  /** The menu's button. Default `"Open in"`. */
+  menu: string;
   /** Accessible name of each service button; `{service}` is replaced. */
   open: string;
   /** The same, for a button that copies the prompt and opens the service. */
   copyAndOpen: string;
-  /** Accessible name of the Preview/Markdown switch. */
+  /** Accessible name of the Prompt/Raw switch. */
   view: string;
   /** Message after Copy. */
   copied: string;
@@ -39,11 +42,43 @@ const el = (
 const text = (value: string): Text => ({ type: "text", value });
 
 export interface PromptInput
-  extends Omit<PromptMeta, "services" | "notServices"> {
+  extends Omit<PromptMeta, "services" | "menu" | "notServices"> {
   id: string;
   value: string;
-  services: readonly ResolvedService[];
+  buttons: readonly Button[];
 }
+
+export interface ButtonLook {
+  /** By service id, `copy` or `menu`. */
+  icons: ReadonlyMap<string, Icon>;
+  iconOnly: (id: string) => boolean;
+}
+
+/** Escaped so that an address can't end the CSS string it is in. */
+const cssUrl = (src: string) =>
+  `url("${src.replace(/["\\\n\r\f]/g, encodeURIComponent)}")`;
+
+/**
+ * What a button shows: its icon if it has one, and its text. Without the text,
+ * `name` becomes a tooltip and the name screen readers use.
+ */
+const face = (
+  icon: Icon | undefined,
+  label: string,
+  name: string,
+  iconOnly: boolean,
+): { properties: Properties; children: RootContent[] } => {
+  if (!icon) return { properties: {}, children: [text(label)] };
+  const image = el("span", {
+    className: [classes.icon],
+    style: icon.src && `--_icon: ${cssUrl(icon.src)}`,
+    ariaHidden: "true",
+    dataFullColor: icon.fullColor ? "" : undefined,
+  });
+  return iconOnly
+    ? { properties: { ariaLabel: name, title: name }, children: [image] }
+    : { properties: {}, children: [image, text(label)] };
+};
 
 // A function, so `$` in a service name is kept as written.
 const forService = (template: string, label: string) =>
@@ -54,53 +89,122 @@ const serviceAction = (
   service: ResolvedService,
   value: string,
   labels: Labels,
+  { icons, iconOnly }: ButtonLook,
 ): PromptElement => {
-  const { label } = service;
+  const { id, label } = service;
   const action = submittedAction(service, value);
-  const name = { ariaLabel: forService(labels.open, label) };
-  const className = [classes.service];
+  const copies = action.kind === "copy";
+  const ariaLabel = forService(
+    copies ? labels.copyAndOpen : labels.open,
+    label,
+  );
+  const { properties, children } = face(
+    icons.get(id),
+    label,
+    ariaLabel,
+    iconOnly(id),
+  );
+  const name = { ariaLabel, ...properties };
+  const own = { className: [classes.service], dataService: id };
   if (action.kind === "form")
     return el(
       "form",
-      { className, action: action.action, method: "get", target: "_blank" },
+      { ...own, action: action.action, method: "get", target: "_blank" },
       [
         ...action.fields.map(([field, fixed]) =>
           el("input", { type: "hidden", name: field, value: fixed ?? value }),
         ),
-        el("button", { type: "submit", ...name }, [text(label)]),
+        el("button", { type: "submit", ...name }, children),
       ],
     );
   if (action.kind === "link")
     return el(
       "a",
       {
-        className,
+        ...own,
         href: `${action.before}${encodeURIComponent(value)}${action.after}`,
         target: "_blank",
         rel: ["noopener", "noreferrer"],
         ...name,
       },
-      [text(label)],
+      children,
     );
-  const copyAndOpen = forService(labels.copyAndOpen, label);
   return el(
     "button",
     {
       type: "button",
-      className,
+      ...own,
       dataOpenUrl: action.url,
       dataCopiedMessage: forService(labels.pasteInto, label),
-      ariaLabel: copyAndOpen,
-      title: copyAndOpen,
+      ariaLabel,
+      title: ariaLabel,
     },
-    [text(label)],
+    children,
   );
+};
+
+const buttonElements = (
+  button: Button,
+  { id, value }: Pick<PromptInput, "id" | "value">,
+  labels: Labels,
+  look: ButtonLook,
+): PromptElement[] => {
+  if (button.kind === "service")
+    return [serviceAction(button.service, value, labels, look)];
+  const label = labels[button.kind];
+  const { properties, children } = face(
+    look.icons.get(button.kind),
+    label,
+    label,
+    look.iconOnly(button.kind),
+  );
+  if (button.kind === "copy")
+    return [
+      el(
+        "button",
+        {
+          type: "button",
+          className: [classes.copy],
+          dataCopiedMessage: labels.copied,
+          ...properties,
+        },
+        children,
+      ),
+    ];
+  const listId = `${id}-menu`;
+  return [
+    el(
+      "button",
+      {
+        type: "button",
+        className: [classes.menu],
+        popoverTarget: listId,
+        ...properties,
+      },
+      children,
+    ),
+    el(
+      "div",
+      {
+        className: [classes.menuList],
+        id: listId,
+        popover: "auto",
+      },
+      button.services.map((service) =>
+        serviceAction(service, value, labels, {
+          ...look,
+          iconOnly: () => false,
+        }),
+      ),
+    ),
+  ];
 };
 
 /** Build the prompt block as mdast nodes carrying element hints. */
 export const buildPrompt = (
-  { id, value, title, open, services: offered }: PromptInput,
+  { id, value, title, open, buttons }: PromptInput,
   labels: Labels,
+  look: ButtonLook,
 ): PromptElement => {
   const view = (name: "preview" | "markdown", label: string) => [
     el("input", {
@@ -142,18 +246,13 @@ export const buildPrompt = (
         ]),
       ]),
     ]),
-    el("div", { className: [classes.actions] }, [
-      el(
-        "button",
-        {
-          type: "button",
-          className: [classes.copy],
-          dataCopiedMessage: labels.copied,
-        },
-        [text(labels.copy)],
+    el(
+      "div",
+      { className: [classes.actions] },
+      buttons.flatMap((button) =>
+        buttonElements(button, { id, value }, labels, look),
       ),
-      ...offered.map((service) => serviceAction(service, value, labels)),
-    ]),
+    ),
     // Empty until the client script fills it. `status` is a polite live region.
     el("div", {
       className: [classes.status],

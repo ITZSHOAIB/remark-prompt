@@ -20,4 +20,4 @@ Above its limit, a service becomes a copy-and-open button: the client script cop
 
 ## Consequences
 
-Copy-and-open needs the client script, so without JavaScript its button is hidden, and a too-long prompt has no service button. The reader can still select it in the Markdown view.
+Copy-and-open needs the client script, so without JavaScript its button is hidden, and a too-long prompt has no service button. The reader can still select it in the Raw view.

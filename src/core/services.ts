@@ -40,8 +40,8 @@ export type PresetId = keyof typeof services;
 /** A preset id or a custom one; presets still autocomplete. */
 export type ServiceId = PresetId | (string & {});
 
-/** Written in fences and directives as bare words, so they can't be these. */
-const reserved = new Set(["open", "title"]);
+/** Words with a meaning of their own in fences or in `buttons`. */
+const reserved = new Set(["copy", "menu", "open", "title"]);
 export const validId = /^[A-Za-z0-9][\w-]*$/;
 
 const placeholder = "{prompt}";
@@ -132,7 +132,10 @@ const resolveService = (
   { label, url, maxLength = 8000 }: ServiceDefinition,
 ): ResolvedService => {
   if (!validId.test(id) || reserved.has(id))
-    fail(id, "ids use letters, digits, - and _, and can't be open or title.");
+    fail(
+      id,
+      "ids use letters, digits, - and _, and can't be copy, menu, open or title.",
+    );
   if (typeof label !== "string" || !label.trim()) fail(id, "needs a label.");
   if (!(Number.isInteger(maxLength) && maxLength > 0))
     fail(id, "maxLength must be a positive integer.");

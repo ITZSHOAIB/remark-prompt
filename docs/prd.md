@@ -17,7 +17,7 @@ The only package that tries to fill the gap, Mirrordown's `remd-prompt`, emits r
 
 1. A prompt block works on Docusaurus, Starlight (Sätteri and unified), Fumadocs, Nextra (webpack) and Rspress with a documented setup. The first three are tested in CI against real fixtures.
 2. Any prompt text works in a fence on every host, including inside MDX.
-3. Collapse, the Preview/Markdown toggle and service links work without JavaScript. Copy and copy-and-open need one small script.
+3. Collapse, the Prompt/Raw toggle and service links work without JavaScript. Copy and copy-and-open need one small script.
 4. The output is accessible: labelled controls, announced copy feedback, and no axe violations.
 5. Mirrordown fences and Vocs `:::prompt` blocks render unchanged ([ADR 0002](./adr/0002-fence-first-and-syntax-compatibility.md)).
 
@@ -49,7 +49,7 @@ The only package that tries to fill the gap, Mirrordown's `remd-prompt`, emits r
 
 ### Out (revisit on demand)
 
-- **Invisible characters** (planned after 0.2.0): build warnings, and labelled marks (`U+200B`) in the Markdown view. The copied text is unchanged.
+- **Invisible characters** (planned after 0.2.0): build warnings, and labelled marks (`U+200B`) in the Raw view. The copied text is unchanged.
 - **`{pageUrl}` placeholders:** they rewrite literal text and don't work without JavaScript. It can be added later without breaking anything.
 - **VitePress / markdown-it adapter.**
 - **A separate docs site:** the README and the demo are the docs.
