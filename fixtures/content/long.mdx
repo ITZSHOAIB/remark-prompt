@@ -1,0 +1,136 @@
+---
+title: Long prompts
+description: Prompts at and around the length that gets shortened.
+pagefind: false
+---
+
+## Many short lines
+
+```prompt title="Many short lines" open gemini
+Move my app to the new email client.
+
+**Steps**
+
+- Read the current code first
+- List every place that sends email
+- Move the sender address to a setting
+- Add the new client
+- Replace the welcome email
+- Replace the password reset email
+- Replace the receipt email
+- Replace the weekly summary
+- Remove the old client
+- Remove its settings
+- Add a test for each email
+- Run the tests
+- Check the logs for errors
+- Send one email of each kind
+- Check them on a phone
+- Check them in dark mode
+
+**Rules**
+
+1. Change one email at a time.
+2. Keep the wording of every email.
+3. Follow the [style guide](https://assistant.example/style).
+
+**Finally**
+
+Show me a list of what changed. The last word is xylophone.
+```
+
+## Long code
+
+````prompt title="Long code" open
+Explain this function.
+
+```js
+const step1 = await run("step-1", { retries: 1 });
+const step2 = await run("step-2", { retries: 2 });
+const step3 = await run("step-3", { retries: 3 });
+const step4 = await run("step-4", { retries: 4 });
+const step5 = await run("step-5", { retries: 5 });
+const step6 = await run("step-6", { retries: 6 });
+const step7 = await run("step-7", { retries: 7 });
+const step8 = await run("step-8", { retries: 8 });
+const step9 = await run("step-9", { retries: 9 });
+const step10 = await run("step-10", { retries: 10 });
+const step11 = await run("step-11", { retries: 11 });
+const step12 = await run("step-12", { retries: 12 });
+const step13 = await run("step-13", { retries: 13 });
+const step14 = await run("step-14", { retries: 14 });
+const step15 = await run("step-15", { retries: 15 });
+const step16 = await run("step-16", { retries: 16 });
+const step17 = await run("step-17", { retries: 17 });
+const step18 = await run("step-18", { retries: 18 });
+const step19 = await run("step-19", { retries: 19 });
+const step20 = await run("step-20", { retries: 20 });
+const step21 = await run("step-21", { retries: 21 });
+const step22 = await run("step-22", { retries: 22 });
+const step23 = await run("step-23", { retries: 23 });
+const step24 = await run("step-24", { retries: 24 });
+const step25 = await run("step-25", { retries: 25 });
+const step26 = await run("step-26", { retries: 26 });
+```
+````
+
+## Just long enough
+
+```prompt title="Just long enough" open
+- Item 1
+- Item 2
+- Item 3
+- Item 4
+- Item 5
+- Item 6
+- Item 7
+- Item 8
+- Item 9
+- Item 10
+- Item 11
+- Item 12
+- Item 13
+- Item 14
+- Item 15
+- Item 16
+- Item 17
+- Item 18
+```
+
+## Not long enough
+
+```prompt title="Not long enough" open
+- Check 1
+- Check 2
+- Check 3
+- Check 4
+- Check 5
+- Check 6
+- Check 7
+- Check 8
+- Check 9
+- Check 10
+- Check 11
+- Check 12
+- Check 13
+- Check 14
+- Check 15
+- Check 16
+- Check 17
+```
+
+## Long on a phone
+
+```prompt title="Long on a phone" open
+- Rule 1: keep each change small, explain why you made it, and wait for my answer.
+- Rule 2: keep each change small, explain why you made it, and wait for my answer.
+- Rule 3: keep each change small, explain why you made it, and wait for my answer.
+- Rule 4: keep each change small, explain why you made it, and wait for my answer.
+- Rule 5: keep each change small, explain why you made it, and wait for my answer.
+- Rule 6: keep each change small, explain why you made it, and wait for my answer.
+- Rule 7: keep each change small, explain why you made it, and wait for my answer.
+- Rule 8: keep each change small, explain why you made it, and wait for my answer.
+- Rule 9: keep each change small, explain why you made it, and wait for my answer.
+- Rule 10: keep each change small, explain why you made it, and wait for my answer.
+- Rule 11: keep each change small, explain why you made it, and wait for my answer.
+```

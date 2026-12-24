@@ -13,7 +13,7 @@ Add a dark mode toggle to <PROJECT_NAME>.
 
 It outputs real HTML elements, not raw HTML, so it works on MDX sites. It has been tested on Docusaurus, Fumadocs, Starlight on Astro (both Sätteri and unified), Nextra and Rspress.
 
-- **No framework runtime.** Collapse uses `<details>`, the Prompt/Raw switch uses radio buttons and CSS, and the "Open in" buttons are plain forms. Only Copy and the tooltips need JavaScript: one small script that survives client-side navigation.
+- **No framework runtime.** Collapse uses `<details>`, the Prompt/Raw switch uses radio buttons and CSS, and the "Open in" buttons are plain forms. Only Copy, the tooltips and small touches need JavaScript: one small script that survives client-side navigation.
 - **Your site's code style.** The Raw view is an ordinary code block, so your highlighter renders it (Prism, Shiki, Expressive Code).
 - **Prompts can contain anything.** `<PROJECT_NAME>`, `{var}` and HTML show as written. The preview is parsed separately from the page, so it can't break MDX.
 
@@ -296,6 +296,22 @@ To hide it, add `.remark-prompt-tooltip { display: none; }` to your CSS.
 
 The logos are trademarks of their owners. They only show which service a button opens, and don't mean that its owner endorses this plugin or your site. Some owners limit how their logos are used, for example [Anthropic](https://www.anthropic.com/legal/trademark-guidelines), [OpenAI](https://openai.com/brand/) and [Google](https://about.google/brand-resource-center/guidance/), so check their rules for your site. The drawings are from [Lobe Icons](https://github.com/lobehub/lobe-icons) (MIT).
 
+## Shortened prompts
+
+A long prompt opens to its first 12 lines, with a "Show all" button under them. Copy and every service still get the whole prompt. To change how many lines show, or to always show everything:
+
+```ts
+remarkPrompt({
+  excerpt: 8, // or `false` for all of it
+});
+```
+
+- A prompt is shortened only if that hides about 6 lines or more. This is worked out from the length of its text when your site is built, so the page doesn't move while it loads. Some prompts are long only on a phone, and are shortened only there.
+- The Prompt and Raw views are judged separately, because long lines wrap in one and scroll in the other.
+- It works without JavaScript. With the [client script](#setup), "Show less" also keeps your readers' place on the page, and finding a word in the hidden part with the browser's search opens the prompt.
+- Screen readers can always read all of it, and an open prompt prints in full.
+- If you leave out our stylesheet, set `excerpt: false` or style the button yourself.
+
 ## Options
 
 ```ts
@@ -304,12 +320,15 @@ remarkPrompt({
   // buttons: ["copy", "claude", "chatgpt"], // or every button; see Buttons and the menu
   icons: {}, // change or turn off icons
   iconOnly: false,
+  excerpt: 12, // lines of a long prompt to show, or `false` for all; see Shortened prompts
   customServices: {}, // add services or replace presets; see Services
   labels: {
     title: "Prompt",
     preview: "Prompt", // the switch: the rendered prompt
     markdown: "Raw", // and its exact Markdown
     copy: "Copy",
+    showAll: "Show all", // the button under a long prompt
+    showLess: "Show less",
     menu: "Open in", // the menu's button
     open: "Open in {service}", // accessible name of each service button
     copyAndOpen: "Copy the prompt and open {service}", // the same, when it copies first
@@ -416,6 +435,8 @@ For anything else, style the parts themselves, or leave out the stylesheet and w
 
 - `.remark-prompt-details`, `.remark-prompt-title` and `.remark-prompt-body`
 - `.remark-prompt-views`, `.remark-prompt-preview`, `.remark-prompt-source`
+- `.remark-prompt-long`, on a view that opens shortened. `[data-narrow]` marks one that is long only on a phone
+- `.remark-prompt-more`, a `<details>` around the "Show all" button, with its two texts in `.remark-prompt-show-all` and `.remark-prompt-show-less`. Style the button as `.remark-prompt .remark-prompt-more > summary`
 - `.remark-prompt-view` and `.remark-prompt-view-preview`, the switch's radio buttons. They are visually hidden, so style the label after each one instead
 - `.remark-prompt-actions`, `.remark-prompt-copy` (`[data-copied]` for two seconds after a copy), `.remark-prompt-service` (a form, a link, or a button, by service). Each has a `data-service` with its id, so `[data-service="claude"]` styles one
 - `.remark-prompt-menu`, `.remark-prompt-menu-list` and `.remark-prompt-icon`

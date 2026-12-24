@@ -11,7 +11,7 @@ if (!directory) throw new Error("Expected docusaurus, starlight, or fumadocs.");
 const output = new URL(directory, import.meta.url);
 await mkdir(output, { recursive: true });
 
-for (const name of ["index.md", "markdown.md", "fences.mdx"]) {
+for (const name of ["index.md", "markdown.md", "fences.mdx", "long.mdx"]) {
   const source = await readFile(
     new URL(`content/${name}`, import.meta.url),
     "utf8",
