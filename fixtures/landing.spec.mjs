@@ -78,6 +78,22 @@ test.describe("landing page", () => {
       .not.toBe(before);
   });
 
+  test("an early tap or key shows the block, unless it chose the Markdown", async ({
+    page,
+  }) => {
+    const block = hero(page).locator(".remark-prompt");
+    await page.goto("/");
+    await page.keyboard.press("Shift");
+    await expect(block).toBeVisible();
+    await page.goto("/");
+    await page.locator("h1").click();
+    await expect(block).toBeVisible();
+    await page.goto("/");
+    await pick(hero(page), "You write");
+    await page.waitForTimeout(2500);
+    await expect(block).toBeHidden();
+  });
+
   test("turns typed Markdown into a block with the real package", async ({
     page,
   }) => {
@@ -206,7 +222,10 @@ test.describe("landing page", () => {
     const text = await page.locator("main").evaluate((e) => e.textContent);
     const table = readme.split("### Long prompts")[0].split("| Id |")[1];
     const services = [...table.matchAll(/^\| `([\w-]+)` \| ([^|]+) \|/gm)];
+    // The heading says "Nine", so change it when this fails.
     expect(services).toHaveLength(9);
+    await expect(page.locator("#services h2")).toHaveText(/^Nine /);
+    await expect(page.locator("#services li")).toHaveCount(services.length);
     for (const [, id, label] of services) {
       const row = page.locator("#services li", {
         has: page.getByText(id, { exact: true }),

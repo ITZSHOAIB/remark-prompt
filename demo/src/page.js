@@ -170,11 +170,16 @@ if (root.classList.contains("intro")) {
   };
   for (const type of ["pointerdown", "keydown", "scroll"])
     addEventListener(type, stop, { once: true, passive: true });
+  // A click also comes from the arrow keys, and when it was already checked.
+  let choseWritten = false;
+  showWritten.addEventListener("click", () => {
+    choseWritten = true;
+  });
   (async () => {
     await wait(1500);
-    // The reader sees the result in any case.
+    // The reader sees the result, unless they asked for the Markdown.
     if (used) {
-      if (scrollY > 0) showMade.checked = true;
+      if (!choseWritten) showMade.checked = true;
       return;
     }
     await eatMarkdown();
