@@ -3,6 +3,21 @@
 The start page for `remark-prompt.sohab.dev`. `pnpm build:demo` puts it in
 `demo-dist/` with the three sites from [fixtures](../fixtures/).
 
+[landing.mjs](../fixtures/landing.mjs) builds the page with Vite and fills in the
+parts marked `<!-- name -->` in [index.html](index.html):
+
+- Every prompt block is made by the built package.
+- The setup steps and the list of services come from the main
+  [README](../README.md), so change them there.
+- The settings a visitor can copy are the ones that made the block beside them.
+
+After a full build, `node fixtures/landing.mjs` rebuilds only this page, but empties
+`demo-dist/` first. Without the three sites, the frames on the page stay empty.
+
+The chameleon is drawn by [chameleon.js](src/chameleon.js). `public/share.png` is a
+picture of the page, so make a new one if the top of the page changes. The fonts
+are under the [SIL Open Font License](public/OFL.txt).
+
 ## Set up Cloudflare Pages
 
 Once, in the Cloudflare dashboard:
@@ -14,13 +29,14 @@ Once, in the Cloudflare dashboard:
    `24`, and `PNPM_VERSION` = the version in `packageManager` in
    [package.json](../package.json). Pages doesn't read it from there.
 4. Save and deploy. Open the `pages.dev` address and try each site.
-5. Under Custom domains, add `remark-prompt.sohab.dev`. Add it here before
+5. Once `0.2.0` is on npm, add `remark-prompt.sohab.dev` under Custom domains.
+   The page shows features that `0.1.0` doesn't have. Add it here before
    creating any DNS record by hand, or the address shows a 522 error.
 6. Optional: under Settings > Build > Build watch paths, include `demo/*`,
-   `fixtures/*`, `src/*`, `package.json` and `pnpm-lock.yaml`, so other changes
+   `fixtures/*`, `src/*`, `README.md`, `package.json` and `pnpm-lock.yaml`, so other changes
    don't start a build.
 
 Each pull request then gets its own preview address.
 
-[_headers](_headers) keeps the three sites and every `pages.dev` address out of
+[_headers](public/_headers) keeps the three sites and every `pages.dev` address out of
 search results.

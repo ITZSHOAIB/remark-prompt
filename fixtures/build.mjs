@@ -4,6 +4,7 @@
 import assert from "node:assert/strict";
 import { spawn } from "node:child_process";
 import { cp, rm } from "node:fs/promises";
+import { buildLanding } from "./landing.mjs";
 
 const caches = {
   docusaurus: [".docusaurus", "node_modules/.cache"],
@@ -55,11 +56,7 @@ for (const { host, code, output } of await Promise.all(
 }
 
 const demo = new URL("../demo-dist/", import.meta.url);
-await rm(demo, { recursive: true, force: true });
-await cp(new URL("../demo/", import.meta.url), demo, {
-  recursive: true,
-  filter: (source) => !source.endsWith("README.md"),
-});
+await buildLanding();
 for (const [host, output] of Object.entries(outputs))
   await cp(new URL(output, import.meta.url), new URL(`${host}/`, demo), {
     recursive: true,

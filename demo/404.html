@@ -1,25 +1,23 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" data-look="leaf">
   <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>Page not found</title>
-    <style>
-      :root {
-        color-scheme: light dark;
-        font: 1.125rem/1.6 system-ui, sans-serif;
-      }
-      main {
-        max-width: 36rem;
-        margin: 15vh auto;
-        padding: 0 1.25rem;
-      }
-    </style>
+    <link rel="icon" href="/icon.svg" type="image/svg+xml">
+    <link rel="stylesheet" href="/src/page.css">
+    <script type="module" src="/src/lost.js"></script>
   </head>
   <body>
-    <main>
+    <header class="wrap bar">
+      <a href="/">remark-prompt</a>
+      <a href="https://github.com/ITZSHOAIB/remark-prompt">GitHub</a>
+    </header>
+    <main class="wrap lost">
+      <canvas class="chameleon" aria-hidden="true"></canvas>
       <h1>Page not found</h1>
-      <p><a href="/">Go to the remark-prompt demo</a></p>
+      <p>This one blended in too well.</p>
+      <p><a href="/">Go to the start page</a></p>
     </main>
   </body>
 </html>
