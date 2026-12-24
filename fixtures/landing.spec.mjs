@@ -64,6 +64,9 @@ test.describe("landing page", () => {
     const before = await block
       .locator(".remark-prompt-copy")
       .evaluate((button) => getComputedStyle(button).borderTopColor);
+    // A color tapped while the chameleon is still eating is not lost.
+    await pick(hero(page), "You write");
+    await pick(hero(page), "Readers get");
     await hero(page).getByRole("button", { name: "Pink" }).click();
     await expect(page.locator("html")).toHaveAttribute("data-look", "pink");
     await expect
@@ -199,7 +202,7 @@ test.describe("landing page", () => {
   test("matches the README on services and setup", async ({ page }) => {
     await page.goto("/");
     // Every generated part is in place.
-    expect(await page.content()).not.toMatch(/<!-- [\w-]+ -->/);
+    expect(await page.content()).not.toContain("<!--");
     const text = await page.locator("main").evaluate((e) => e.textContent);
     const table = readme.split("### Long prompts")[0].split("| Id |")[1];
     const services = [...table.matchAll(/^\| `([\w-]+)` \| ([^|]+) \|/gm)];

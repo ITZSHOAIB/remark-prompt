@@ -64,11 +64,17 @@ const middle = (element) => {
   return [left + width / 2, top + height / 2];
 };
 let busy = false;
+// The last color tapped while it was still eating.
+let waiting;
 
 // It eats a color, and the page and its skin take on that look.
 async function eatColor(button) {
   const look = button.value;
-  if (busy || button.getAttribute("aria-pressed") === "true") return;
+  if (busy) {
+    waiting = button;
+    return;
+  }
+  if (button.getAttribute("aria-pressed") === "true") return;
   busy = true;
   hungry.see(...middle(button));
   if (!calm.matches) {
@@ -99,7 +105,13 @@ async function eatColor(button) {
     transition.ready.then(recolor, recolor);
     await transition.finished;
   }
+  finish();
+}
+function finish() {
   busy = false;
+  const next = waiting;
+  waiting = undefined;
+  if (next) eatColor(next);
 }
 for (const button of food)
   button.addEventListener("click", () => eatColor(button));
@@ -135,7 +147,7 @@ async function eatMarkdown() {
     [{ clipPath: "inset(0 0 100% 0)" }, { clipPath: "inset(0)" }],
     { duration: 520, easing: "cubic-bezier(.2,.8,.2,1)" },
   ).finished;
-  busy = false;
+  finish();
 }
 showMade.addEventListener("change", eatMarkdown);
 

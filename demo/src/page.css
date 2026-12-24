@@ -163,7 +163,7 @@ h2 {
   text-wrap: balance;
 }
 h1 {
-  font-size: clamp(2.5rem, 12vw, 3.6rem);
+  font-size: clamp(2.1rem, 11.4vw, 3.6rem);
   line-height: 0.95;
 }
 h2 {
@@ -214,11 +214,15 @@ section.wrap:not(.hero),
 .flip {
   padding-block: 4.5rem;
 }
+.whole {
+  white-space: nowrap;
+}
 .intro-text {
-  max-width: 34rem;
+  max-width: 48rem;
   margin-bottom: 1.75rem;
 }
 .intro-text p {
+  max-width: 34rem;
   margin-top: 0.9rem;
 }
 
@@ -292,6 +296,12 @@ section.wrap:not(.hero),
   border: 0;
   background: none;
   font-weight: 700;
+}
+
+.pitch .maker {
+  max-width: none;
+  margin: 0.6rem 0 0;
+  font-size: 0.9rem;
 }
 
 /* Two or three choices, one at a time */
@@ -750,6 +760,23 @@ dt {
   font-weight: 700;
 }
 
+/* The maker's other plugin */
+.count {
+  font-size: 1.25rem;
+  font-weight: 600;
+}
+.count strong {
+  display: block;
+  font:
+    800 clamp(3rem, 18vw, 8.5rem) / 0.95 "Bricolage Grotesque",
+    system-ui,
+    sans-serif;
+  letter-spacing: -0.05em;
+}
+.maker-story .intro-text {
+  margin: 1.75rem 0 0;
+}
+
 /* End */
 footer {
   padding-block: 4rem 2rem;
@@ -761,6 +788,11 @@ footer canvas {
 .ground {
   padding-top: 1.5rem;
   border-top: 2px solid var(--fore);
+}
+footer h2 {
+  max-width: 14ch;
+  margin: 0.5rem auto 1.5rem;
+  text-align: center;
 }
 footer .command {
   margin-inline: auto;
@@ -791,7 +823,7 @@ footer .command {
     min-height: min(calc(100svh - 3.25rem), 50rem);
   }
   h1 {
-    font-size: clamp(3.8rem, 6.2vw, 5.4rem);
+    font-size: clamp(3rem, 5.4vw, 4.3rem);
   }
   h2 {
     font-size: 4rem;
@@ -832,6 +864,15 @@ footer .command {
     grid-template-columns: minmax(0, 0.8fr) minmax(0, 1fr);
     gap: 3.5rem;
     align-items: start;
+  }
+  .maker-story {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    gap: 4rem;
+    align-items: center;
+  }
+  .maker-story .intro-text {
+    margin: 0;
   }
   .setup {
     max-width: 52rem;
