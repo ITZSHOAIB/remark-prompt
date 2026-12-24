@@ -27,6 +27,9 @@ The two test pages are at `markdown/` and `fences/`, and the demo doesn't link t
 them. [options.mjs](options.mjs) sets the default service and registers the custom
 ones.
 
+Each site's own CSS imports the Card theme, but only for print. That tests the
+import, and the demo keeps its default look.
+
 `fences.mdx` names a mistyped service, `cursro`, on purpose. [build.mjs](build.mjs)
 clears each host's cache, builds it, and fails unless the build prints the
 warning for it.

@@ -24,7 +24,11 @@
       "types": "./dist/client.d.ts",
       "default": "./dist/client.js"
     },
-    "./styles.css": "./dist/styles.css"
+    "./styles.css": "./dist/styles.css",
+    "./themes/card.css": "./dist/themes/card.css",
+    "./themes/line.css": "./dist/themes/line.css",
+    "./themes/minimal.css": "./dist/themes/minimal.css",
+    "./themes/terminal.css": "./dist/themes/terminal.css"
   },
   "types": "./dist/index.d.ts",
   "files": [
@@ -32,7 +36,8 @@
   ],
   "sideEffects": [
     "./dist/client.js",
-    "./dist/styles.css"
+    "./dist/styles.css",
+    "./dist/themes/*.css"
   ],
   "scripts": {
     "build": "pnpm clean && tsc && node scripts/copyAssets.mjs",

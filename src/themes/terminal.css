@@ -1,0 +1,16 @@
+/* Terminal: square, with your site's code font in the header and a solid Copy. */
+:where(:root) {
+  --remark-prompt-font: var(
+    --ifm-font-family-monospace,
+    var(--sl-font-mono, var(--font-mono, ui-monospace, Consolas, monospace))
+  );
+  --remark-prompt-radius: 0px;
+  --remark-prompt-border: color-mix(in srgb, currentColor 55%, transparent);
+  --remark-prompt-header-background: color-mix(
+    in srgb,
+    currentColor 9%,
+    transparent
+  );
+  --remark-prompt-copy-background: var(--_text);
+  --remark-prompt-copy-color: var(--_surface);
+}

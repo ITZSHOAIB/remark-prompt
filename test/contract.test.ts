@@ -1,4 +1,4 @@
-import { readFileSync } from "node:fs";
+import { readdirSync, readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { classes } from "../src/core/contract.js";
 import type { RemarkPromptOptions } from "../src/index.js";
@@ -10,6 +10,16 @@ const client = readFileSync(
   new URL("../src/client.ts", import.meta.url),
   "utf8",
 );
+
+const themeFolder = new URL("../src/themes/", import.meta.url);
+const themes = Object.fromEntries(
+  readdirSync(themeFolder).map((file) => [
+    file.replace(".css", ""),
+    readFileSync(new URL(file, themeFolder), "utf8"),
+  ]),
+);
+const variables = (text: string) =>
+  [...new Set(text.match(/--remark-prompt-[\w-]+/g))].sort();
 
 const cases = {
   fence: ["```prompt", "Add a dark mode toggle.", "```", ""].join("\n"),
@@ -98,11 +108,35 @@ describe("stylesheet", () => {
   });
 
   it("documents every variable it reads, and no other", () => {
-    const names = (text: string) =>
-      [...new Set(text.match(/--remark-prompt-[\w-]+/g))].sort();
-    expect(names(css).length).toBeGreaterThan(0);
-    expect(names(readme)).toEqual(names(css));
+    expect(variables(css).length).toBeGreaterThan(0);
+    expect(variables(readme)).toEqual(variables(css));
   });
+});
+
+describe("themes", () => {
+  it("are the four in the README", () => {
+    expect(Object.keys(themes).sort()).toEqual([
+      "card",
+      "line",
+      "minimal",
+      "terminal",
+    ]);
+    for (const name of Object.keys(themes))
+      expect(readme).toContain(`remark-prompt/themes/${name}.css`);
+  });
+
+  for (const [name, theme] of Object.entries(themes)) {
+    it(`${name} only sets variables, where any setting of the site wins`, () => {
+      const rules = theme.replace(/\/\*.*?\*\//gs, "").trim();
+      const [, body] = rules.match(/^:where\(:root\) \{([^{}]*)\}$/) ?? [];
+      const set = (body ?? "")
+        .split(";")
+        .map((declaration) => declaration.split(":")[0]?.trim())
+        .filter(Boolean);
+      expect(set.length).toBeGreaterThan(0);
+      for (const variable of set) expect(variables(css)).toContain(variable);
+    });
+  }
 });
 
 describe("client", () => {

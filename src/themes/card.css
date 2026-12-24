@@ -1,0 +1,12 @@
+/* Card: raised, with round corners, pill buttons and a solid Copy button. */
+:where(:root) {
+  --remark-prompt-radius: 1rem;
+  --remark-prompt-button-radius: 99rem;
+  --remark-prompt-background: var(--_surface);
+  --remark-prompt-header-background: transparent;
+  --remark-prompt-divider: 0px;
+  --remark-prompt-shadow:
+    0 1px 2px rgb(0 0 0 / 0.08), 0 0.5rem 1.5rem rgb(0 0 0 / 0.1);
+  --remark-prompt-copy-background: var(--_text);
+  --remark-prompt-copy-color: var(--_surface);
+}

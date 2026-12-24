@@ -1,6 +1,7 @@
 // Writes dist/styles.css: src/styles.css, then a rule for each default icon, so
-// that a page holds each image once however many prompts it has.
-import { readdir, readFile, writeFile } from "node:fs/promises";
+// that a page holds each image once however many prompts it has. Themes are
+// copied as they are.
+import { cp, readdir, readFile, writeFile } from "node:fs/promises";
 
 const icons = new URL("../src/icons/", import.meta.url);
 const read = async (name) =>
@@ -29,4 +30,9 @@ const styles = await readFile(
 await writeFile(
   new URL("../dist/styles.css", import.meta.url),
   `${styles}\n/*!\n${await read("LICENSE")}\n*/\n${rules.join("\n")}\n`,
+);
+await cp(
+  new URL("../src/themes/", import.meta.url),
+  new URL("../dist/themes/", import.meta.url),
+  { recursive: true },
 );

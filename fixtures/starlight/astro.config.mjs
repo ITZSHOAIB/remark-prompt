@@ -16,6 +16,7 @@ export default defineConfig({
   integrations: [
     starlight({
       title: "Acme Mail",
+      customCss: ["./src/custom.css"],
       // Only the demo page. The test pages are reached by address.
       sidebar: [{ label: "Send your first email", slug: "" }],
     }),
