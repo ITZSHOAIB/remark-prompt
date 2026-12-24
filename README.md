@@ -13,7 +13,7 @@ Add a dark mode toggle to <PROJECT_NAME>.
 
 It outputs real HTML elements, not raw HTML, so it works on MDX sites. It has been tested on Docusaurus, Fumadocs, Starlight on Astro (both Sätteri and unified), Nextra and Rspress.
 
-- **No framework runtime.** Collapse uses `<details>`, the Prompt/Raw switch uses radio buttons and CSS, and the "Open in" buttons are plain forms. Only Copy needs JavaScript: one small click listener that survives client-side navigation.
+- **No framework runtime.** Collapse uses `<details>`, the Prompt/Raw switch uses radio buttons and CSS, and the "Open in" buttons are plain forms. Only Copy and the tooltips need JavaScript: one small script that survives client-side navigation.
 - **Your site's code style.** The Raw view is an ordinary code block, so your highlighter renders it (Prism, Shiki, Expressive Code).
 - **Prompts can contain anything.** `<PROJECT_NAME>`, `{var}` and HTML show as written. The preview is parsed separately from the page, so it can't break MDX.
 
@@ -285,7 +285,14 @@ remarkPrompt({
 
 - `icons: false` turns them all off.
 - Start an address with `/`, `https:` or `data:image/`, and include your site's base path. An icon in the text color from another domain needs CORS headers.
-- An icon-only button keeps its full name for screen readers and as a tooltip. Inside the menu, the text always stays.
+- An icon-only button keeps its full name for screen readers and in a tooltip. Inside the menu, the text always stays.
+- Touch screens have no hover, so readers there see only the icon. Keep the text on buttons whose icon they may not know.
+
+### Tooltips
+
+Icon-only buttons, and buttons that copy the prompt before they open a service, show their full name in a tooltip. It appears on hover and on keyboard focus, and Escape closes it. The [client script](#setup) adds it. Without the script, or in browsers without popovers, the browser's own tooltip shows on hover instead, as it does in the menu.
+
+To hide it, add `.remark-prompt .remark-prompt-tooltip { display: none; }` to your CSS.
 
 The logos are trademarks of their owners. They only show which service a button opens, and don't mean that its owner endorses this plugin or your site. Some owners limit how their logos are used, for example [Anthropic](https://www.anthropic.com/legal/trademark-guidelines), [OpenAI](https://openai.com/brand/) and [Google](https://about.google/brand-resource-center/guidance/), so check their rules for your site. The drawings are from [Lobe Icons](https://github.com/lobehub/lobe-icons) (MIT).
 
@@ -337,6 +344,8 @@ To change it, set any of these in your CSS, on `:root` or on `.remark-prompt`:
 | `--remark-prompt-copy-color` | Its text |
 | `--remark-prompt-menu-background` | The drop-down menu |
 | `--remark-prompt-menu-color` | Its text |
+| `--remark-prompt-tooltip-background` | The tooltip |
+| `--remark-prompt-tooltip-color` | Its text |
 
 If you set colors, keep at least 4.5:1 contrast between each text color and its background, and 3:1 between the accent and the page.
 
@@ -347,6 +356,7 @@ For anything else, style the parts themselves, or leave out the stylesheet and w
 - `.remark-prompt-view` and `.remark-prompt-view-preview`, the switch's radio buttons. They are visually hidden, so style the label after each one instead
 - `.remark-prompt-actions`, `.remark-prompt-copy` (`[data-copied]` for two seconds after a copy), `.remark-prompt-service` (a form, a link, or a button, by service). Each has a `data-service` with its id, so `[data-service="claude"]` styles one
 - `.remark-prompt-menu`, `.remark-prompt-menu-list` and `.remark-prompt-icon`
+- `.remark-prompt-tooltip`, in the block only while it shows
 - `.remark-prompt-status`, the message after copying; empty until then, and read out by screen readers
 
 The text is stored once, in the `data-prompt` attribute on `.remark-prompt`.

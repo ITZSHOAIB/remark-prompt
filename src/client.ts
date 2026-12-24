@@ -1,6 +1,7 @@
 // Listens on `document`, so prompts rendered later by client-side navigation
 // work too. Importing on the server does nothing.
 import { attributes, classes, selector } from "./core/contract.js";
+import { addTooltips } from "./tooltip.js";
 
 declare global {
   interface Window {
@@ -13,6 +14,7 @@ const copyText = async (text: string) => navigator.clipboard.writeText(text);
 
 if (typeof document !== "undefined" && !window.__remarkPrompt) {
   window.__remarkPrompt = true;
+  addTooltips();
   // Tells screen readers which view is open, where the HTML couldn't: now, and
   // in prompts rendered later.
   const checkStart = (within: ParentNode) => {

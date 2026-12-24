@@ -89,6 +89,9 @@ const expanded = async (page, button) => {
     .value;
 };
 const menuList = (prompt) => prompt.locator(".remark-prompt-menu-list");
+const tooltip = (page) => page.locator(".remark-prompt-tooltip");
+// Moves the pointer off the button and off the tooltip.
+const leave = (page) => page.mouse.move(0, 0);
 
 const viewLabel = (prompt, name) =>
   prompt.locator(".remark-prompt-views").getByText(name, { exact: true });
@@ -506,6 +509,221 @@ for (const host of Object.keys(allowed)) {
       expect((await look(link)).masked).toBe(false);
     });
 
+    test("names a button in a tooltip, by mouse", async ({ page }) => {
+      await page.goto(`/${host}/fences/`);
+      const button = service(block(page, "Send this"), "Fixture assistant");
+      const gemini = copyAndOpen(block(page, "Compare a&b"), "Gemini");
+      const tip = tooltip(page);
+      await button.hover();
+      await expect(tip).toHaveText("Open in Fixture assistant");
+      await expect(tip).toBeVisible();
+      // Not the browser's own as well, nor a second name for screen readers.
+      await expect(button).not.toHaveAttribute("title");
+      await expect(tip).toHaveAttribute("aria-hidden", "true");
+      await expect(button).toHaveAccessibleName("Open in Fixture assistant");
+
+      // It stays under the pointer.
+      const box = await tip.boundingBox();
+      await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2, {
+        steps: 5,
+      });
+      await page.waitForTimeout(500);
+      await expect(tip).toBeVisible();
+      await leave(page);
+      await expect(tip).toBeHidden();
+
+      await gemini.hover();
+      await expect(tip).toHaveText("Copy the prompt and open Gemini");
+      await page.keyboard.press("Escape");
+      await expect(tip).toBeHidden();
+      // Closed until the pointer comes back, even if it moves on the button.
+      const { x, y, width } = await gemini.boundingBox();
+      await page.mouse.move(x + width - 6, y + 6, { steps: 5 });
+      await page.waitForTimeout(300);
+      await expect(tip).toBeHidden();
+      await leave(page);
+      await gemini.hover();
+      await expect(tip).toBeVisible();
+      await openedBy(page, gemini);
+      await expect(tip).toBeHidden();
+
+      await leave(page);
+      await button.hover();
+      await expect(tip).toBeVisible();
+      await page.mouse.wheel(0, 40);
+      await expect(tip).toBeHidden();
+    });
+
+    test("names a button in a tooltip, by keyboard", async ({ page }) => {
+      await page.setViewportSize({ width: 1280, height: 400 });
+      await page.goto(`/${host}/fences/`);
+      const prompt = block(page, "Send this");
+      const button = service(prompt, "Fixture assistant");
+      const tip = tooltip(page);
+      // Out of view, so that focusing it scrolls the page.
+      await prompt.locator(".remark-prompt-copy").evaluate((node) => {
+        node.focus({ preventScroll: true });
+        window.scrollTo({ top: 0, behavior: "instant" });
+      });
+      await page.keyboard.press("Tab");
+      await expect(button).toBeFocused();
+      await page.waitForTimeout(500);
+      await expect(button).toBeInViewport();
+      await expect(tip).toHaveText("Open in Fixture assistant");
+      await expect(tip).toBeInViewport({ ratio: 1 });
+      const gap = async () => {
+        const [a, b] = [await tip.boundingBox(), await button.boundingBox()];
+        return Math.max(b.y - a.y - a.height, a.y - b.y - b.height);
+      };
+      expect(await gap()).toBeGreaterThanOrEqual(0);
+      expect(await gap()).toBeLessThan(12);
+      // The pointer passing over doesn't take it away.
+      await button.hover();
+      await leave(page);
+      await page.waitForTimeout(300);
+      await expect(tip).toBeVisible();
+      await page.keyboard.press("Escape");
+      await expect(tip).toBeHidden();
+      await expect(button).toBeFocused();
+      await page.keyboard.press("Shift+Tab");
+      await page.keyboard.press("Tab");
+      await expect(tip).toBeVisible();
+      await page.keyboard.press("Tab");
+      await expect(tip).toBeHidden();
+    });
+
+    test("leaves the menu and touch to the browser", async ({ page }) => {
+      await page.goto(`/${host}/fences/`);
+      const prompt = block(page, "Pick a service");
+      await menuButton(prompt).click();
+      const item = copyAndOpen(menuList(prompt), "Gemini");
+      await item.hover();
+      await page.waitForTimeout(200);
+      await expect(tooltip(page)).toBeHidden();
+      await expect(item).toHaveAttribute("title");
+      // Showing one doesn't close an open menu.
+      const button = service(prompt, "Fixture assistant").first();
+      await button.dispatchEvent("pointerover", { pointerType: "touch" });
+      await expect(tooltip(page)).toBeHidden();
+      await button.dispatchEvent("pointerover", { pointerType: "mouse" });
+      await expect(tooltip(page)).toBeVisible();
+      await expect(menuList(prompt)).toBeVisible();
+    });
+
+    test("keeps the tooltip whole, beside its button", async ({ page }) => {
+      for (const [width, dir, size] of [
+        [1280, "ltr", 100],
+        [1280, "rtl", 100],
+        [320, "ltr", 100],
+        [320, "rtl", 100],
+        [320, "ltr", 200],
+      ]) {
+        await page.setViewportSize({ width, height: 700 });
+        await page.goto(`/${host}/fences/`);
+        await page.evaluate(
+          ([value, percent]) => {
+            document.documentElement.dir = value;
+            document.documentElement.style.fontSize = `${percent}%`;
+          },
+          [dir, size],
+        );
+        for (const button of [
+          service(block(page, "Send this"), "Fixture assistant"),
+          copyAndOpen(block(page, "Compare a&b"), "Gemini"),
+        ]) {
+          await leave(page);
+          await button.hover();
+          const tip = tooltip(page);
+          await expect(tip).toBeVisible();
+          const state = `${width}px ${dir} ${size}%: ${await tip.textContent()}`;
+          const [a, b] = [await tip.boundingBox(), await button.boundingBox()];
+          expect(a.x, state).toBeGreaterThanOrEqual(0);
+          expect(a.x + a.width, state).toBeLessThanOrEqual(width);
+          expect(a.y, state).toBeGreaterThanOrEqual(0);
+          expect(a.y + a.height, state).toBeLessThanOrEqual(700);
+          const gap = Math.max(b.y - a.y - a.height, a.y - b.y - b.height);
+          expect(gap, state).toBeGreaterThanOrEqual(0);
+          expect(gap, state).toBeLessThan(12);
+          // Not cut off by the block: the pointer can reach all of it.
+          const reached = await tip.evaluate((node) => {
+            const { left, right, top, bottom } = node.getBoundingClientRect();
+            return [
+              [left + 8, top + 8],
+              [right - 8, bottom - 8],
+            ].every(([x, y]) => document.elementFromPoint(x, y) === node);
+          });
+          expect(reached, state).toBe(true);
+        }
+      }
+    });
+
+    test("has a readable tooltip, in your colors if set", async ({ page }) => {
+      const colors = () =>
+        tooltip(page).evaluate((node) => {
+          const context = document.createElement("canvas").getContext("2d");
+          const { color, backgroundColor } = getComputedStyle(node);
+          return [color, backgroundColor].map((value) => {
+            context.clearRect(0, 0, 1, 1);
+            context.fillStyle = value;
+            context.fillRect(0, 0, 1, 1);
+            return [...context.getImageData(0, 0, 1, 1).data];
+          });
+        });
+      const luminance = (rgb) => {
+        const [r, g, b] = rgb.slice(0, 3).map((part) => {
+          const c = part / 255;
+          return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
+        });
+        return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+      };
+      for (const media of [
+        { colorScheme: "light", forcedColors: "none" },
+        { colorScheme: "dark", forcedColors: "none" },
+        { colorScheme: "dark", forcedColors: "active" },
+      ]) {
+        await page.emulateMedia(media);
+        await page.goto(`/${host}/fences/`);
+        await service(block(page, "Send this"), "Fixture assistant").hover();
+        const [text, background] = await colors();
+        expect(background[3], "opaque").toBe(255);
+        const [dim, bright] = [text, background]
+          .map(luminance)
+          .sort((a, b) => a - b);
+        expect(
+          (bright + 0.05) / (dim + 0.05),
+          JSON.stringify(media),
+        ).toBeGreaterThanOrEqual(4.5);
+        await leave(page);
+      }
+      await page.emulateMedia({ forcedColors: "none" });
+      await page.addStyleTag({
+        content: `:root {
+          --remark-prompt-tooltip-color: rgb(1, 2, 3);
+          --remark-prompt-tooltip-background: rgb(250, 251, 252);
+        }`,
+      });
+      await service(block(page, "Send this"), "Fixture assistant").hover();
+      expect(await colors()).toEqual([
+        [1, 2, 3, 255],
+        [250, 251, 252, 255],
+      ]);
+    });
+
+    test("keeps the browser's tooltip without popovers", async ({ page }) => {
+      await page.addInitScript(() => {
+        delete HTMLElement.prototype.popover;
+      });
+      await page.goto(`/${host}/fences/`);
+      const button = service(block(page, "Send this"), "Fixture assistant");
+      await button.hover();
+      await page.waitForTimeout(200);
+      await expect(tooltip(page)).toHaveCount(0);
+      await expect(button).toHaveAttribute(
+        "title",
+        "Open in Fixture assistant",
+      );
+    });
+
     test("copies after following a link to another page", async ({ page }) => {
       await page.goto(`/${host}/fences/`);
       await page.evaluate(() => {
@@ -519,6 +737,9 @@ for (const host of Object.keys(allowed)) {
       );
       await expect(prompt.getByRole("radio", { name: "Prompt" })).toBeChecked();
       await copies(page, prompt);
+      await page.goBack();
+      await service(block(page, "Send this"), "Fixture assistant").hover();
+      await expect(tooltip(page)).toHaveText("Open in Fixture assistant");
     });
 
     test.describe("without JavaScript", () => {
@@ -535,6 +756,9 @@ for (const host of Object.keys(allowed)) {
         await expect(prompt.locator(".remark-prompt-copy")).toBeHidden();
         const url = await openedBy(page, service(prompt, "Fixture assistant"));
         expect(url.searchParams.get("q")).toBe(await promptText(prompt));
+        await expect(service(prompt, "Fixture assistant")).toHaveAttribute(
+          "title",
+        );
         const other = block(page, "Compare a&b");
         await expect(other.locator("[data-open-url]")).toBeHidden();
         await expect(other.getByRole("link")).toBeVisible();
