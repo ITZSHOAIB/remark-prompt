@@ -20,16 +20,20 @@
     </div>
   </details>
   <div class="remark-prompt-actions">
-    <button type="button" class="remark-prompt-copy" data-copied-message="Prompt copied.">Copy</button>
-    <form class="remark-prompt-service" action="https://form.test/c" method="get" target="_blank">
+    <button type="button" class="remark-prompt-copy" data-copied-message="Prompt copied.">
+      <span class="remark-prompt-icon" aria-hidden="true">
+      </span>Copy</button>
+    <form class="remark-prompt-service" data-service="form" action="https://form.test/c" method="get" target="_blank">
       <input type="hidden" name="m" value="a">
       <input type="hidden" name="q" value="Plan &#x26; ship #1.">
       <input type="hidden" name="t" value="1">
       <input type="hidden" name="t" value="2">
       <button type="submit" aria-label="Open in Form">Form</button>
     </form>
-    <a class="remark-prompt-service" href="https://link.test/#prompt=Plan%20%26%20ship%20%231." target="_blank" rel="noopener noreferrer" aria-label="Open in Link">Link</a>
-    <button type="button" class="remark-prompt-service" data-open-url="https://gemini.google.com/app" data-copied-message="Prompt copied. Paste it into Gemini." aria-label="Copy the prompt and open Gemini" title="Copy the prompt and open Gemini">Gemini</button>
+    <a class="remark-prompt-service" data-service="link" href="https://link.test/#prompt=Plan%20%26%20ship%20%231." target="_blank" rel="noopener noreferrer" aria-label="Open in Link">Link</a>
+    <button type="button" class="remark-prompt-service" data-service="gemini" data-open-url="https://gemini.google.com/app" data-copied-message="Prompt copied. Paste it into Gemini." aria-label="Copy the prompt and open Gemini" title="Copy the prompt and open Gemini">
+      <span class="remark-prompt-icon" aria-hidden="true" data-full-color="">
+      </span>Gemini</button>
   </div>
   <div class="remark-prompt-status" role="status" data-failed-message="Couldn&#x27;t copy the prompt. Select and copy it from the Raw view.">
   </div>

@@ -196,7 +196,7 @@ describe.each(Object.entries(processors))("%s output", (_, render) => {
   it("emits a copy-and-open button holding only the bare URL", async () => {
     const html = actions(await render(fence("gemini")));
     expect(html).toContain(
-      'class="remark-prompt-service" data-open-url="https://gemini.google.com/app"',
+      'class="remark-prompt-service" data-service="gemini" data-open-url="https://gemini.google.com/app"',
     );
     expect(html).not.toContain("Hello");
   });

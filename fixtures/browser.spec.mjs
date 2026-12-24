@@ -33,11 +33,20 @@ const siteLook = {
 // Starlight loads a new document for every link.
 const clientNavigation = { docusaurus: true, starlight: false, fumadocs: true };
 
+// Docusaurus's code blocks throw this if the window resizes while the page is
+// loading, with or without our script.
+const docusaurusResizeError =
+  "Cannot read properties of null (reading 'scrollWidth')";
+
 const test = base.extend({
   // Never reach a real service, and fail on any uncaught page error.
   page: async ({ page, context, baseURL }, use) => {
     const errors = [];
-    page.on("pageerror", (error) => errors.push(error.message));
+    page.on("pageerror", (error) => {
+      const onDocusaurus = page.url().includes("/docusaurus/");
+      if (!(onDocusaurus && error.message === docusaurusResizeError))
+        errors.push(error.message);
+    });
     await context.route(
       (url) => url.origin !== baseURL,
       (route) => route.fulfill({ contentType: "text/html", body: "stub" }),
@@ -60,6 +69,26 @@ const copyAndOpen = (prompt, name) =>
     exact: true,
   });
 const status = (prompt) => prompt.getByRole("status");
+const menuButton = (prompt) =>
+  prompt.getByRole("button", { name: "Open in", exact: true });
+// The browser tells screen readers this itself, so there is no attribute.
+const expanded = async (page, button) => {
+  const devtools = await page.context().newCDPSession(page);
+  await button.evaluate((node) => {
+    window.inspected = node;
+  });
+  const { result } = await devtools.send("Runtime.evaluate", {
+    expression: "window.inspected",
+  });
+  const { nodes } = await devtools.send("Accessibility.getPartialAXTree", {
+    objectId: result.objectId,
+    fetchRelatives: false,
+  });
+  await devtools.detach();
+  return nodes[0].properties.find(({ name }) => name === "expanded")?.value
+    .value;
+};
+const menuList = (prompt) => prompt.locator(".remark-prompt-menu-list");
 
 const viewLabel = (prompt, name) =>
   prompt.locator(".remark-prompt-views").getByText(name, { exact: true });
@@ -252,7 +281,7 @@ for (const host of Object.keys(allowed)) {
       for (const [route, count] of [
         ["", 2],
         ["markdown/", 2],
-        ["fences/", 5],
+        ["fences/", 6],
       ]) {
         await page.goto(`/${host}/${route}`);
         const prompts = page.locator(".remark-prompt");
@@ -378,6 +407,105 @@ for (const host of Object.keys(allowed)) {
       );
     });
 
+    test("opens a menu by mouse and keyboard, and closes it", async ({
+      page,
+    }) => {
+      await page.goto(`/${host}/fences/`);
+      const prompt = block(page, "Pick a service");
+      const button = menuButton(prompt);
+      const list = menuList(prompt);
+      await expect(list).toBeHidden();
+      await button.click();
+      await expect(list).toBeVisible();
+      expect(await expanded(page, button)).toBe(true);
+      await page.locator("h1").first().click();
+      await expect(list).toBeHidden();
+      expect(await expanded(page, button)).toBe(false);
+
+      await button.press("Enter");
+      await expect(list).toBeVisible();
+      await page.keyboard.press("Tab");
+      await expect(service(prompt, "Claude")).toBeFocused();
+      await page.keyboard.press("Escape");
+      await expect(list).toBeHidden();
+      await expect(button).toBeFocused();
+
+      for (const [control, start] of [
+        [service(list, "Claude"), "https://claude.ai/new?q=Pick"],
+        [copyAndOpen(list, "Gemini"), "https://gemini.google.com/app"],
+        [
+          list.getByRole("link", { name: "Open in Fixture link" }),
+          "https://assistant.example/#prompt=Pick",
+        ],
+      ]) {
+        await button.click();
+        expect((await openedBy(page, control)).href).toContain(start);
+        await expect(list).toBeHidden();
+      }
+      await expect(status(prompt)).toHaveText(
+        "Prompt copied. Paste it into Gemini.",
+      );
+    });
+
+    test("keeps the menu beside its button and on the screen", async ({
+      page,
+    }) => {
+      for (const width of [1280, 320])
+        for (const dir of ["ltr", "rtl"]) {
+          const state = `${width}px ${dir}`;
+          await page.setViewportSize({ width, height: 700 });
+          await page.goto(`/${host}/fences/`);
+          await page.evaluate((value) => {
+            document.documentElement.dir = value;
+          }, dir);
+          const prompt = block(page, "Pick a service");
+          await menuButton(prompt).click();
+          const list = await menuList(prompt).boundingBox();
+          const button = await menuButton(prompt).boundingBox();
+          expect(list.x, state).toBeGreaterThanOrEqual(0);
+          expect(list.x + list.width, state).toBeLessThanOrEqual(width);
+          expect(list.y, state).toBeGreaterThanOrEqual(0);
+          expect(list.y + list.height, state).toBeLessThanOrEqual(700);
+          const below = list.y - (button.y + button.height);
+          const above = button.y - (list.y + list.height);
+          expect(Math.max(below, above), state).toBeGreaterThanOrEqual(0);
+          expect(Math.max(below, above), state).toBeLessThan(12);
+        }
+    });
+
+    test("shows icons in the text color, or their own", async ({ page }) => {
+      await page.goto(`/${host}/fences/`);
+      const prompt = block(page, "Pick a service");
+      const button = service(prompt, "Fixture assistant").first();
+      const look = (locator) =>
+        locator.locator(".remark-prompt-icon").evaluate((node) => {
+          const { backgroundColor, maskImage, width, height } =
+            getComputedStyle(node);
+          const { color } = getComputedStyle(node.parentElement);
+          return {
+            sameColor: backgroundColor === color,
+            masked: maskImage.startsWith("url("),
+            size: [width, height].map((side) => Number.parseFloat(side)),
+          };
+        });
+      for (const forcedColors of ["none", "active"]) {
+        await page.emulateMedia({ forcedColors });
+        const icon = await look(button);
+        expect(icon.sameColor, forcedColors).toBe(true);
+        expect(icon.masked).toBe(true);
+        expect(Math.min(...icon.size)).toBeGreaterThanOrEqual(14);
+      }
+      // Only the icon, but still named and big enough.
+      expect((await button.textContent()).trim()).toBe("");
+      const box = await button.boundingBox();
+      expect(Math.min(box.width, box.height)).toBeGreaterThanOrEqual(24);
+
+      await menuButton(prompt).click();
+      const link = menuList(prompt).getByRole("link");
+      await expect(link).toHaveText("Fixture link");
+      expect((await look(link)).masked).toBe(false);
+    });
+
     test("copies after following a link to another page", async ({ page }) => {
       await page.goto(`/${host}/fences/`);
       await page.evaluate(() => {
@@ -410,6 +538,10 @@ for (const host of Object.keys(allowed)) {
         const other = block(page, "Compare a&b");
         await expect(other.locator("[data-open-url]")).toBeHidden();
         await expect(other.getByRole("link")).toBeVisible();
+        const menu = block(page, "Pick a service");
+        await menuButton(menu).click();
+        await expect(service(menuList(menu), "Claude")).toBeVisible();
+        await expect(menuList(menu).locator("[data-open-url]")).toBeHidden();
       });
     });
 
@@ -452,6 +584,11 @@ for (const host of Object.keys(allowed)) {
             await first.locator(".remark-prompt-copy").click();
             await expect(status(first)).toHaveText("Prompt copied.");
             await scan("after copying");
+            const menu = menuButton(page.locator(".remark-prompt"));
+            if (await menu.count()) {
+              await menu.click();
+              await scan("menu open");
+            }
           }
         });
       });

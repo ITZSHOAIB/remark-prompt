@@ -81,7 +81,7 @@ describe("MDX", () => {
           .filter((type) => type.startsWith("theme-") !== ours),
       );
     expect([...types(true)].sort()).toEqual(
-      "a button details div form input label summary".split(" "),
+      "a button details div form input label span summary".split(" "),
     );
     expect([...types(false)].sort()).toEqual(
       ["a", "code", "li", "p", "pre", "ul"].map((tag) => `theme-${tag}`),

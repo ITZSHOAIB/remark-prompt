@@ -29,18 +29,24 @@
     </div>
   </details>
   <div class="remark-prompt-actions">
-    <button type="button" class="remark-prompt-copy" data-copied-message="Prompt copied.">Copy</button>
-    <form class="remark-prompt-service" action="https://claude.ai/new" method="get" target="_blank">
+    <button type="button" class="remark-prompt-copy" data-copied-message="Prompt copied.">
+      <span class="remark-prompt-icon" aria-hidden="true">
+      </span>Copy</button>
+    <form class="remark-prompt-service" data-service="claude" action="https://claude.ai/new" method="get" target="_blank">
       <input type="hidden" name="q" value="Add tabs to <PROJECT_NAME>.
 
 - Run &#x60;npm run build&#x60;">
-      <button type="submit" aria-label="Open in Claude">Claude</button>
+      <button type="submit" aria-label="Open in Claude">
+        <span class="remark-prompt-icon" aria-hidden="true" data-full-color="">
+        </span>Claude</button>
     </form>
-    <form class="remark-prompt-service" action="https://cursor.com/link/prompt" method="get" target="_blank">
+    <form class="remark-prompt-service" data-service="cursor" action="https://cursor.com/link/prompt" method="get" target="_blank">
       <input type="hidden" name="text" value="Add tabs to <PROJECT_NAME>.
 
 - Run &#x60;npm run build&#x60;">
-      <button type="submit" aria-label="Open in Cursor">Cursor</button>
+      <button type="submit" aria-label="Open in Cursor">
+        <span class="remark-prompt-icon" aria-hidden="true">
+        </span>Cursor</button>
     </form>
   </div>
   <div class="remark-prompt-status" role="status" data-failed-message="Couldn&#x27;t copy the prompt. Select and copy it from the Raw view.">

@@ -7,7 +7,10 @@ export default {
   baseUrl: "/docusaurus/",
   trailingSlash: true,
   markdown: { format: "detect" },
-  themeConfig: { navbar: { title: "Acme Mail" } },
+  themeConfig: {
+    navbar: { title: "Acme Mail" },
+    colorMode: { respectPrefersColorScheme: true },
+  },
   plugins: ["remark-prompt/docusaurus"],
   presets: [
     [

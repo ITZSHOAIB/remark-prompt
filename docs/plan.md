@@ -11,6 +11,6 @@ Keep slices, decisions and progress in the epics, not here. A slice gets a sub-i
 
 ## After 0.2.0
 
-- Invisible characters: build warnings, and labelled marks in the Markdown view.
+- Invisible characters: build warnings, and labelled marks in the Raw view.
 
 The product scope and rationale remain in [the PRD](prd.md); lasting technical decisions remain in [the ADRs](adr/).

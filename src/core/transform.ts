@@ -1,4 +1,12 @@
 import type { Code, Node } from "mdast";
+import {
+  type ButtonOption,
+  type IconOption,
+  promptButtons,
+  resolveButtons,
+  resolveIcons,
+  serviceButton,
+} from "./buttons.js";
 import type { PromptElement } from "./contract.js";
 import { buildPrompt, type Labels } from "./render.js";
 import {
@@ -17,6 +25,21 @@ import {
 export interface RemarkPromptOptions {
   /** Services offered when a prompt names none. Default `["claude", "chatgpt"]`. */
   services?: ServiceId[];
+  /**
+   * Every button, in order: `"copy"`, service ids, and at most one
+   * `{ menu: [ids] }`. Use it instead of `services`.
+   */
+  buttons?: ButtonOption[];
+  /**
+   * Buttons have icons by default. `false` turns them off; an object sets or
+   * turns off (`false`) one by service id, `copy` or `menu`.
+   */
+  icons?: false | Record<string, IconOption | false>;
+  /**
+   * Show the icon without text on every button that has one, or on these ids.
+   * Inside the menu, the text stays.
+   */
+  iconOnly?: boolean | string[];
   /** Add services, or replace presets, by id. `{prompt}` marks where the prompt goes. */
   customServices?: Record<string, ServiceDefinition>;
   /** UI strings, for translated sites. */
@@ -28,6 +51,7 @@ const defaultLabels: Labels = {
   preview: "Prompt",
   markdown: "Raw",
   copy: "Copy",
+  menu: "Open in",
   open: "Open in {service}",
   copyAndOpen: "Copy the prompt and open {service}",
   view: "View",
@@ -56,13 +80,34 @@ export function createTransform(
   options: RemarkPromptOptions,
 ): () => FileTransform {
   const registry = createRegistry(options.customServices);
-  const lookup = (id: string): ResolvedService => {
-    const service = registry.get(id);
-    if (!service)
-      throw new Error(`remark-prompt: services: unknown service "${id}".`);
-    return service;
+  const lookup =
+    (option: string) =>
+    (id: string): ResolvedService => {
+      const service = registry.get(id);
+      if (!service)
+        throw new Error(`remark-prompt: ${option}: unknown service "${id}".`);
+      return service;
+    };
+  if (options.buttons && options.services)
+    throw new Error("remark-prompt: use buttons or services, not both.");
+  const siteButtons = options.buttons
+    ? resolveButtons(options.buttons, lookup("buttons"))
+    : [
+        { kind: "copy" as const },
+        ...(options.services ?? ["claude", "chatgpt"])
+          .map(lookup("services"))
+          .map(serviceButton),
+      ];
+  const { iconOnly = false } = options;
+  const look = {
+    icons: resolveIcons(options.icons ?? {}, (id) => registry.has(id)),
+    iconOnly: (id: string) =>
+      Array.isArray(iconOnly) ? iconOnly.includes(id) : iconOnly,
   };
-  const defaults = (options.services ?? ["claude", "chatgpt"]).map(lookup);
+  if (Array.isArray(iconOnly))
+    for (const id of iconOnly)
+      if (!look.icons.has(id))
+        throw new Error(`remark-prompt: iconOnly: "${id}" has no icon.`);
   const labels = { ...defaultLabels, ...options.labels };
 
   return () => {
@@ -70,23 +115,31 @@ export function createTransform(
 
     const render = (
       value: string,
-      { notServices, ...meta }: PromptMeta,
+      { notServices, services, menu, ...meta }: PromptMeta,
       warn: WarningSink,
     ) => {
-      for (const id of new Set(meta.services)) {
+      for (const id of new Set([...services, ...(menu ?? [])])) {
         if (registry.has(id) || notServices.includes(id)) continue;
         const known = [...registry.keys()].join(", ");
         warn(`Unknown service "${id}". Known services: ${known}.`);
       }
-      const named = meta.services.flatMap((id) => registry.get(id) ?? []);
+      if (menu?.length === 0) warn('No service after "menu".');
+      const known = (ids: string[] = []) =>
+        ids.flatMap((id) => registry.get(id) ?? []);
+      const direct = known(services);
+      const inMenu = known(menu);
       return buildPrompt(
         {
           ...meta,
           id: `remark-prompt-${count++}`,
           value,
-          services: named.length ? named : defaults,
+          buttons:
+            direct.length || inMenu.length
+              ? promptButtons(siteButtons, direct, inMenu)
+              : siteButtons,
         },
         labels,
+        look,
       );
     };
 

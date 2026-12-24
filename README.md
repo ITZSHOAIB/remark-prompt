@@ -13,7 +13,7 @@ Add a dark mode toggle to <PROJECT_NAME>.
 
 It outputs real HTML elements, not raw HTML, so it works on MDX sites. It has been tested on Docusaurus, Fumadocs, Starlight on Astro (both Sätteri and unified), Nextra and Rspress.
 
-- **No framework runtime.** Collapse uses `<details>`, the Preview/Markdown switch uses radio buttons and CSS, and the "Open in" buttons are plain forms. Only Copy needs JavaScript: one small click listener that survives client-side navigation.
+- **No framework runtime.** Collapse uses `<details>`, the Prompt/Raw switch uses radio buttons and CSS, and the "Open in" buttons are plain forms. Only Copy needs JavaScript: one small click listener that survives client-side navigation.
 - **Your site's code style.** The Raw view is an ordinary code block, so your highlighter renders it (Prism, Shiki, Expressive Code).
 - **Prompts can contain anything.** `<PROJECT_NAME>`, `{var}` and HTML show as written. The preview is parsed separately from the page, so it can't break MDX.
 
@@ -31,7 +31,8 @@ Use a `prompt` fence. Everything on the fence line after `prompt` is optional:
 | --- | --- |
 | `title="…"` | Summary text. Defaults to "Prompt". |
 | `open` | Starts expanded. |
-| a service id, such as `claude` or `gemini` | The "Open in" buttons to show. See [Services](#services). Defaults to the `services` option. |
+| a service id, such as `claude` or `gemini` | The "Open in" buttons to show, in order. See [Services](#services). Defaults to the site's [buttons](#buttons-and-the-menu). |
+| `menu` | Puts the services after it in a drop-down menu, as in `claude menu chatgpt cursor`. |
 
 ### `:::prompt` directives
 
@@ -182,7 +183,7 @@ const html = await unified()
 
 ## Services
 
-The ids match [Mirrordown](https://github.com/mirrordown/mirrordown)'s, so existing fences keep working. List the ones you want on the fence line, or set defaults with the `services` option.
+The ids match [Mirrordown](https://github.com/mirrordown/mirrordown)'s, so existing fences keep working. List the ones you want on the fence line, or set defaults with the `services` or `buttons` option.
 
 A mistyped id doesn't stop the build. The prompt shows the other services it names, or the defaults if there are none, and the build prints a warning:
 
@@ -247,22 +248,62 @@ Explain this page.
 
 - `url` must be `http` or `https`, with at most one `{prompt}`, and not in the host.
 - In a query, `{prompt}` must be a whole value (`?q={prompt}`), not part of one (`?q=ask-{prompt}`).
-- Ids use letters, digits, `-` and `_`. `open` and `title` are reserved for the fence.
+- Ids use letters, digits, `-` and `_`. `copy`, `menu`, `open` and `title` are reserved.
 - `maxLength` is the longest prompt the link may carry, in URL-encoded characters. The default is 8,000; see [Long prompts](#long-prompts).
 - Above the limit, the service opens at `url` without the prompt: its query value or the whole fragment is dropped. A template with `{prompt}` in the path opens the site's root.
 - A bad template fails the build and names the service.
+
+## Buttons and the menu
+
+`buttons` lists every button to show, in order. Services inside `menu` go in one drop-down menu:
+
+```ts
+remarkPrompt({
+  buttons: ["copy", "claude", { menu: ["chatgpt", "cursor", "gemini"] }],
+});
+```
+
+- Leave out `"copy"` to hide Copy. Services that need the prompt copied still copy it, and so does any service when the prompt is [too long](#long-prompts).
+- Use `buttons` or `services`, not both. `services: ["claude"]` is short for `buttons: ["copy", "claude"]`.
+- A prompt that names services replaces the site's list. Copy stays first, last or hidden, as on the site.
+- The menu closes when the reader picks a service, clicks outside it or presses Escape, and it opens without JavaScript. Browsers without [popovers](https://developer.mozilla.org/docs/Web/API/Popover_API) show its buttons in the row.
+
+### Icons and logos
+
+Copy, the menu and each built-in service have an icon. To change that:
+
+```ts
+remarkPrompt({
+  icons: {
+    claude: false, // no icon on this button
+    chatgpt: "/icons/chat.svg", // your own, in the color of the text
+    kagi: { src: "/icons/kagi.svg", fullColor: true }, // your own, as it is
+  },
+  iconOnly: ["copy"], // hide the text on these buttons, or `true` for all
+});
+```
+
+- `icons: false` turns them all off.
+- Start an address with `/`, `https:` or `data:image/`, and include your site's base path. An icon in the text color from another domain needs CORS headers.
+- An icon-only button keeps its full name for screen readers and as a tooltip. Inside the menu, the text always stays.
+
+The logos are trademarks of their owners. They only show which service a button opens, and don't mean that its owner endorses this plugin or your site. Some owners limit how their logos are used, for example [Anthropic](https://www.anthropic.com/legal/trademark-guidelines), [OpenAI](https://openai.com/brand/) and [Google](https://about.google/brand-resource-center/guidance/), so check their rules for your site. The drawings are from [Lobe Icons](https://github.com/lobehub/lobe-icons) (MIT).
 
 ## Options
 
 ```ts
 remarkPrompt({
   services: ["claude", "chatgpt"], // default "Open in" buttons
+  // buttons: ["copy", "claude", "chatgpt"], // or every button; see Buttons and the menu
+  icons: {}, // change or turn off icons
+  iconOnly: false,
   customServices: {}, // add services or replace presets; see Services
   labels: {
     title: "Prompt",
     preview: "Prompt", // the switch: the rendered prompt
     markdown: "Raw", // and its exact Markdown
     copy: "Copy",
+    menu: "Open in", // the menu's button
     open: "Open in {service}", // accessible name of each service button
     copyAndOpen: "Copy the prompt and open {service}", // the same, when it copies first
     view: "View", // accessible name of the Prompt/Raw switch
@@ -294,6 +335,8 @@ To change it, set any of these in your CSS, on `:root` or on `.remark-prompt`:
 | `--remark-prompt-button-color` | Their text |
 | `--remark-prompt-copy-background` | The Copy button |
 | `--remark-prompt-copy-color` | Its text |
+| `--remark-prompt-menu-background` | The drop-down menu |
+| `--remark-prompt-menu-color` | Its text |
 
 If you set colors, keep at least 4.5:1 contrast between each text color and its background, and 3:1 between the accent and the page.
 
@@ -302,7 +345,8 @@ For anything else, style the parts themselves, or leave out the stylesheet and w
 - `.remark-prompt-details`, `.remark-prompt-title` and `.remark-prompt-body`
 - `.remark-prompt-views`, `.remark-prompt-preview`, `.remark-prompt-source`
 - `.remark-prompt-view` and `.remark-prompt-view-preview`, the switch's radio buttons. They are visually hidden, so style the label after each one instead
-- `.remark-prompt-actions`, `.remark-prompt-copy` (`[data-copied]` for two seconds after a copy), `.remark-prompt-service` (a form, a link, or a button, by service)
+- `.remark-prompt-actions`, `.remark-prompt-copy` (`[data-copied]` for two seconds after a copy), `.remark-prompt-service` (a form, a link, or a button, by service). Each has a `data-service` with its id, so `[data-service="claude"]` styles one
+- `.remark-prompt-menu`, `.remark-prompt-menu-list` and `.remark-prompt-icon`
 - `.remark-prompt-status`, the message after copying; empty until then, and read out by screen readers
 
 The text is stored once, in the `data-prompt` attribute on `.remark-prompt`.
