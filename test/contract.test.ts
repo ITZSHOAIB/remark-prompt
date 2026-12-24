@@ -1,10 +1,11 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { classes, hookClasses, styledClasses } from "../src/core/contract.js";
+import { classes } from "../src/core/contract.js";
 import type { RemarkPromptOptions } from "../src/index.js";
 import { pretty, remarkHtml, satteriHtml } from "./helpers.js";
 
 const css = readFileSync(new URL("../src/styles.css", import.meta.url), "utf8");
+const readme = readFileSync(new URL("../README.md", import.meta.url), "utf8");
 const client = readFileSync(
   new URL("../src/client.ts", import.meta.url),
   "utf8",
@@ -79,7 +80,7 @@ describe("HTML contract", () => {
 });
 
 describe("stylesheet", () => {
-  for (const [key, name] of Object.entries(styledClasses)) {
+  for (const [key, name] of Object.entries(classes)) {
     it(`styles .${name} (${key})`, () => {
       expect(css).toContain(`.${name}`);
     });
@@ -91,12 +92,11 @@ describe("stylesheet", () => {
       expect(known.has(name as string), name).toBe(true);
   });
 
-  it("leaves hook classes unstyled", () => {
-    const styled = new Set(
-      [...css.matchAll(/\.(remark-prompt[\w-]*)/g)].map((m) => m[1]),
-    );
-    for (const name of Object.values(hookClasses))
-      expect(styled.has(name), name).toBe(false);
+  it("documents every variable it reads, and no other", () => {
+    const names = (text: string) =>
+      [...new Set(text.match(/--remark-prompt-[\w-]+/g))].sort();
+    expect(names(css).length).toBeGreaterThan(0);
+    expect(names(readme)).toEqual(names(css));
   });
 });
 

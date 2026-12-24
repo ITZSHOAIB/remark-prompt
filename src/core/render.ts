@@ -108,6 +108,7 @@ export const buildPrompt = (
       name: `${id}-view`,
       id: `${id}-${name}`,
       value: name,
+      checked: name === "preview" || undefined,
       className: [
         classes.view,
         name === "preview" ? classes.viewPreview : classes.viewMarkdown,
@@ -122,8 +123,6 @@ export const buildPrompt = (
         text(title ?? labels.title),
       ]),
       el("div", { className: [classes.body] }, [
-        // No `checked`: the preview shows by default through CSS, so
-        // React-rendered sites never see a controlled input.
         el(
           "div",
           {

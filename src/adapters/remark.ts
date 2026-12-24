@@ -15,7 +15,7 @@ const textOf = (node: RootContent): string => {
  * ## remark-prompt
  * Turns ```` ```prompt ```` fences, and `:::prompt` containers when
  * remark-directive is in use, into prompt blocks: a collapsible preview, a
- * Markdown view, Copy, and "Open in Claude / ChatGPT / Cursor".
+ * raw view, Copy, and "Open in Claude / ChatGPT / Cursor".
  */
 export default function remarkPrompt(options: RemarkPromptOptions = {}) {
   const forFile = createTransform(options);
@@ -53,7 +53,10 @@ export default function remarkPrompt(options: RemarkPromptOptions = {}) {
       if (!replacement) return;
 
       const children: RootContent[] = parent.children;
-      children[index] = plainWrappers(replacement);
+      children[index] = plainWrappers(
+        replacement,
+        Boolean(file.path?.endsWith(".mdx")),
+      );
       return "skip";
     });
   };

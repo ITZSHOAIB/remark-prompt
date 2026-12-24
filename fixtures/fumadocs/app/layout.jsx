@@ -11,10 +11,7 @@ export default function RootLayout({ children }) {
       <body className="flex min-h-screen flex-col">
         <RootProvider search={{ enabled: false }}>
           <PromptClient />
-          <DocsLayout
-            tree={source.pageTree}
-            nav={{ title: "remark-prompt on Fumadocs" }}
-          >
+          <DocsLayout tree={source.pageTree} nav={{ title: "Acme Mail" }}>
             {children}
           </DocsLayout>
         </RootProvider>

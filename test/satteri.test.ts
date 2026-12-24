@@ -48,7 +48,11 @@ describe("satteriPrompt", () => {
     ]);
     expect(prompts(satteri)).toEqual(prompts(remark));
     expect(shape(remark).length).toBeGreaterThan(20);
-    expect(shape(satteri)).toEqual(shape(remark));
+    // The one difference: remark output may end up in React, which would take
+    // `checked` as fixed.
+    const unchecked = shape(satteri).map((tag) => tag.replace(" checked", ""));
+    expect(unchecked).not.toEqual(shape(satteri));
+    expect(unchecked).toEqual(shape(remark));
   });
 
   it("restarts ids for every file when one plugin entry is shared", () => {

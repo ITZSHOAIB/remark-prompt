@@ -14,7 +14,7 @@ Add a dark mode toggle to <PROJECT_NAME>.
 It outputs real HTML elements, not raw HTML, so it works on MDX sites. It has been tested on Docusaurus, Fumadocs, Starlight on Astro (both Sätteri and unified), Nextra and Rspress.
 
 - **No framework runtime.** Collapse uses `<details>`, the Preview/Markdown switch uses radio buttons and CSS, and the "Open in" buttons are plain forms. Only Copy needs JavaScript: one small click listener that survives client-side navigation.
-- **Your site's code style.** The Markdown view is an ordinary code block, so your highlighter renders it (Prism, Shiki, Expressive Code).
+- **Your site's code style.** The Raw view is an ordinary code block, so your highlighter renders it (Prism, Shiki, Expressive Code).
 - **Prompts can contain anything.** `<PROJECT_NAME>`, `{var}` and HTML show as written. The preview is parsed separately from the page, so it can't break MDX.
 
 ## Install
@@ -260,15 +260,15 @@ remarkPrompt({
   customServices: {}, // add services or replace presets; see Services
   labels: {
     title: "Prompt",
-    preview: "Preview",
-    markdown: "Markdown",
+    preview: "Prompt", // the switch: the rendered prompt
+    markdown: "Raw", // and its exact Markdown
     copy: "Copy",
     open: "Open in {service}", // accessible name of each service button
     copyAndOpen: "Copy the prompt and open {service}", // the same, when it copies first
-    view: "View", // accessible name of the Preview/Markdown switch
+    view: "View", // accessible name of the Prompt/Raw switch
     copied: "Prompt copied.",
     pasteInto: "Prompt copied. Paste it into {service}.",
-    copyFailed: "Couldn't copy the prompt. Select and copy it from the Markdown view.",
+    copyFailed: "Couldn't copy the prompt. Select and copy it from the Raw view.",
   },
 });
 ```
@@ -277,9 +277,29 @@ remarkPrompt({
 
 ## Styling
 
-Everything is namespaced under `.remark-prompt`. The bundled stylesheet is small and inherits your colours and fonts, so override what you like. The parts are:
+The block looks like part of your site with no setup. It uses your fonts and text color, and picks up the accent, borders and corners of Docusaurus, Starlight and Fumadocs, in light and dark. On other sites it is neutral.
 
-- `.remark-prompt-details` and `.remark-prompt-title`
+To change it, set any of these in your CSS, on `:root` or on `.remark-prompt`:
+
+| Variable | Changes |
+| --- | --- |
+| `--remark-prompt-accent` | The Copy button, the selected view and the focus outline |
+| `--remark-prompt-border` | Borders |
+| `--remark-prompt-radius` | Corners |
+| `--remark-prompt-space` | Space at the sides and around the prompt |
+| `--remark-prompt-background` | Behind the whole block |
+| `--remark-prompt-header-background` | Behind the title and buttons |
+| `--remark-prompt-button-background` | Service buttons |
+| `--remark-prompt-button-border` | Their borders |
+| `--remark-prompt-button-color` | Their text |
+| `--remark-prompt-copy-background` | The Copy button |
+| `--remark-prompt-copy-color` | Its text |
+
+If you set colors, keep at least 4.5:1 contrast between each text color and its background, and 3:1 between the accent and the page.
+
+For anything else, style the parts themselves, or leave out the stylesheet and write your own. The parts are:
+
+- `.remark-prompt-details`, `.remark-prompt-title` and `.remark-prompt-body`
 - `.remark-prompt-views`, `.remark-prompt-preview`, `.remark-prompt-source`
 - `.remark-prompt-view` and `.remark-prompt-view-preview`, the switch's radio buttons. They are visually hidden, so style the label after each one instead
 - `.remark-prompt-actions`, `.remark-prompt-copy` (`[data-copied]` for two seconds after a copy), `.remark-prompt-service` (a form, a link, or a button, by service)

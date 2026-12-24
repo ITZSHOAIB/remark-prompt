@@ -1,3 +1,4 @@
+import { remarkDirectiveAdmonition } from "fumadocs-core/mdx-plugins";
 import { applyMdxPreset, defineDocs } from "fumadocs-mdx/config";
 import remarkDirective from "remark-directive";
 import remarkPrompt from "remark-prompt";
@@ -10,6 +11,7 @@ export const docs = defineDocs({
       remarkPlugins: (plugins) => [
         remarkDirective,
         [remarkPrompt, promptOptions],
+        remarkDirectiveAdmonition,
         ...plugins,
       ],
     }),
