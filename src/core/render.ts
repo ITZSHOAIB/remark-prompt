@@ -1,6 +1,7 @@
 import type { RootContent, Text } from "mdast";
 import type { Button, Icon } from "./buttons.js";
 import { classes, type PromptElement } from "./contract.js";
+import { excerptOf } from "./excerpt.js";
 import { parsePreview } from "./preview.js";
 import { type ResolvedService, submittedAction } from "./services.js";
 import type { PromptMeta } from "./syntax.js";
@@ -17,6 +18,10 @@ export interface Labels {
   open: string;
   /** The same, for a button that copies the prompt and opens the service. */
   copyAndOpen: string;
+  /** The button under a long prompt. */
+  showAll: string;
+  /** The same button, when all of the prompt shows. */
+  showLess: string;
   /** Accessible name of the Prompt/Raw switch. */
   view: string;
   /** Message after Copy. */
@@ -46,6 +51,8 @@ export interface PromptInput
   id: string;
   value: string;
   buttons: readonly Button[];
+  /** How many lines of a long prompt show at first. */
+  excerpt: number | false;
 }
 
 export interface ButtonLook {
@@ -202,7 +209,7 @@ const buttonElements = (
 
 /** Build the prompt block as mdast nodes carrying element hints. */
 export const buildPrompt = (
-  { id, value, title, open, buttons }: PromptInput,
+  { id, value, title, open, buttons, excerpt }: PromptInput,
   labels: Labels,
   look: ButtonLook,
 ): PromptElement => {
@@ -220,6 +227,29 @@ export const buildPrompt = (
     }),
     el("label", { htmlFor: [`${id}-${name}`] }, [text(label)]),
   ];
+
+  const preview = parsePreview(value);
+  // A plain code block, so the site's own highlighter renders it.
+  const source: RootContent[] = [
+    { type: "code", lang: "markdown", meta: null, value },
+  ];
+  const content = (name: string, children: RootContent[]) => {
+    const long = excerptOf(children, excerpt);
+    return el(
+      "div",
+      {
+        className: long ? [name, classes.long] : [name],
+        style: long && `--_lines: ${long.lines}`,
+        dataNarrow: long?.narrow ? "" : undefined,
+      },
+      children,
+    );
+  };
+  const views = [
+    content(classes.preview, preview),
+    content(classes.source, source),
+  ];
+  const isLong = views.some(({ data }) => data.hProperties.style);
 
   return el("div", { className: [classes.root], id, dataPrompt: value }, [
     el("details", { className: [classes.details], open: open || undefined }, [
@@ -239,11 +269,22 @@ export const buildPrompt = (
             ...view("markdown", labels.markdown),
           ],
         ),
-        el("div", { className: [classes.preview] }, parsePreview(value)),
-        // A plain code block, so the site's own highlighter renders it.
-        el("div", { className: [classes.source] }, [
-          { type: "code", lang: "markdown", meta: null, value },
-        ]),
+        ...views,
+        // Empty: whether it is open decides how much of the views shows.
+        ...(isLong
+          ? [
+              el("details", { className: [classes.more] }, [
+                el("summary", {}, [
+                  el("span", { className: [classes.showAll] }, [
+                    text(labels.showAll),
+                  ]),
+                  el("span", { className: [classes.showLess] }, [
+                    text(labels.showLess),
+                  ]),
+                ]),
+              ]),
+            ]
+          : []),
       ]),
     ]),
     el(

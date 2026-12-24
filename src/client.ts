@@ -31,8 +31,42 @@ if (typeof document !== "undefined" && !window.__remarkPrompt) {
       for (const node of addedNodes)
         if (node instanceof Element) checkStart(node);
   }).observe(document.documentElement, { childList: true, subtree: true });
+  const moreOf = (inside: Element) =>
+    inside
+      .closest(selector(classes.root))
+      ?.querySelector<HTMLDetailsElement>(selector(classes.more));
+  const scrollPage = (top: number) =>
+    window.scrollBy({ top, behavior: "instant" });
+  // The browser scrolled inside a shortened prompt, to a word the reader
+  // searched for. Show all of it instead, with that word in the same place.
+  document.addEventListener(
+    "scroll",
+    ({ target }) => {
+      if (
+        !(target instanceof Element && target.matches(selector(classes.long)))
+      )
+        return;
+      const { scrollTop } = target;
+      const more = moreOf(target);
+      if (!more || more.open || !scrollTop) return;
+      more.open = true;
+      target.scrollTop = 0;
+      scrollPage(scrollTop);
+    },
+    { capture: true, passive: true },
+  );
   document.addEventListener("click", async (event) => {
     const target = event.target instanceof Element ? event.target : null;
+    // Keeps "Show less" where it is on the screen, as the prompt above it
+    // shrinks. Otherwise the reader ends up far below the block.
+    const toggle = target?.closest(`${selector(classes.more)} > summary`);
+    const more = toggle && moreOf(toggle);
+    if (toggle && more?.open) {
+      const { top } = toggle.getBoundingClientRect();
+      event.preventDefault();
+      more.open = false;
+      scrollPage(toggle.getBoundingClientRect().top - top);
+    }
     // Choosing from the menu closes it.
     if (target?.closest("button, a"))
       target.closest<HTMLElement>(selector(classes.menuList))?.hidePopover?.();

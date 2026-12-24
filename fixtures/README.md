@@ -17,14 +17,15 @@ folder, and it is what gets deployed.
 | Starlight via Sätteri | `/starlight/` |
 | Fumadocs | `/fumadocs/` |
 
-Each site is built from the same three pages in [content](content/):
+Each site is built from the same four pages in [content](content/):
 
 - `index.md` is the demo page visitors see. Keep its prompts realistic.
 - `markdown.md` tests the Markdown directive and the default service.
 - `fences.mdx` tests fences in MDX.
+- `long.mdx` tests which prompts get shortened.
 
-The two test pages are at `markdown/` and `fences/`, and the demo doesn't link to
-them. [options.mjs](options.mjs) sets the default service and registers the custom
+The test pages are at `markdown/`, `fences/` and `long/`, and the demo doesn't link
+to them. [options.mjs](options.mjs) sets the default service and registers the custom
 ones.
 
 Each site's own CSS imports the Card theme, but only for print. That tests the

@@ -43,6 +43,12 @@ export const classes = {
   status: `${root}-status`,
   details: `${root}-details`,
   body: `${root}-body`,
+  /** On a view that opens shortened. */
+  long: `${root}-long`,
+  /** Around the button that shows the rest. */
+  more: `${root}-more`,
+  showAll: `${root}-show-all`,
+  showLess: `${root}-show-less`,
 } as const;
 
 /** Attribute names, as written in HTML. */

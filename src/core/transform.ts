@@ -40,6 +40,11 @@ export interface RemarkPromptOptions {
    * Inside the menu, the text stays.
    */
   iconOnly?: boolean | string[];
+  /**
+   * How many lines of a long prompt show before "Show all". Default 12;
+   * `false` always shows all of it.
+   */
+  excerpt?: number | false;
   /** Add services, or replace presets, by id. `{prompt}` marks where the prompt goes. */
   customServices?: Record<string, ServiceDefinition>;
   /** UI strings, for translated sites. */
@@ -51,6 +56,8 @@ const defaultLabels: Labels = {
   preview: "Prompt",
   markdown: "Raw",
   copy: "Copy",
+  showAll: "Show all",
+  showLess: "Show less",
   menu: "Open in",
   open: "Open in {service}",
   copyAndOpen: "Copy the prompt and open {service}",
@@ -108,6 +115,11 @@ export function createTransform(
     for (const id of iconOnly)
       if (!look.icons.has(id))
         throw new Error(`remark-prompt: iconOnly: "${id}" has no icon.`);
+  const { excerpt = 12 } = options;
+  if (excerpt !== false && !(Number.isInteger(excerpt) && excerpt > 0))
+    throw new Error(
+      "remark-prompt: excerpt: use a whole number of lines, or false.",
+    );
   const labels = { ...defaultLabels, ...options.labels };
 
   return () => {
@@ -133,6 +145,7 @@ export function createTransform(
           ...meta,
           id: `remark-prompt-${count++}`,
           value,
+          excerpt,
           buttons:
             direct.length || inMenu.length
               ? promptButtons(siteButtons, direct, inMenu)

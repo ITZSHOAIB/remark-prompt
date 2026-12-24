@@ -4,11 +4,11 @@ import { AxeBuilder } from "@axe-core/playwright";
 import { test as base, expect } from "@playwright/test";
 
 // Known problems in the hosts' own themes, allowed only where the theme decides:
-// the code block, and links in the preview. Docusaurus's Prism theme and link
+// code blocks, and links in the preview. Docusaurus's Prism theme and link
 // color, and Fumadocs's Shiki theme, have low-contrast colors. Starlight's
 // Expressive Code doesn't make a hidden block focusable, and makes each block that
 // scrolls sideways a region with no name.
-const themed = ".remark-prompt-source, .remark-prompt-preview a";
+const themed = ".remark-prompt-source, .remark-prompt-preview :is(a, pre)";
 const allowed = {
   docusaurus: ["color-contrast"],
   starlight: ["scrollable-region-focusable", "landmark-unique"],
@@ -98,6 +98,7 @@ const expanded = async (page, button) => {
     .value;
 };
 const menuList = (prompt) => prompt.locator(".remark-prompt-menu-list");
+const more = (prompt) => prompt.locator(".remark-prompt-more > summary");
 const tooltip = (page) => page.locator(".remark-prompt-tooltip");
 // React reports changes made to the page before it has taken it over.
 const reactReady = (page) =>
@@ -231,6 +232,50 @@ const fits = async (page, host, css = "/**/") => {
   await checkFit("200% text");
 };
 
+// How much of the open view shows and is hidden, in lines of its text.
+const shownLines = (prompt) =>
+  prompt.evaluate((node) => {
+    const view = [
+      ...node.querySelectorAll(".remark-prompt-preview, .remark-prompt-source"),
+    ].find((it) => it.clientHeight);
+    const line = Number.parseFloat(getComputedStyle(view).lineHeight);
+    return {
+      shown: view.clientHeight / line,
+      hidden: (view.scrollHeight - view.clientHeight) / line,
+    };
+  });
+
+const isShortened = async (prompt, state) => {
+  await expect(more(prompt), state).toBeVisible();
+  await expect(more(prompt), state).toHaveText("Show all", {
+    useInnerText: true,
+  });
+  const { shown, hidden } = await shownLines(prompt);
+  expect(shown, state).toBeGreaterThan(11.5);
+  expect(shown, state).toBeLessThan(13);
+  expect(hidden, state).toBeGreaterThan(5);
+};
+const isWhole = async (prompt, state) =>
+  expect((await shownLines(prompt)).hidden, state).toBeLessThan(0.1);
+
+// Compares the first lines with the same lines when nothing is cut off.
+const cutsNoSides = async (page, prompt) => {
+  await more(prompt).scrollIntoViewIfNeeded();
+  const { x, y, width } = await prompt.boundingBox();
+  const { y: top } = await preview(prompt).boundingBox();
+  const clip = { x: x - 12, y, width: width + 24, height: top - y + 150 };
+  await expect(async () => {
+    const shown = await page.screenshot({ clip, animations: "disabled" });
+    const loose = await page.addStyleTag({
+      content:
+        ".remark-prompt, .remark-prompt-long { overflow: visible !important; }",
+    });
+    const whole = await page.screenshot({ clip, animations: "disabled" });
+    await loose.evaluate((node) => node.remove());
+    expect(await differs(page, shown, whole)).toBe(false);
+  }).toPass({ timeout: 5000 });
+};
+
 const isAccessible = async (page, host, routes, css = "/**/") => {
   const scan = async (state) => {
     const { violations } = await new AxeBuilder({ page })
@@ -238,11 +283,26 @@ const isAccessible = async (page, host, routes, css = "/**/") => {
       .analyze();
     const problems = [];
     for (const { id, help, nodes } of violations)
-      for (const { target, html } of nodes) {
-        const isThemed = await page
-          .locator(target.join(" "))
-          .first()
-          .evaluate((node, where) => !!node.closest(where), themed);
+      for (const { target, html, any } of nodes) {
+        const isIn = (path, where) =>
+          page
+            .locator(path.join(" "))
+            .first()
+            .evaluate((node, parent) => !!node.closest(parent), where);
+        // Axe takes the hidden part of a long prompt for the background of what
+        // comes after it.
+        const behind = await Promise.all(
+          any
+            .flatMap((check) => check.relatedNodes ?? [])
+            .map((node) => isIn(node.target, ".remark-prompt-long")),
+        );
+        if (
+          id === "color-contrast" &&
+          behind.includes(true) &&
+          !(await isIn(target, ".remark-prompt-long"))
+        )
+          continue;
+        const isThemed = await isIn(target, themed);
         if (!(isThemed && allowed[host].includes(id)))
           problems.push(`${state}: ${id}: ${help}: ${html}`);
       }
@@ -256,7 +316,7 @@ const isAccessible = async (page, host, routes, css = "/**/") => {
     await scan("as loaded");
     for (const prompt of await page.locator(".remark-prompt").all()) {
       if (await preview(prompt).isHidden())
-        await prompt.locator("summary").click();
+        await prompt.locator(".remark-prompt-title").click();
       await expect(preview(prompt)).toBeVisible();
     }
     await scan("expanded");
@@ -374,6 +434,145 @@ for (const host of Object.keys(allowed)) {
       await expect(prompt).not.toHaveCSS("border-radius", "16px");
       await page.emulateMedia({ media: "print" });
       await expect(prompt).toHaveCSS("border-radius", "16px");
+    });
+
+    test("shortens a long prompt, in both views", async ({ page }) => {
+      for (const width of [1280, 390]) {
+        await page.setViewportSize({ width, height: 800 });
+        await page.goto(`/${host}/long/`);
+        for (const [start, prompt, raw] of [
+          ["Move my app", true, true],
+          ["Explain this function", true, true],
+          ["- Item", true, false],
+          ["- Check", false, false],
+          ["- Rule", width === 390, false],
+        ]) {
+          const one = block(page, start);
+          for (const [view, long] of [
+            ["Prompt", prompt],
+            ["Raw", raw],
+          ]) {
+            const state = `${width}px, ${start}, ${view}`;
+            await viewLabel(one, view).click();
+            if (long) await isShortened(one, state);
+            else {
+              await expect(more(one), state).toBeHidden();
+              await isWhole(one, state);
+            }
+          }
+        }
+        // One very long paragraph, which starts closed.
+        await page.goto(`/${host}/fences/`);
+        const paragraph = block(page, "Repeat this sentence.");
+        await expect(more(paragraph)).toBeHidden();
+        await paragraph.locator("summary").first().click();
+        await isShortened(paragraph, `${width}px, paragraph`);
+      }
+    });
+
+    test("shows all of a long prompt, and less again", async ({ page }) => {
+      for (const width of [1280, 390]) {
+        await page.setViewportSize({ width, height: 800 });
+        await page.goto(`/${host}/long/`);
+        const prompt = block(page, "Move my app");
+        const button = more(prompt);
+        const box = await button.boundingBox();
+        expect(box.height).toBeGreaterThanOrEqual(24);
+        expect(await expanded(page, button)).toBe(false);
+        await button.click();
+        await expect(button).toHaveText("Show less", { useInnerText: true });
+        expect(await expanded(page, button)).toBe(true);
+        await isWhole(prompt, "after Show all");
+        // Another view stays open, and both close together.
+        await viewLabel(prompt, "Raw").click();
+        await isWhole(prompt, "Raw, after Show all");
+        await viewLabel(prompt, "Prompt").click();
+        await isWhole(prompt, "back in Prompt");
+
+        // The button stays under the pointer, so the block stays in view.
+        await button.scrollIntoViewIfNeeded();
+        const before = await button.boundingBox();
+        await button.click();
+        await isShortened(prompt, "after Show less");
+        await page.waitForTimeout(300);
+        const after = await button.boundingBox();
+        expect(Math.abs(after.y - before.y), `${width}px`).toBeLessThan(2);
+        await expect(button).toBeInViewport({ ratio: 1 });
+
+        await button.press("Enter");
+        await isWhole(prompt, "by keyboard");
+        await button.press("Enter");
+        await isShortened(prompt, "by keyboard");
+        await expect(button).toBeFocused();
+      }
+    });
+
+    test("uses all of a long prompt when shortened", async ({ page }) => {
+      await page.goto(`/${host}/long/`);
+      const prompt = block(page, "Move my app");
+      await copies(page, prompt);
+      expect(await clipboard(page)).toContain("xylophone");
+      await openedBy(page, copyAndOpen(prompt, "Gemini"));
+      await expect.poll(() => clipboard(page)).toContain("xylophone");
+      // Nothing is hidden from screen readers.
+      await expect(preview(prompt)).toMatchAriaSnapshot(
+        "- paragraph: /last word is xylophone/",
+      );
+    });
+
+    test("shows the hidden part to Tab, page search and print", async ({
+      page,
+    }) => {
+      await page.goto(`/${host}/long/`);
+      const prompt = block(page, "Move my app");
+      const link = prompt.getByRole("link", { name: "style guide" });
+      await prompt.getByRole("radio", { name: "Prompt" }).focus();
+      await page.keyboard.press("Tab");
+      await expect(link).toBeFocused();
+      await expect(link).toBeInViewport({ ratio: 1 });
+      await isWhole(prompt, "focused inside");
+
+      await page.goto(`/${host}/long/`);
+      await isShortened(prompt, "before searching");
+      // As the browser's own search does: select the word, then scroll to it.
+      await page.evaluate(() => {
+        window.find("xylophone");
+        const word = window.getSelection().anchorNode.parentElement;
+        word.scrollIntoView({ block: "center", behavior: "instant" });
+      });
+      await expect(more(prompt)).toHaveText("Show less", {
+        useInnerText: true,
+      });
+      await isWhole(prompt, "after searching");
+      await expect(
+        preview(prompt).getByText("The last word is"),
+      ).toBeInViewport();
+
+      await page.goto(`/${host}/long/`);
+      await page.emulateMedia({ media: "print" });
+      await expect(more(prompt)).toBeHidden();
+      await isWhole(prompt, "printed");
+    });
+
+    test("marks where a long prompt stops, and cuts no sides", async ({
+      page,
+    }) => {
+      await page.emulateMedia({ reducedMotion: "reduce" });
+      for (const css of ["/**/", ...Object.values(themes)])
+        for (const dir of ["ltr", "rtl"]) {
+          await page.goto(`/${host}/long/`);
+          await page.addStyleTag({ content: css });
+          await page.evaluate((value) => {
+            document.documentElement.dir = value;
+          }, dir);
+          await cutsNoSides(page, block(page, "- Item"));
+        }
+      const view = preview(block(page, "- Item"));
+      await expect(view).toHaveCSS("mask-image", /gradient/);
+      await expect(view).toHaveCSS("border-bottom-width", "0px");
+      await page.emulateMedia({ forcedColors: "active" });
+      await expect(view).toHaveCSS("mask-image", "none");
+      await expect(view).toHaveCSS("border-bottom-width", "1px");
     });
 
     for (const [name, css] of Object.entries(themes)) {
@@ -533,8 +732,9 @@ for (const host of Object.keys(allowed)) {
           test(`has no accessibility violations in ${colorScheme} mode`, async ({
             page,
           }) => {
-            await page.emulateMedia({ colorScheme });
-            await isAccessible(page, host, ["fences/"], css);
+            // Or it measures colors while they still change to the theme's.
+            await page.emulateMedia({ colorScheme, reducedMotion: "reduce" });
+            await isAccessible(page, host, ["fences/", "long/"], css);
           });
       });
     }
@@ -1061,6 +1261,14 @@ for (const host of Object.keys(allowed)) {
         await menuButton(menu).click();
         await expect(service(menuList(menu), "Claude")).toBeVisible();
         await expect(menuList(menu).locator("[data-open-url]")).toBeHidden();
+
+        await page.goto(`/${host}/long/`);
+        const long = block(page, "Move my app");
+        await isShortened(long, "without JavaScript");
+        await more(long).click();
+        await isWhole(long, "without JavaScript");
+        await more(long).click();
+        await isShortened(long, "without JavaScript");
       });
     });
 
@@ -1069,7 +1277,7 @@ for (const host of Object.keys(allowed)) {
         test.use({ colorScheme });
 
         test("has no accessibility violations", async ({ page }) => {
-          await isAccessible(page, host, ["", "markdown/", "fences/"]);
+          await isAccessible(page, host, ["", "markdown/", "fences/", "long/"]);
         });
       });
     }
