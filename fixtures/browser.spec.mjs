@@ -1,3 +1,5 @@
+import { readFileSync } from "node:fs";
+import { createRequire } from "node:module";
 import { AxeBuilder } from "@axe-core/playwright";
 import { test as base, expect } from "@playwright/test";
 
@@ -30,6 +32,13 @@ const siteLook = {
     ["--radius-lg", "block", "borderRadius"],
   ],
 };
+const { resolve } = createRequire(import.meta.url);
+const themes = Object.fromEntries(
+  ["card", "line", "minimal", "terminal"].map((name) => [
+    name,
+    readFileSync(resolve(`remark-prompt/themes/${name}.css`), "utf8"),
+  ]),
+);
 // Starlight loads a new document for every link.
 const clientNavigation = { docusaurus: true, starlight: false, fumadocs: true };
 
@@ -141,6 +150,131 @@ const checkViews = async (prompt, view) => {
   await expect(source(prompt)).toBeVisible({ visible: view === "markdown" });
 };
 
+// Whether two pictures differ by more than the browser's own rounding.
+const differs = (page, ...pictures) =>
+  page.evaluate(
+    async (urls) => {
+      const [a, b] = await Promise.all(
+        urls.map(async (url) => {
+          const image = new Image();
+          image.src = url;
+          await image.decode();
+          const canvas = document.createElement("canvas");
+          Object.assign(canvas, { width: image.width, height: image.height });
+          const context = canvas.getContext("2d");
+          context.drawImage(image, 0, 0);
+          return context.getImageData(0, 0, image.width, image.height).data;
+        }),
+      );
+      return a.some((value, i) => Math.abs(value - b[i]) > 8);
+    },
+    pictures.map((it) => `data:image/png;base64,${it.toString("base64")}`),
+  );
+
+const fits = async (page, host, css = "/**/") => {
+  const checkFit = async (state) => {
+    const problems = await page.evaluate(() => {
+      const found = [];
+      const root = document.documentElement;
+      if (root.scrollWidth > root.clientWidth) found.push("page scrolls");
+      for (const prompt of document.querySelectorAll(".remark-prompt")) {
+        const box = prompt.getBoundingClientRect();
+        const title = prompt.querySelector("summary");
+        if (title.scrollWidth > title.clientWidth) found.push("title cut");
+        const controls = [
+          ...prompt.querySelectorAll(
+            ".remark-prompt-actions :is(button, a), .remark-prompt-views label",
+          ),
+        ];
+        const a = title.getBoundingClientRect();
+        for (const control of controls) {
+          const b = control.getBoundingClientRect();
+          if (!b.width) continue;
+          const name = control.textContent;
+          if (b.width < 24 || b.height < 24) found.push(`${name} small`);
+          if (b.left < box.left || b.right > box.right)
+            found.push(`${name} outside`);
+          if (
+            b.left < a.right &&
+            b.right > a.left &&
+            b.top < a.bottom &&
+            b.bottom > a.top
+          )
+            found.push(`${name} covers the title`);
+        }
+      }
+      return found;
+    });
+    expect(problems, state).toEqual([]);
+  };
+  for (const width of [1280, 768, 320]) {
+    await page.setViewportSize({ width, height: 800 });
+    await page.goto(`/${host}/`);
+    if (host !== "starlight") await reactReady(page);
+    await page.addStyleTag({ content: css });
+    await checkFit(`${width}px`);
+    await page.evaluate(() => {
+      document.querySelector(".remark-prompt summary").textContent =
+        "A much longer title that goes on until it needs a second line";
+    });
+    await checkFit(`${width}px, long title`);
+    await page.evaluate(() => {
+      document.documentElement.dir = "rtl";
+    });
+    await checkFit(`${width}px, right to left`);
+  }
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await page.goto(`/${host}/`);
+  await page.addStyleTag({
+    content: `${css} .remark-prompt { font-size: 200%; }`,
+  });
+  await checkFit("200% text");
+};
+
+const isAccessible = async (page, host, routes, css = "/**/") => {
+  const scan = async (state) => {
+    const { violations } = await new AxeBuilder({ page })
+      .include(".remark-prompt")
+      .analyze();
+    const problems = [];
+    for (const { id, help, nodes } of violations)
+      for (const { target, html } of nodes) {
+        const isThemed = await page
+          .locator(target.join(" "))
+          .first()
+          .evaluate((node, where) => !!node.closest(where), themed);
+        if (!(isThemed && allowed[host].includes(id)))
+          problems.push(`${state}: ${id}: ${help}: ${html}`);
+      }
+    expect(problems).toEqual([]);
+  };
+
+  for (const route of routes) {
+    await page.goto(`/${host}/${route}`);
+    await page.addStyleTag({ content: css });
+    await expect(page.locator(".remark-prompt").first()).toBeVisible();
+    await scan("as loaded");
+    for (const prompt of await page.locator(".remark-prompt").all()) {
+      if (await preview(prompt).isHidden())
+        await prompt.locator("summary").click();
+      await expect(preview(prompt)).toBeVisible();
+    }
+    await scan("expanded");
+    for (const prompt of await page.locator(".remark-prompt").all())
+      await prompt.getByRole("radio", { name: "Raw" }).check();
+    await scan("Raw view");
+    const [first] = await page.locator(".remark-prompt").all();
+    await first.locator(".remark-prompt-copy").click();
+    await expect(status(first)).toHaveText("Prompt copied.");
+    await scan("after copying");
+    const menu = menuButton(page.locator(".remark-prompt"));
+    if (await menu.count()) {
+      await menu.click();
+      await scan("menu open");
+    }
+  }
+};
+
 test("links to each site, and has no accessibility violations", async ({
   page,
 }) => {
@@ -230,63 +364,180 @@ for (const host of Object.keys(allowed)) {
     test("fits narrow screens, large text and right-to-left", async ({
       page,
     }) => {
-      const checkFit = async (state) => {
-        const problems = await page.evaluate(() => {
-          const found = [];
-          const root = document.documentElement;
-          if (root.scrollWidth > root.clientWidth) found.push("page scrolls");
-          for (const prompt of document.querySelectorAll(".remark-prompt")) {
-            const box = prompt.getBoundingClientRect();
-            const title = prompt.querySelector("summary");
-            if (title.scrollWidth > title.clientWidth) found.push("title cut");
-            const controls = [
-              ...prompt.querySelectorAll(
-                ".remark-prompt-actions :is(button, a), .remark-prompt-views label",
-              ),
+      await fits(page, host);
+    });
+
+    test("imports a theme from the site's own CSS", async ({ page }) => {
+      // Each site imports Card, but only for print, so the demo keeps its look.
+      await page.goto(`/${host}/`);
+      const prompt = block(page, "Add a welcome email");
+      await expect(prompt).not.toHaveCSS("border-radius", "16px");
+      await page.emulateMedia({ media: "print" });
+      await expect(prompt).toHaveCSS("border-radius", "16px");
+    });
+
+    for (const [name, css] of Object.entries(themes)) {
+      test.describe(`with the ${name} theme`, () => {
+        test("lets the site's settings win", async ({ page }) => {
+          const settings = `{
+            --remark-prompt-radius: 7px;
+            --remark-prompt-button-radius: 5px;
+            --remark-prompt-header-background: rgb(1, 2, 3);
+          }`;
+          for (const where of [":root", ".remark-prompt"])
+            for (const themeLast of [true, false]) {
+              await page.goto(`/${host}/`);
+              const sheets = [css, `${where} ${settings}`];
+              if (themeLast) sheets.reverse();
+              for (const content of sheets) await page.addStyleTag({ content });
+              const prompt = block(page, "Add a welcome email");
+              await expect(prompt).toHaveCSS("border-radius", "7px");
+              await expect(prompt.locator(".remark-prompt-copy")).toHaveCSS(
+                "border-radius",
+                "5px",
+              );
+              await expect(prompt.locator("summary")).toHaveCSS(
+                "background-color",
+                "rgb(1, 2, 3)",
+              );
+            }
+        });
+
+        test("follows the site's colors and modes", async ({ page }) => {
+          const look = async (colorScheme) => {
+            await page.emulateMedia({ colorScheme, reducedMotion: "reduce" });
+            await page.goto(`/${host}/`);
+            await page.addStyleTag({ content: css });
+            return block(page, "Add a welcome email")
+              .locator(".remark-prompt-copy")
+              .evaluate((copy) => {
+                const { color, backgroundColor } = getComputedStyle(copy);
+                return [color, backgroundColor];
+              });
+          };
+          const [light, dark] = [await look("light"), await look("dark")];
+          expect(light[0]).not.toBe(dark[0]);
+          // Docusaurus's accent, and so the others' tint, is the same in both.
+          if (["card", "terminal"].includes(name))
+            expect(light[1]).not.toBe(dark[1]);
+          await page.evaluate(
+            (key) =>
+              document.documentElement.style.setProperty(key, "rgb(1, 2, 3)"),
+            siteLook[host][0][0],
+          );
+          const prompt = block(page, "Add a welcome email");
+          await expect(prompt.locator(".remark-prompt-copy")).toHaveCSS(
+            "border-top-color",
+            "rgb(1, 2, 3)",
+          );
+          const line = await prompt.evaluate((node) => {
+            const { borderLeftColor, borderLeftWidth } = getComputedStyle(
+              node,
+              "::before",
+            );
+            return [borderLeftWidth, borderLeftColor];
+          });
+          if (name === "line") expect(line).toEqual(["3px", "rgb(1, 2, 3)"]);
+          else expect(line[0]).toBe("0px");
+        });
+
+        test("cuts nothing off", async ({ page }) => {
+          await page.emulateMedia({ reducedMotion: "reduce" });
+          for (const dir of ["ltr", "rtl"]) {
+            await page.goto(`/${host}/`);
+            if (host !== "starlight") await reactReady(page);
+            await page.addStyleTag({ content: css });
+            await page.evaluate((value) => {
+              document.documentElement.dir = value;
+            }, dir);
+            const prompt = block(page, "Add a welcome email");
+            const { x, y, width, height } = await prompt.boundingBox();
+            const picture = () =>
+              page.screenshot({
+                fullPage: true,
+                animations: "disabled",
+                clip: {
+                  x: x - 12,
+                  y: y - 12,
+                  width: width + 24,
+                  height: height + 24,
+                },
+              });
+            const states = [
+              ["at rest", () => {}],
+              ["first button", () => prompt.locator("summary").press("Tab")],
+              [
+                "last button",
+                async () => {
+                  const buttons = prompt.locator(
+                    ".remark-prompt-actions > * button, .remark-prompt-actions > button",
+                  );
+                  for (let i = 1; i < (await buttons.count()); i++)
+                    await page.keyboard.press("Tab");
+                },
+              ],
+              ["switch", () => page.keyboard.press("Tab")],
             ];
-            const a = title.getBoundingClientRect();
-            for (const control of controls) {
-              const b = control.getBoundingClientRect();
-              if (!b.width) continue;
-              const name = control.textContent;
-              if (b.width < 24 || b.height < 24) found.push(`${name} small`);
-              if (b.left < box.left || b.right > box.right)
-                found.push(`${name} outside`);
-              if (
-                b.left < a.right &&
-                b.right > a.left &&
-                b.top < a.bottom &&
-                b.bottom > a.top
-              )
-                found.push(`${name} covers the title`);
+            for (const [state, act] of states) {
+              await act();
+              // Again if focus or scrolling was still settling.
+              await expect(async () => {
+                const shown = await picture();
+                await prompt.evaluate((node) => {
+                  node.style.overflow = "visible";
+                });
+                const whole = await picture();
+                await prompt.evaluate((node) => {
+                  node.style.overflow = "";
+                });
+                expect(await differs(page, shown, whole)).toBe(false);
+              }, `${dir}, ${state}`).toPass({ timeout: 5000 });
             }
           }
-          return found;
         });
-        expect(problems, state).toEqual([]);
-      };
-      for (const width of [1280, 768, 320]) {
-        await page.setViewportSize({ width, height: 800 });
-        await page.goto(`/${host}/`);
-        if (host !== "starlight") await reactReady(page);
-        await checkFit(`${width}px`);
-        await page.evaluate(() => {
-          document.querySelector(".remark-prompt summary").textContent =
-            "A much longer title that goes on until it needs a second line";
+
+        test("has a menu and a tooltip that match", async ({ page }) => {
+          await page.goto(`/${host}/fences/`);
+          await page.addStyleTag({ content: css });
+          const read = (locator) =>
+            locator.evaluate((node) => {
+              const { borderRadius, fontFamily, backgroundColor, color } =
+                getComputedStyle(node);
+              return { borderRadius, fontFamily, backgroundColor, color };
+            });
+          const prompt = block(page, "Pick a service");
+          const [box, title] = [
+            await read(prompt),
+            await read(prompt.locator("summary")),
+          ];
+          await menuButton(prompt).click();
+          const list = await read(menuList(prompt));
+          expect(list.borderRadius).toBe(box.borderRadius);
+          expect(list.fontFamily).toBe(title.fontFamily);
+          await page.keyboard.press("Escape");
+          await service(prompt, "Fixture assistant").first().hover();
+          const tip = await read(tooltip(page));
+          expect(tip.borderRadius).toBe(name === "card" ? "8px" : "0px");
+          expect(tip.fontFamily).toBe(title.fontFamily);
+          expect(tip.color).toBe(list.backgroundColor);
+          expect(tip.backgroundColor).toBe(list.color);
         });
-        await checkFit(`${width}px, long title`);
-        await page.evaluate(() => {
-          document.documentElement.dir = "rtl";
+
+        test("fits narrow screens, large text and right-to-left", async ({
+          page,
+        }) => {
+          await fits(page, host, css);
         });
-        await checkFit(`${width}px, right to left`);
-      }
-      await page.setViewportSize({ width: 1280, height: 800 });
-      await page.goto(`/${host}/`);
-      await page.addStyleTag({
-        content: ".remark-prompt { font-size: 200%; }",
+
+        for (const colorScheme of ["light", "dark"])
+          test(`has no accessibility violations in ${colorScheme} mode`, async ({
+            page,
+          }) => {
+            await page.emulateMedia({ colorScheme });
+            await isAccessible(page, host, ["fences/"], css);
+          });
       });
-      await checkFit("200% text");
-    });
+    }
 
     test("copies the exact text of every prompt", async ({ page }) => {
       for (const [route, count] of [
@@ -818,46 +1069,7 @@ for (const host of Object.keys(allowed)) {
         test.use({ colorScheme });
 
         test("has no accessibility violations", async ({ page }) => {
-          const scan = async (state) => {
-            const { violations } = await new AxeBuilder({ page })
-              .include(".remark-prompt")
-              .analyze();
-            const problems = [];
-            for (const { id, help, nodes } of violations)
-              for (const { target, html } of nodes) {
-                const isThemed = await page
-                  .locator(target.join(" "))
-                  .first()
-                  .evaluate((node, where) => !!node.closest(where), themed);
-                if (!(isThemed && allowed[host].includes(id)))
-                  problems.push(`${state}: ${id}: ${help}: ${html}`);
-              }
-            expect(problems).toEqual([]);
-          };
-
-          for (const route of ["", "markdown/", "fences/"]) {
-            await page.goto(`/${host}/${route}`);
-            await expect(page.locator(".remark-prompt").first()).toBeVisible();
-            await scan("as loaded");
-            for (const prompt of await page.locator(".remark-prompt").all()) {
-              if (await preview(prompt).isHidden())
-                await prompt.locator("summary").click();
-              await expect(preview(prompt)).toBeVisible();
-            }
-            await scan("expanded");
-            for (const prompt of await page.locator(".remark-prompt").all())
-              await prompt.getByRole("radio", { name: "Raw" }).check();
-            await scan("Raw view");
-            const [first] = await page.locator(".remark-prompt").all();
-            await first.locator(".remark-prompt-copy").click();
-            await expect(status(first)).toHaveText("Prompt copied.");
-            await scan("after copying");
-            const menu = menuButton(page.locator(".remark-prompt"));
-            if (await menu.count()) {
-              await menu.click();
-              await scan("menu open");
-            }
-          }
+          await isAccessible(page, host, ["", "markdown/", "fences/"]);
         });
       });
     }

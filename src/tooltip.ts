@@ -9,7 +9,12 @@ const grace = 150;
 /** How long the page may still be scrolling to a button after Tab reached it. */
 const arrival = 1000;
 /** Set on the block by the stylesheet, and passed on to the tooltip. */
-const look = ["--_tooltip-background", "--_tooltip-color", "--_radius"];
+const look = [
+  "--_tooltip-background",
+  "--_tooltip-color",
+  "--_radius",
+  "--_font",
+];
 
 /**
  * Shows our own tooltip for buttons in the row that have a `title`: also on

@@ -1,0 +1,2 @@
+/* Tested in browser.spec.mjs. Only for print, so the demo keeps its look. */
+@import "remark-prompt/themes/card.css" print;

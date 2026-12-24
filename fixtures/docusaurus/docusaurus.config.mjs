@@ -22,6 +22,7 @@ export default {
           remarkPlugins: [[remarkPrompt, promptOptions]],
         },
         blog: false,
+        theme: { customCss: "./custom.css" },
         pages: false,
       },
     ],

@@ -56,6 +56,13 @@ assert(
   "the Docusaurus theme component is missing",
 );
 
+const themes = ["card", "line", "minimal", "terminal"];
+for (const name of themes)
+  assert(
+    existsSync(require.resolve(`remark-prompt/themes/${name}.css`)),
+    `the ${name} theme can't be imported`,
+  );
+
 const packed = JSON.parse(
   execFileSync("npm", ["pack", "--dry-run", "--json", "--ignore-scripts"], {
     cwd: projectRoot,
@@ -67,6 +74,7 @@ for (const file of [
   "dist/index.js",
   "dist/docusaurus.cjs",
   "dist/styles.css",
+  ...themes.map((name) => `dist/themes/${name}.css`),
 ]) {
   assert(packed.includes(file), `${file} is not published`);
 }

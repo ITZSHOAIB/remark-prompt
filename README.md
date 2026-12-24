@@ -332,8 +332,15 @@ To change it, set any of these in your CSS, on `:root` or on `.remark-prompt`:
 | Variable | Changes |
 | --- | --- |
 | `--remark-prompt-accent` | The Copy button, the selected view and the focus outline |
-| `--remark-prompt-border` | Borders |
+| `--remark-prompt-border` | The color of borders |
+| `--remark-prompt-border-width` | The border around the block |
+| `--remark-prompt-divider` | The width of the line under the title and buttons |
+| `--remark-prompt-line` | The width of a line down the side. None by default |
+| `--remark-prompt-line-color` | Its color. Your accent by default |
 | `--remark-prompt-radius` | Corners |
+| `--remark-prompt-button-radius` | The corners of the buttons |
+| `--remark-prompt-shadow` | A shadow around the block. None by default |
+| `--remark-prompt-font` | The font of the title, buttons, menu and tooltip |
 | `--remark-prompt-space` | Space at the sides and around the prompt |
 | `--remark-prompt-background` | Behind the whole block |
 | `--remark-prompt-header-background` | Behind the title and buttons |
@@ -347,7 +354,63 @@ To change it, set any of these in your CSS, on `:root` or on `.remark-prompt`:
 | `--remark-prompt-tooltip-background` | The tooltip |
 | `--remark-prompt-tooltip-color` | Its text |
 
+Give every size a unit, even `0px`.
+
 If you set colors, keep at least 4.5:1 contrast between each text color and its background, and 3:1 between the accent and the page.
+
+### Themes
+
+The block looks native without a theme. For a different look, import one of these four. Each keeps your site's own colors, in light and dark:
+
+**Card**: raised, with round corners, pill buttons and a solid Copy button.
+
+![The Card theme in light and dark](docs/images/theme-card.png)
+
+**Line**: no box, a line in your accent down the side, and quiet buttons.
+
+![The Line theme in light and dark](docs/images/theme-line.png)
+
+**Minimal**: no box, one thin line under the title, and quiet buttons.
+
+![The Minimal theme in light and dark](docs/images/theme-minimal.png)
+
+**Terminal**: square, with your code font in the header and a solid Copy button.
+
+![The Terminal theme in light and dark](docs/images/theme-terminal.png)
+
+Import it at the top of your site's own CSS file. On Docusaurus that is the `customCss` file, on Starlight a file listed in `customCss`, and on Fumadocs `global.css`:
+
+```css
+@import "remark-prompt/themes/card.css";
+/* or one of these:
+@import "remark-prompt/themes/line.css";
+@import "remark-prompt/themes/minimal.css";
+@import "remark-prompt/themes/terminal.css"; */
+```
+
+To adjust a theme, set any variable from the table above. Your settings win over the theme, whichever loads first:
+
+```css
+:root {
+  --remark-prompt-radius: 0.5rem;
+}
+```
+
+Keep them outside `@layer`, because CSS in a layer always loses to CSS that isn't in one.
+
+A theme is only a list of those variables, so you can make your own the same way. This one has a thick border and a solid Copy button in your colors:
+
+```css
+:root {
+  --remark-prompt-border-width: 2px;
+  --remark-prompt-border: currentColor;
+  --remark-prompt-button-radius: 99rem;
+  --remark-prompt-copy-background: #1d4ed8;
+  --remark-prompt-copy-color: #fff;
+}
+```
+
+### Your own CSS
 
 For anything else, style the parts themselves, or leave out the stylesheet and write your own. The parts are:
 

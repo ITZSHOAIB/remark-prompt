@@ -1,0 +1,9 @@
+/* Minimal: no box, one thin line under the title, and quiet buttons. */
+:where(:root) {
+  --remark-prompt-border-width: 0px;
+  --remark-prompt-space: 0px;
+  --remark-prompt-radius: 0px;
+  --remark-prompt-button-radius: 0.375rem;
+  --remark-prompt-button-border: transparent;
+  --remark-prompt-header-background: transparent;
+}
