@@ -38,6 +38,8 @@ export const classes = {
   menu: `${root}-menu`,
   menuList: `${root}-menu-list`,
   icon: `${root}-icon`,
+  /** Added by the client script. */
+  tooltip: `${root}-tooltip`,
   status: `${root}-status`,
   details: `${root}-details`,
   body: `${root}-body`,

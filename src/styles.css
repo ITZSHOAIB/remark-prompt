@@ -28,6 +28,18 @@
     var(--ifm-global-radius, var(--radius-lg, 0.375rem))
   );
   --_space: var(--remark-prompt-space, 1rem);
+  /* For what opens on top of the page. */
+  --_surface: var(
+    --ifm-dropdown-background-color,
+    var(--sl-color-bg, var(--color-fd-popover, Canvas))
+  );
+  --_text: var(
+    --ifm-font-color-base,
+    var(--sl-color-text, var(--color-fd-popover-foreground, CanvasText))
+  );
+  /* The opposite colors of the page. */
+  --_tooltip-background: var(--remark-prompt-tooltip-background, var(--_text));
+  --_tooltip-color: var(--remark-prompt-tooltip-color, var(--_surface));
   --_header: var(
     --remark-prompt-header-background,
     color-mix(in srgb, currentColor 4%, transparent)
@@ -261,21 +273,9 @@
     overflow: auto;
     border: 1px solid var(--_border);
     border-radius: var(--_radius);
-    background: var(
-      --remark-prompt-menu-background,
-      var(
-        --ifm-dropdown-background-color,
-        var(--sl-color-bg, var(--color-fd-popover, Canvas))
-      )
-    );
+    background: var(--remark-prompt-menu-background, var(--_surface));
     box-shadow: 0 0.5rem 1.5rem rgb(0 0 0 / 0.2);
-    color: var(
-      --remark-prompt-menu-color,
-      var(
-        --ifm-font-color-base,
-        var(--sl-color-text, var(--color-fd-popover-foreground, CanvasText))
-      )
-    );
+    color: var(--remark-prompt-menu-color, var(--_text));
   }
   .remark-prompt-menu-list button,
   .remark-prompt-menu-list a {
@@ -311,6 +311,56 @@
       block-start span-all;
   }
 }
+
+/* The tooltip. The script adds it at the end of the page, passes on the block's
+   colors and corners, places it, and sets where its arrow points. */
+.remark-prompt-tooltip {
+  box-sizing: border-box;
+  width: max-content;
+  max-width: min(20rem, calc(100vw - 0.5rem));
+  padding: 0.3125rem 0.625rem;
+  overflow: visible;
+  border: 0;
+  border-radius: min(var(--_radius), 0.5rem);
+  background: var(--_tooltip-background);
+  box-shadow: 0 0.25rem 0.75rem rgb(0 0 0 / 0.25);
+  color: var(--_tooltip-color);
+  font-size: 0.8125rem;
+  font-weight: 500;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+  text-align: center;
+  animation: remark-prompt-fade 0.12s 0.08s both;
+}
+.remark-prompt-tooltip::after {
+  content: "";
+  position: absolute;
+  top: calc(100% - 0.5px);
+  left: clamp(0.75rem, var(--_arrow), calc(100% - 0.75rem));
+  width: 10px;
+  height: 5px;
+  background: inherit;
+  clip-path: polygon(0 0, 100% 0, 50% 100%);
+  transform: translateX(-50%);
+}
+.remark-prompt-tooltip[data-below]::after {
+  top: auto;
+  bottom: calc(100% - 0.5px);
+  clip-path: polygon(50% 0, 100% 100%, 0 100%);
+}
+@keyframes remark-prompt-fade {
+  from {
+    opacity: 0;
+  }
+}
+@media (forced-colors: active) {
+  .remark-prompt-tooltip {
+    forced-color-adjust: none;
+    background: CanvasText;
+    color: Canvas;
+  }
+}
+
 @media (pointer: coarse) {
   .remark-prompt-actions button,
   .remark-prompt-actions a {
@@ -390,6 +440,9 @@
   .remark-prompt-actions button,
   .remark-prompt-actions a {
     transition: none;
+  }
+  .remark-prompt-tooltip {
+    animation: none;
   }
 }
 /* Copying needs the script; forms and links work without it. */
