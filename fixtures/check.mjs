@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
-import { readFile } from "node:fs/promises";
+import { access, readFile } from "node:fs/promises";
+import { groups } from "./pages.mjs";
 
 const hosts = [
   { name: "docusaurus", highlighter: "prism-code" },
@@ -44,12 +45,35 @@ for (const { name, highlighter } of hosts) {
     `${name} is kept out of search results`,
   );
   const home = await readFile(new URL("index.html", directory), "utf8");
-  assert.equal(prompts(home).length, 2, `${name} demo page`);
-  assert.doesNotMatch(
-    home,
-    new RegExp(`href="/${name}/(fences|markdown)/`),
-    `${name} demo page links to no test page`,
-  );
+  for (const id of groups.flatMap(({ pages }) => pages)) {
+    const route = id === "index" ? "" : `${id}/`;
+    const where = `${name} /${route}`;
+    const html = await readFile(
+      new URL(`${route}index.html`, directory),
+      "utf8",
+    );
+    assert.ok(prompts(html).length > 0, `${where} has a prompt`);
+    assert.match(html, /<link[^>]*rel="[^"]*\bicon\b/, `${where} tab icon`);
+    assert.ok(
+      html.includes('href="https://github.com/ITZSHOAIB/remark-prompt"'),
+      `${where} links to remark-prompt`,
+    );
+    const site = new URL(`https://demo.test/${name}/`);
+    for (const [, href] of html.matchAll(/<a\b[^>]*\bhref="([^"]*)"/g)) {
+      const { origin, pathname } = new URL(href, new URL(route, site));
+      if (origin !== site.origin) continue;
+      assert.doesNotMatch(
+        pathname,
+        /\/(fences|markdown|long)\//,
+        `${where} links to no test page`,
+      );
+      const file = pathname.endsWith("/") ? `${pathname}index.html` : pathname;
+      await assert.doesNotReject(
+        access(new URL(`.${file}`, demo)),
+        `${where} link to ${href}`,
+      );
+    }
+  }
   const markdown = await readFile(
     new URL("markdown/index.html", directory),
     "utf8",

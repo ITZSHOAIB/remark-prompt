@@ -1,2 +1,37 @@
 /* Tested in browser.spec.mjs. Only for print, so the demo keeps its look. */
 @import "remark-prompt/themes/card.css" print;
+
+/* Acme Mail's colors, in Starlight's own settings. */
+:root {
+  --sl-color-accent-low: #0c3526;
+  --sl-color-accent: #0a6e4b;
+  --sl-color-accent-high: #8ae8c2;
+  --sl-color-gray-1: #e9f0ec;
+  --sl-color-gray-2: #c1ccc6;
+  --sl-color-gray-3: #89988f;
+  --sl-color-gray-4: #52605a;
+  --sl-color-gray-5: #2b3732;
+  --sl-color-gray-6: #18211d;
+  --sl-color-black: #0f1412;
+  /* Tips. */
+  --sl-color-purple-low: #152c22;
+  --sl-color-purple: #4fd8a0;
+  --sl-color-purple-high: #a1ecce;
+}
+:root[data-theme="light"] {
+  --sl-color-accent-low: #d3f0e3;
+  --sl-color-accent: #0a6e4b;
+  --sl-color-accent-high: #084f37;
+  --sl-color-white: #101a15;
+  --sl-color-gray-1: #1d2823;
+  --sl-color-gray-2: #33403a;
+  --sl-color-gray-3: #52605a;
+  --sl-color-gray-4: #7f8e86;
+  --sl-color-gray-5: #c4cfc9;
+  --sl-color-gray-6: #edf3f0;
+  --sl-color-gray-7: #f6f9f7;
+  --sl-color-black: #fff;
+  --sl-color-purple-low: #ecf7f1;
+  --sl-color-purple: #0a6e4b;
+  --sl-color-purple-high: #084f37;
+}
