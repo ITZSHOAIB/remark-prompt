@@ -36,7 +36,9 @@ describe.each([
     expect(at("root")).toEqual(["div remark-prompt x-root mine"]);
     expect(at("title")).toEqual(["summary remark-prompt-title x-title"]);
     expect(at("copy")).toEqual(["button remark-prompt-copy x-copy"]);
-    expect(at("icon")).toHaveLength(5);
+    // Not on the logos, which have a size of their own.
+    expect(at("icon")).toHaveLength(4);
+    expect(at("logos")).toEqual(["span remark-prompt-logos x-logos"]);
   });
 
   it("go on what the reader clicks", async () => {

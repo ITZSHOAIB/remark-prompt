@@ -277,6 +277,58 @@
   }
 }
 
+/* The logos on the menu's button, each on a circle over the one before it. */
+.remark-prompt-logos {
+  display: inline-flex;
+  align-items: center;
+}
+.remark-prompt-logos > span {
+  /* Or a logo would be drawn over the next circle. */
+  isolation: isolate;
+  box-sizing: border-box;
+  display: grid;
+  place-items: center;
+  min-width: 1.5em;
+  height: 1.5em;
+  border: 1px solid color-mix(in srgb, currentColor 30%, var(--_surface));
+  border-radius: 1em;
+  background: var(--_surface);
+  color: var(--_text);
+}
+.remark-prompt-logos > :not(:last-child) {
+  margin-inline-end: -0.48em;
+}
+.remark-prompt-logos .remark-prompt-icon {
+  width: 0.9em;
+  height: 0.9em;
+}
+/* How many more, with the plus first in every language. */
+.remark-prompt-logos > :not([data-logo]) {
+  display: block;
+  min-width: 1.875em;
+  height: 1.875em;
+  padding-inline: 0.25em;
+  font-size: 0.8em;
+  font-weight: 600;
+  line-height: calc(1.875em - 2px);
+  text-align: center;
+}
+.remark-prompt-logos > :not([data-logo])::before {
+  content: "\200e";
+}
+/* On a phone the logos are enough, so that the buttons fit on one row. The
+   words are still the button's name. */
+@media (max-width: 30rem) {
+  .remark-prompt-menu-text {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+}
+
 /* The menu. Browsers without popovers show its buttons in the row instead. */
 .remark-prompt-actions .remark-prompt-menu {
   display: none;

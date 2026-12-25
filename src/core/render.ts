@@ -85,6 +85,15 @@ const own = (look: ButtonLook, ...names: PromptPart[]) => {
 const cssUrl = (src: string) =>
   `url("${src.replace(/["\\\n\r\f]/g, encodeURIComponent)}")`;
 
+/** Only our class, unless `className` is given. */
+const image = (icon: Icon, className: string[] = [classes.icon]) =>
+  el("span", {
+    className,
+    style: icon.src && `--_icon: ${cssUrl(icon.src)}`,
+    ariaHidden: "true",
+    dataFullColor: icon.fullColor ? "" : undefined,
+  });
+
 /**
  * What a button shows: its icon if it has one, and its text. Without the text,
  * `name` becomes a tooltip and the name screen readers use.
@@ -97,15 +106,48 @@ const face = (
   look: ButtonLook,
 ): { properties: Properties; children: RootContent[] } => {
   if (!icon) return { properties: {}, children: [text(label)] };
-  const image = el("span", {
-    className: part("icon", look),
-    style: icon.src && `--_icon: ${cssUrl(icon.src)}`,
-    ariaHidden: "true",
-    dataFullColor: icon.fullColor ? "" : undefined,
-  });
+  const shown = image(icon, part("icon", look));
   return iconOnly
-    ? { properties: { ariaLabel: name, title: name }, children: [image] }
-    : { properties: {}, children: [image, text(label)] };
+    ? { properties: { ariaLabel: name, title: name }, children: [shown] }
+    : { properties: {}, children: [shown, text(label)] };
+};
+
+const maxLogos = 3;
+
+/**
+ * The same for the menu: the logos of its first services instead of our icon,
+ * and how many more there are.
+ */
+const menuFace = (
+  services: readonly ResolvedService[],
+  label: string,
+  look: ButtonLook,
+): ReturnType<typeof face> => {
+  const icon = look.icons.get("menu");
+  const iconOnly = look.iconOnly("menu");
+  const logos = services
+    .flatMap(({ id }) => {
+      const logo = look.icons.get(id);
+      return logo ? [el("span", { dataLogo: id }, [image(logo)])] : [];
+    })
+    .slice(0, maxLogos);
+  if (!icon || icon.src || !logos.length)
+    return face(icon, label, label, iconOnly, look);
+  const others = services.length - logos.length;
+  const stack = el(
+    "span",
+    { className: part("logos", look), ariaHidden: "true" },
+    others ? [...logos, el("span", {}, [text(`+${others}`)])] : logos,
+  );
+  return iconOnly
+    ? { properties: { ariaLabel: label, title: label }, children: [stack] }
+    : {
+        properties: {},
+        children: [
+          el("span", { className: part("menuText", look) }, [text(label)]),
+          stack,
+        ],
+      };
 };
 
 // A function, so `$` in a service name is kept as written.
@@ -191,13 +233,10 @@ const buttonElements = (
   if (button.kind === "service")
     return [serviceAction(button.service, value, labels, look)];
   const label = labels[button.kind];
-  const { properties, children } = face(
-    look.icons.get(button.kind),
-    label,
-    label,
-    look.iconOnly(button.kind),
-    look,
-  );
+  const { properties, children } =
+    button.kind === "menu"
+      ? menuFace(button.services, label, look)
+      : face(look.icons.get("copy"), label, label, look.iconOnly("copy"), look);
   if (button.kind === "copy")
     return [
       el(

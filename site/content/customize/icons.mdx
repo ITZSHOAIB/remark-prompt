@@ -49,6 +49,24 @@ remarkPrompt({
 - An address alone, as in `team: "/icon.svg"`, draws the icon in the color of the text. `fullColor` keeps its own colors.
 - Start the address with `/`, `https:` or `data:image/`, and include your site's base path. An icon in the text color from another domain needs CORS headers.
 
+## The logos on the menu's button
+
+<Example label="A menu with only text">
+````md
+```prompt title="Shorten this text" open
+Make this half as long, and keep every fact.
+```
+````
+```js
+remarkPrompt({
+  buttons: ["copy", { menu: ["claude", "chatgpt", "cursor", "gemini"] }],
+  icons: { menu: false },
+});
+```
+</Example>
+
+`menu: false` leaves only the text, and an address shows your own image instead of the logos. `iconOnly: ["menu"]` shows only the logos.
+
 ## No icons
 
 <Example label="No icons">

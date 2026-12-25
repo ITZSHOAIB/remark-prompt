@@ -36,6 +36,9 @@ export const classes = {
   copy: `${root}-copy`,
   service: `${root}-service`,
   menu: `${root}-menu`,
+  /** The words on the menu's button, when it also has logos. */
+  menuText: `${root}-menu-text`,
+  logos: `${root}-logos`,
   menuList: `${root}-menu-list`,
   icon: `${root}-icon`,
   /** Added by the client script. */
@@ -59,6 +62,8 @@ export const attributes = {
   theme: "data-prompt-theme",
   /** On the root: `bottom` when the buttons are below the prompt. */
   buttons: "data-buttons",
+  /** Around a logo on the menu's button: the id of its service. */
+  logo: "data-logo",
   /** On a copy-and-open button: copy the prompt, then open this URL. */
   openUrl: "data-open-url",
   /** On a button for two seconds after it copied. */

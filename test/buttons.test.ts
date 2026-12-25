@@ -87,13 +87,14 @@ describe.each([
       );
     expect(
       await render(fence("menu grok"), { labels: { menu: "Mehr" } }),
-    ).toContain(">Mehr</button>");
+    ).toContain(">Mehr</span>");
   });
 
   it("shows our icons by default, hidden from screen readers", async () => {
     const html = await render(fence(), site);
     const icons = html.match(menuIcon) ?? [];
-    expect(icons).toHaveLength(5);
+    // Copy, Claude, two logos on the menu's button, and two in the menu.
+    expect(icons).toHaveLength(6);
     for (const icon of icons) {
       expect(icon).toContain('aria-hidden="true"');
       // The image is in the stylesheet.
@@ -111,7 +112,7 @@ describe.each([
       (await render(fence(), { ...site, icons: options })).match(menuIcon)
         ?.length ?? 0;
     expect(await icons(false)).toBe(0);
-    expect(await icons({ copy: false, claude: false })).toBe(3);
+    expect(await icons({ copy: false, claude: false })).toBe(4);
   });
 
   it("uses the site's own icons, in one color or full color", async () => {
@@ -126,6 +127,90 @@ describe.each([
     expect(claude).not.toContain("data-full-color");
     expect(grok).toContain("/grok.svg");
     expect(grok).toContain("data-full-color");
+  });
+
+  describe("the menu's button", () => {
+    /** As `text? | logos | +count | name?`. */
+    const face = async (options: RemarkPromptOptions, meta = "") => {
+      const html = await render(fence(meta), options);
+      const [button = ""] =
+        html.match(/<button[^>]*class="remark-prompt-menu".*?<\/button>/s) ??
+        [];
+      const texts = [...button.matchAll(/>([^<]+)</g)].map(([, text]) => text);
+      return {
+        text: texts.filter((text) => !/^\+\d+$/.test(text ?? "")).join(""),
+        logos: [...button.matchAll(/data-logo="([^"]*)"/g)].map(([, id]) => id),
+        count: button.match(/\+\d+/)?.[0],
+        name: button.match(/aria-label="([^"]*)"/)?.[1],
+        arrow: /<span class="remark-prompt-icon"/.test(
+          button.replace(/<span data-logo.*?<\/span><\/span>/gs, ""),
+        ),
+        button,
+      };
+    };
+    const four = ["chatgpt", "cursor", "gemini", "grok"];
+    const menu = (ids: string[]) => ({ buttons: ["copy", { menu: ids }] });
+
+    it("shows the logos of the first three services, and how many more", async () => {
+      expect(await face(menu(four.slice(0, 3)))).toMatchObject({
+        text: "Open in",
+        logos: ["chatgpt", "cursor", "gemini"],
+        count: undefined,
+        name: undefined,
+        arrow: false,
+      });
+      expect(await face(menu(four))).toMatchObject({
+        logos: ["chatgpt", "cursor", "gemini"],
+        count: "+1",
+      });
+      // Not read out, so the button is still "Open in".
+      expect((await face(menu(four))).button).toMatch(
+        /Open in<\/span><span class="remark-prompt-logos" aria-hidden="true">/,
+      );
+      expect((await face({}, "claude menu grok")).logos).toEqual(["grok"]);
+    });
+
+    it("skips a logo that is off, and uses the site's own", async () => {
+      const options = {
+        ...menu(["chatgpt", "team", "cursor"]),
+        customServices: { team: { label: "Team", url: "https://team.test/" } },
+      };
+      expect(await face(options)).toMatchObject({
+        logos: ["chatgpt", "cursor"],
+        count: "+1",
+      });
+      const icons = {
+        chatgpt: false as const,
+        team: { src: "/team.svg", fullColor: true },
+      };
+      const own = await face({ ...options, icons });
+      expect(own).toMatchObject({ logos: ["team", "cursor"], count: "+1" });
+      expect(own.button).toContain("/team.svg");
+    });
+
+    it("keeps the arrow without logos, and the site's own icon", async () => {
+      const off = { chatgpt: false as const };
+      const arrow = { logos: [], count: undefined, arrow: true };
+      const site = menu(["chatgpt"]);
+      expect(await face({ ...site, icons: off })).toMatchObject(arrow);
+      expect(await face({ ...site, icons: { menu: "/m.svg" } })).toMatchObject(
+        arrow,
+      );
+      for (const icons of [false as const, { menu: false as const }])
+        expect(await face({ ...site, icons })).toMatchObject({
+          ...arrow,
+          arrow: false,
+          text: "Open in",
+        });
+    });
+
+    it("can be only logos", async () => {
+      expect(await face({ ...menu(four), iconOnly: ["menu"] })).toMatchObject({
+        text: "",
+        logos: ["chatgpt", "cursor", "gemini"],
+        name: "Open in",
+      });
+    });
   });
 
   it("keeps full names on icon-only buttons, and text in the menu", async () => {
@@ -196,6 +281,8 @@ describe("our icons", () => {
     const id = name.slice(0, -4);
     const html = satteriHtml(fence(), {
       buttons: id === "menu" ? [{ menu: ["claude"] }] : [id],
+      // Its logo would take the place of the arrow.
+      icons: id === "menu" ? { claude: false } : {},
     });
     expect(/data-full-color/.test(html.match(menuIcon)?.[0] ?? "")).toBe(
       /#[0-9a-f]{6}"/i.test(svg),

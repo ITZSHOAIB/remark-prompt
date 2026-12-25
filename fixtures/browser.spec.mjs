@@ -1007,6 +1007,113 @@ for (const host of Object.keys(allowed)) {
         }
     });
 
+    test("shows the logos of what is in the menu", async ({ page }) => {
+      await page.goto(`/${host}/templates/`);
+      const prompt = page.locator(".remark-prompt");
+      // Also when its words are hidden, this is the button's name.
+      const button = menuButton(prompt);
+      const logos = button.locator(".remark-prompt-icon");
+      const words = button.locator(".remark-prompt-menu-text");
+      for (const colorScheme of ["light", "dark"])
+        for (const forcedColors of ["none", "active"]) {
+          await page.emulateMedia({ colorScheme, forcedColors });
+          await expect(logos).toHaveCount(3);
+          const looks = await logos.evaluateAll((all) =>
+            all.map((node) => {
+              const { maskImage, backgroundImage, backgroundColor } =
+                getComputedStyle(node);
+              const behind = getComputedStyle(node.parentElement);
+              const middle = (element) => {
+                const { left, width } = element.getBoundingClientRect();
+                return left + width / 2;
+              };
+              return {
+                offCenter: Math.abs(middle(node) - middle(node.parentElement)),
+                image: maskImage === "none" ? backgroundImage : maskImage,
+                visible:
+                  maskImage === "none" ||
+                  backgroundColor !== behind.backgroundColor,
+              };
+            }),
+          );
+          expect(new Set(looks.map(({ image }) => image)).size).toBe(3);
+          for (const { image, visible, offCenter } of looks) {
+            expect(offCenter).toBeLessThan(0.5);
+            expect(image).toContain("url(");
+            expect(visible, `${colorScheme} ${forcedColors}`).toBe(true);
+          }
+        }
+      // Each circle covers the end of the logo before it.
+      const onTop = await logos.evaluateAll((all) => {
+        all[0].scrollIntoView({ block: "center" });
+        return all.slice(0, -1).map((node, i) => {
+          const next = all[i + 1].parentElement;
+          const { top, height } = node.getBoundingClientRect();
+          const { left } = next.getBoundingClientRect();
+          const shown = document.elementFromPoint(left + 1, top + height / 2);
+          return next.contains(shown);
+        });
+      });
+      expect(onTop).toEqual([true, true]);
+      const width = async () => (await words.boundingBox()).width;
+      await page.setViewportSize({ width: 1280, height: 800 });
+      expect(await width()).toBeGreaterThan(20);
+      // On a phone, Copy, Claude and the menu share a row.
+      await page.setViewportSize({ width: 390, height: 800 });
+      expect(await width()).toBeLessThanOrEqual(1);
+      await expect(button).toBeVisible();
+      const rows = () =>
+        prompt
+          .locator(".remark-prompt-actions > :is(button, form)")
+          .evaluateAll((all) => {
+            const middles = all.map((node) => {
+              const { top, height } = node.getBoundingClientRect();
+              return top + height / 2;
+            });
+            const apart = Math.max(...middles) - Math.min(...middles);
+            return { buttons: all.length, oneRow: apart <= 1 };
+          });
+      // Fumadocs animates its layout when the window changes.
+      await expect.poll(rows).toEqual({ buttons: 3, oneRow: true });
+    });
+
+    test("counts the rest of the menu, also right to left", async ({
+      page,
+    }) => {
+      await page.goto(`/${host}/fences/`);
+      if (host !== "starlight") await reactReady(page);
+      const button = menuButton(block(page, "Pick a service"));
+      const count = button.getByText("+1", { exact: true });
+      for (const dir of ["ltr", "rtl"]) {
+        const { plus, one, overlaps } = await count.evaluate((node, value) => {
+          for (const element of [
+            document.documentElement,
+            node.closest(".remark-prompt"),
+          ])
+            element.dir = value;
+          const at = (index) => {
+            const range = document.createRange();
+            range.setStart(node.firstChild, index);
+            range.setEnd(node.firstChild, index + 1);
+            return range.getBoundingClientRect().left;
+          };
+          const before = node.previousElementSibling.getBoundingClientRect();
+          const own = node.getBoundingClientRect();
+          return {
+            plus: at(0),
+            one: at(1),
+            overlaps:
+              Math.min(own.right, before.right) -
+              Math.max(own.left, before.left),
+          };
+        }, dir);
+        expect(plus, `${dir}: + comes first`).toBeLessThan(one);
+        // Docusaurus builds left and right into the CSS of each language.
+        if (dir === "ltr" || host !== "docusaurus")
+          expect(overlaps, dir).toBeGreaterThan(2);
+      }
+    });
+
     test("shows icons in the text color, or their own", async ({ page }) => {
       await page.goto(`/${host}/fences/`);
       const prompt = block(page, "Pick a service");
