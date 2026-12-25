@@ -58,16 +58,20 @@ export const resolveButtons = (
   });
 };
 
-/** The services a prompt names, with Copy first, last or absent as on the site. */
+/**
+ * The buttons a prompt names. Unless it names Copy, that is first, last or absent
+ * as on the site.
+ */
 export const promptButtons = (
   site: readonly Button[],
-  direct: readonly ResolvedService[],
+  direct: readonly Button[],
   menu: readonly ResolvedService[],
 ): Button[] => {
-  const chosen: Button[] = direct.map(serviceButton);
+  const chosen = [...direct];
   if (menu.length) chosen.push({ kind: "menu", services: menu });
-  const copyAt = site.findIndex(({ kind }) => kind === "copy");
-  if (copyAt === -1) return chosen;
+  const isCopy = ({ kind }: Button) => kind === "copy";
+  const copyAt = site.findIndex(isCopy);
+  if (copyAt === -1 || direct.some(isCopy)) return chosen;
   return copyAt === 0
     ? [{ kind: "copy" }, ...chosen]
     : [...chosen, { kind: "copy" }];

@@ -7,23 +7,17 @@ export interface Layout {
   buttonsPosition: "top" | "bottom";
 }
 
-const fail = (message: string): never => {
-  throw new Error(`remark-prompt: ${message}`);
+/** What is wrong with a list of views, if anything. */
+export const viewsProblem = (views: unknown): string | undefined => {
+  if (!Array.isArray(views) || !views.length)
+    return 'list "prompt", "raw", or both.';
+  for (const [i, view] of views.entries()) {
+    if (view !== "prompt" && view !== "raw") return `unknown view "${view}".`;
+    if (views.indexOf(view) !== i) return `"${view}" is listed twice.`;
+  }
 };
 
-/** Check the options, so that a mistake stops the build. */
-export const resolveLayout = ({
-  views = ["prompt", "raw"],
-  buttonsPosition = "top",
-}: Partial<Layout>): Layout => {
-  if (!Array.isArray(views) || !views.length)
-    fail('views: list "prompt", "raw", or both.');
-  for (const [i, view] of views.entries()) {
-    if (view !== "prompt" && view !== "raw")
-      fail(`views: unknown view "${view}".`);
-    if (views.indexOf(view) !== i) fail(`views: "${view}" is listed twice.`);
-  }
-  if (buttonsPosition !== "top" && buttonsPosition !== "bottom")
-    fail('buttonsPosition: use "top" or "bottom".');
-  return { views, buttonsPosition };
-};
+export const positionProblem = (position: unknown): string | undefined =>
+  position === "top" || position === "bottom"
+    ? undefined
+    : 'use "top" or "bottom".';

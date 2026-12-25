@@ -174,7 +174,7 @@ describe("mistakes in the options", () => {
     [{ icons: { claude: "a.svg" } }, 'icons: "a.svg" must start with /'],
     [
       { customServices: { menu: { label: "M", url: "https://m.test/" } } },
-      "can't be copy, menu, open or title",
+      "can't be one of copy, menu, open, title",
     ],
   ])("%j stops the build", (options, message) => {
     expect(() => satteriHtml("", options)).toThrow(message);

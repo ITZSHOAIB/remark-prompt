@@ -1,10 +1,14 @@
 import type { Node } from "mdast";
 import { validId } from "./services.js";
+import { settingNames, type WrittenSettings } from "./settings.js";
 
 export interface PromptMeta {
   title?: string;
   open: boolean;
-  /** Words that may name services; the transform keeps the ones it knows. */
+  /** Your own classes, separated by spaces. */
+  className?: string;
+  settings: WrittenSettings;
+  /** Words that may be `copy` or name services; the transform keeps those. */
   services: string[];
   /** The same, for what follows the word `menu`. Absent without that word. */
   menu?: string[];
@@ -12,9 +16,9 @@ export interface PromptMeta {
   notServices: string[];
 }
 
-const keywords = new Set(["open", "title", "menu"]);
+const keywords = new Set<string>(["open", "title", "menu", ...settingNames]);
 
-/** Split the words at `menu`, and leave out the ones that aren't services. */
+/** Split the words at `menu`, and leave out the other ones we know. */
 const readServices = (words: string[]) => {
   const at = words.indexOf("menu");
   const services = (part: string[]) =>
@@ -27,14 +31,36 @@ const readServices = (words: string[]) => {
       };
 };
 
-const titlePattern = /title=(?:"([^"]*)"|'([^']*)'|(\S+))/;
+const valued = new RegExp(
+  `(title|(?<!\\S)(?:class|${settingNames.join("|")}))=(?:"([^"]*)"|'([^']*)'|(\\S*))`,
+  "g",
+);
 
-/** Read fence meta: `title="…"`, `open`, and service ids. */
+type Values = WrittenSettings & { title?: string; class?: string };
+
+const pickSettings = (values: Values): WrittenSettings =>
+  Object.fromEntries(
+    settingNames
+      .filter((name) => name in values)
+      .map((name) => [name, values[name]]),
+  );
+
+/** Read fence meta: `title="…"`, `class="…"`, `open`, settings and services. */
 export const parseMeta = (meta: string): PromptMeta => {
-  const title = titlePattern.exec(meta);
-  const words = meta.replace(titlePattern, "").split(/\s+/).filter(Boolean);
+  const values: Values = {};
+  const rest = meta.replace(valued, (_, name, double, single, bare) => {
+    // `title=` alone isn't a title.
+    if (name !== "title" || bare !== "")
+      values[name as keyof Values] ??= double ?? single ?? bare;
+    return "";
+  });
+  const words = rest.split(/\s+/).filter(Boolean);
+  for (const name of settingNames)
+    if (words.includes(name)) values[name] ??= "";
   return {
-    title: title ? (title[1] ?? title[2] ?? title[3]) : undefined,
+    title: values.title,
+    className: values.class,
+    settings: pickSettings(values),
     open: words.includes("open"),
     ...readServices(words),
     notServices: words.filter((word) => !validId.test(word)),
@@ -66,10 +92,15 @@ export const readDirective = <Child extends Node>(
   const attributes = node.attributes ?? {};
   const { title } = attributes;
   const names = Object.keys(attributes);
+  const values: Values = Object.fromEntries(
+    names.map((name) => [name, attributes[name] ?? ""]),
+  );
   return {
     value:
       start === undefined || end === undefined ? "" : source.slice(start, end),
     title: title ?? (label ? labelText(label) : undefined),
+    className: values.class,
+    settings: pickSettings(values),
     open: "open" in attributes,
     ...readServices(names),
     // `{.wide #intro}` arrives as `class` and `id`.

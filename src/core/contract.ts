@@ -55,6 +55,8 @@ export const classes = {
 export const attributes = {
   /** On the root: the prompt text, stored once. */
   prompt: "data-prompt",
+  /** On the root: the theme of this prompt only. */
+  theme: "data-prompt-theme",
   /** On the root: `bottom` when the buttons are below the prompt. */
   buttons: "data-buttons",
   /** On a copy-and-open button: copy the prompt, then open this URL. */
@@ -68,5 +70,8 @@ export const attributes = {
   /** On the status: what it says when copying failed. */
   failedMessage: "data-failed-message",
 } as const;
+
+/** The parts a site can add its own classes to. The tooltip isn't in the HTML. */
+export type PromptPart = Exclude<keyof typeof classes, "tooltip">;
 
 export const selector = (name: string) => `.${name}`;

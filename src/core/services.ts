@@ -1,3 +1,5 @@
+import { settingNames } from "./settings.js";
+
 /**
  * A service the prompt can be sent to. `url` may hold one `{prompt}`
  * placeholder: in a query value, the path or the fragment. Without one, the
@@ -41,7 +43,7 @@ export type PresetId = keyof typeof services;
 export type ServiceId = PresetId | (string & {});
 
 /** Words with a meaning of their own in fences or in `buttons`. */
-const reserved = new Set(["copy", "menu", "open", "title"]);
+const reserved = ["copy", "menu", "open", "title", "class", ...settingNames];
 export const validId = /^[A-Za-z0-9][\w-]*$/;
 
 const placeholder = "{prompt}";
@@ -131,10 +133,10 @@ const resolveService = (
   id: string,
   { label, url, maxLength = 8000 }: ServiceDefinition,
 ): ResolvedService => {
-  if (!validId.test(id) || reserved.has(id))
+  if (!validId.test(id) || reserved.includes(id))
     fail(
       id,
-      "ids use letters, digits, - and _, and can't be copy, menu, open or title.",
+      `ids use letters, digits, - and _, and can't be one of ${reserved.join(", ")}.`,
     );
   if (typeof label !== "string" || !label.trim()) fail(id, "needs a label.");
   if (!(Number.isInteger(maxLength) && maxLength > 0))

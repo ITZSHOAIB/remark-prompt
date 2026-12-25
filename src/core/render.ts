@@ -1,6 +1,6 @@
 import type { RootContent, Text } from "mdast";
 import type { Button, Icon } from "./buttons.js";
-import { classes, type PromptElement } from "./contract.js";
+import { classes, type PromptElement, type PromptPart } from "./contract.js";
 import { excerptOf } from "./excerpt.js";
 import type { Layout, ViewOption } from "./layout.js";
 import { parsePreview } from "./preview.js";
@@ -48,11 +48,15 @@ const el = (
 const text = (value: string): Text => ({ type: "text", value });
 
 export interface PromptInput
-  extends Omit<PromptMeta, "services" | "menu" | "notServices">,
+  extends Pick<PromptMeta, "title" | "open">,
     Layout {
   id: string;
   value: string;
   buttons: readonly Button[];
+  /** This prompt's own classes. */
+  className: readonly string[];
+  /** Only this prompt's. A site's theme is a stylesheet. */
+  theme?: string;
   /** How many lines of a long prompt show at first. */
   excerpt: number | false;
 }
@@ -61,7 +65,21 @@ export interface ButtonLook {
   /** By service id, `copy` or `menu`. */
   icons: ReadonlyMap<string, Icon>;
   iconOnly: (id: string) => boolean;
+  /** The site's own classes for a part. */
+  classes: (part: PromptPart) => readonly string[];
 }
+
+/** Our class for a part, then the site's. */
+const part = (name: PromptPart, look: ButtonLook) => [
+  classes[name],
+  ...look.classes(name),
+];
+
+/** Only the site's, for the element a reader clicks when ours is on another. */
+const own = (look: ButtonLook, ...names: PromptPart[]) => {
+  const className = names.flatMap((name) => look.classes(name));
+  return className.length ? { className } : {};
+};
 
 /** Escaped so that an address can't end the CSS string it is in. */
 const cssUrl = (src: string) =>
@@ -76,10 +94,11 @@ const face = (
   label: string,
   name: string,
   iconOnly: boolean,
+  look: ButtonLook,
 ): { properties: Properties; children: RootContent[] } => {
   if (!icon) return { properties: {}, children: [text(label)] };
   const image = el("span", {
-    className: [classes.icon],
+    className: part("icon", look),
     style: icon.src && `--_icon: ${cssUrl(icon.src)}`,
     ariaHidden: "true",
     dataFullColor: icon.fullColor ? "" : undefined,
@@ -98,7 +117,7 @@ const serviceAction = (
   service: ResolvedService,
   value: string,
   labels: Labels,
-  { icons, iconOnly }: ButtonLook,
+  look: ButtonLook,
 ): PromptElement => {
   const { id, label } = service;
   const action = submittedAction(service, value);
@@ -108,29 +127,40 @@ const serviceAction = (
     label,
   );
   const { properties, children } = face(
-    icons.get(id),
+    look.icons.get(id),
     label,
     ariaLabel,
-    iconOnly(id),
+    look.iconOnly(id),
+    look,
   );
   const name = { ariaLabel, ...properties };
-  const own = { className: [classes.service], dataService: id };
+  const marks = { className: part("service", look), dataService: id };
   if (action.kind === "form")
     return el(
       "form",
-      { ...own, action: action.action, method: "get", target: "_blank" },
+      {
+        className: [classes.service],
+        dataService: id,
+        action: action.action,
+        method: "get",
+        target: "_blank",
+      },
       [
         ...action.fields.map(([field, fixed]) =>
           el("input", { type: "hidden", name: field, value: fixed ?? value }),
         ),
-        el("button", { type: "submit", ...name }, children),
+        el(
+          "button",
+          { type: "submit", ...own(look, "service"), ...name },
+          children,
+        ),
       ],
     );
   if (action.kind === "link")
     return el(
       "a",
       {
-        ...own,
+        ...marks,
         href: `${action.before}${encodeURIComponent(value)}${action.after}`,
         target: "_blank",
         rel: ["noopener", "noreferrer"],
@@ -142,7 +172,7 @@ const serviceAction = (
     "button",
     {
       type: "button",
-      ...own,
+      ...marks,
       dataOpenUrl: action.url,
       dataCopiedMessage: forService(labels.pasteInto, label),
       ariaLabel,
@@ -166,6 +196,7 @@ const buttonElements = (
     label,
     label,
     look.iconOnly(button.kind),
+    look,
   );
   if (button.kind === "copy")
     return [
@@ -173,7 +204,7 @@ const buttonElements = (
         "button",
         {
           type: "button",
-          className: [classes.copy],
+          className: part("copy", look),
           dataCopiedMessage: labels.copied,
           ...properties,
         },
@@ -186,7 +217,7 @@ const buttonElements = (
       "button",
       {
         type: "button",
-        className: [classes.menu],
+        className: part("menu", look),
         popoverTarget: listId,
         ...properties,
       },
@@ -195,7 +226,7 @@ const buttonElements = (
     el(
       "div",
       {
-        className: [classes.menuList],
+        className: part("menuList", look),
         id: listId,
         popover: "auto",
       },
@@ -217,6 +248,8 @@ export const buildPrompt = (
     title,
     open,
     buttons,
+    className,
+    theme,
     excerpt,
     views,
     buttonsPosition,
@@ -225,10 +258,10 @@ export const buildPrompt = (
   look: ButtonLook,
 ): PromptElement => {
   const choice = (view: ViewOption, i: number) => {
-    const [name, className] =
+    const [name, kind] =
       view === "prompt"
-        ? (["preview", classes.viewPreview] as const)
-        : (["markdown", classes.viewMarkdown] as const);
+        ? (["preview", "viewPreview"] as const)
+        : (["markdown", "viewMarkdown"] as const);
     return [
       el("input", {
         type: "radio",
@@ -236,17 +269,19 @@ export const buildPrompt = (
         id: `${id}-${name}`,
         value: name,
         checked: i === 0 || undefined,
-        className: [classes.view, className],
+        className: [classes.view, classes[kind]],
       }),
-      el("label", { htmlFor: [`${id}-${name}`] }, [text(labels[name])]),
+      el("label", { htmlFor: [`${id}-${name}`], ...own(look, "view", kind) }, [
+        text(labels[name]),
+      ]),
     ];
   };
-  const content = (name: string, children: RootContent[]) => {
+  const content = (name: "preview" | "source", children: RootContent[]) => {
     const long = excerptOf(children, excerpt);
     return el(
       "div",
       {
-        className: long ? [name, classes.long] : [name],
+        className: [...part(name, look), ...(long ? part("long", look) : [])],
         style: long && `--_lines: ${long.lines}`,
         dataNarrow: long?.narrow ? "" : undefined,
       },
@@ -255,67 +290,72 @@ export const buildPrompt = (
   };
   const contents = views.map((view) =>
     view === "prompt"
-      ? content(classes.preview, parsePreview(value))
+      ? content("preview", parsePreview(value))
       : // A plain code block, so the site's own highlighter renders it.
-        content(classes.source, [
+        content("source", [
           { type: "code", lang: "markdown", meta: null, value },
         ]),
   );
   const isLong = contents.some(({ data }) => data.hProperties.style);
 
   const root: Properties = {
-    className: [classes.root],
+    className: [...part("root", look), ...className],
     id,
+    dataPromptTheme: theme,
     dataButtons: buttonsPosition === "bottom" ? "bottom" : undefined,
     dataPrompt: value,
   };
   return el("div", root, [
-    el("details", { className: [classes.details], open: open || undefined }, [
-      el("summary", { className: [classes.title] }, [
-        text(title ?? labels.title),
-      ]),
-      el("div", { className: [classes.body] }, [
-        ...(views.length > 1
-          ? [
-              el(
-                "div",
-                {
-                  className: [classes.views],
-                  role: "radiogroup",
-                  ariaLabel: labels.view,
-                },
-                views.flatMap(choice),
-              ),
-            ]
-          : []),
-        ...contents,
-        // Empty: whether it is open decides how much of the views shows.
-        ...(isLong
-          ? [
-              el("details", { className: [classes.more] }, [
-                el("summary", {}, [
-                  el("span", { className: [classes.showAll] }, [
-                    text(labels.showAll),
-                  ]),
-                  el("span", { className: [classes.showLess] }, [
-                    text(labels.showLess),
+    el(
+      "details",
+      { className: part("details", look), open: open || undefined },
+      [
+        el("summary", { className: part("title", look) }, [
+          text(title ?? labels.title),
+        ]),
+        el("div", { className: part("body", look) }, [
+          ...(views.length > 1
+            ? [
+                el(
+                  "div",
+                  {
+                    className: part("views", look),
+                    role: "radiogroup",
+                    ariaLabel: labels.view,
+                  },
+                  views.flatMap(choice),
+                ),
+              ]
+            : []),
+          ...contents,
+          // Empty: whether it is open decides how much of the views shows.
+          ...(isLong
+            ? [
+                el("details", { className: [classes.more] }, [
+                  el("summary", own(look, "more"), [
+                    el("span", { className: part("showAll", look) }, [
+                      text(labels.showAll),
+                    ]),
+                    el("span", { className: part("showLess", look) }, [
+                      text(labels.showLess),
+                    ]),
                   ]),
                 ]),
-              ]),
-            ]
-          : []),
-      ]),
-    ]),
+              ]
+            : []),
+        ]),
+      ],
+    ),
     el(
       "div",
-      { className: [classes.actions] },
+      { className: part("actions", look) },
       buttons.flatMap((button) =>
         buttonElements(button, { id, value }, labels, look),
       ),
     ),
     // Empty until the client script fills it. `status` is a polite live region.
     el("div", {
-      className: [classes.status],
+      className: part("status", look),
       role: "status",
       dataFailedMessage: labels.copyFailed,
     }),
