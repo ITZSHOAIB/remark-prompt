@@ -36,8 +36,4 @@ ${source
       `- [${headingOf(page)}](${address}${markdownPath(page)}): ${page.data.description}`,
   )
   .join("\n")}
-
-## More
-
-- [README](https://github.com/ITZSHOAIB/remark-prompt#readme): Every option, theme and CSS variable
 `;

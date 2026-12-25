@@ -32,11 +32,13 @@ Some assistants can't take one. Leave `{prompt}` out, and the button copies the 
 
 ## Replace one, or change its limit
 
-Use the id of a built-in assistant, such as `chatgpt`, to replace it. Above `maxLength`, counted after URL encoding, the prompt is copied instead of put in the address. The default is 8,000.
+Use the id of a built-in assistant, such as `chatgpt`, to replace it. Above `maxLength`, counted after URL encoding, the prompt is copied instead of put in the address. The default is 8,000. Spaces, line breaks and letters outside English count as more than one character each.
+
+The assistant then opens at the same address without the prompt. If `{prompt}` is part of the path, it opens at the start of the site.
 
 ## The rules
 
 - The address starts with `http` or `https`, and has `{prompt}` at most once, never in the domain.
-- After a `?`, `{prompt}` is a whole value: `?q={prompt}` works, `?q=ask-{prompt}` doesn't.
+- After a `?`, `{prompt}` is a whole value: `?q={prompt}` works, `?q=ask-{prompt}` doesn't. The rest of the address stays as you wrote it.
 - An id uses letters, digits, `-` and `_`. Words that already mean something on the first line, such as `copy`, `menu`, `open` and `theme`, can't be ids.
 - A mistake here stops the build and names the assistant.

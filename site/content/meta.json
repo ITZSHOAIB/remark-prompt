@@ -20,6 +20,8 @@
     "customize/layout",
     "customize/one-prompt",
     "customize/assistants",
-    "customize/classes"
+    "customize/classes",
+    "---Look up---",
+    "reference"
   ]
 }
