@@ -50,8 +50,12 @@ const serviceOptions: RemarkPromptOptions = {
 const withOptions: Record<string, RemarkPromptOptions> = {
   "service-kinds": serviceOptions,
   menu: {
-    buttons: ["copy", "claude", { menu: ["chatgpt", "gemini"] }],
-    icons: { menu: false, claude: "/claude.svg" },
+    buttons: [
+      "copy",
+      "claude",
+      { menu: ["chatgpt", "gemini", "grok", "cursor"] },
+    ],
+    icons: { claude: "/claude.svg" },
   },
 };
 const allCases: Record<string, string> = {

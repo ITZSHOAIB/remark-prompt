@@ -277,6 +277,50 @@
   }
 }
 
+/* The logos on the menu's button, each on a circle over the one before it. */
+.remark-prompt-logos {
+  display: inline-flex;
+  align-items: center;
+}
+.remark-prompt-logos > span {
+  box-sizing: border-box;
+  display: grid;
+  place-items: center;
+  min-width: 1.6em;
+  height: 1.6em;
+  border: 1px solid color-mix(in srgb, currentColor 30%, var(--_surface));
+  border-radius: 1em;
+  background: var(--_surface);
+  color: var(--_text);
+}
+.remark-prompt-logos > span + span {
+  margin-inline-start: -0.4em;
+}
+.remark-prompt-logos .remark-prompt-icon {
+  width: 1em;
+  height: 1em;
+}
+/* How many more. */
+.remark-prompt-logos > :not([data-logo]) {
+  padding-inline: 0.3em;
+  font-size: 0.8em;
+  min-width: 2em;
+  height: 2em;
+  font-weight: 600;
+}
+/* On a phone the logos are enough, so that the buttons fit on one row. The
+   words are still the button's name. */
+@media (max-width: 30rem) {
+  .remark-prompt-menu-text {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+}
+
 /* The menu. Browsers without popovers show its buttons in the row instead. */
 .remark-prompt-actions .remark-prompt-menu {
   display: none;

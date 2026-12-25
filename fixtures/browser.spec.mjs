@@ -1007,6 +1007,55 @@ for (const host of Object.keys(allowed)) {
         }
     });
 
+    test("shows the logos of what is in the menu", async ({ page }) => {
+      await page.goto(`/${host}/templates/`);
+      const prompt = page.locator(".remark-prompt");
+      // Also when its words are hidden, this is the button's name.
+      const button = menuButton(prompt);
+      const logos = button.locator(".remark-prompt-icon");
+      const words = button.locator(".remark-prompt-menu-text");
+      for (const colorScheme of ["light", "dark"])
+        for (const forcedColors of ["none", "active"]) {
+          await page.emulateMedia({ colorScheme, forcedColors });
+          await expect(logos).toHaveCount(3);
+          const looks = await logos.evaluateAll((all) =>
+            all.map((node) => {
+              const { maskImage, backgroundImage, backgroundColor } =
+                getComputedStyle(node);
+              const behind = getComputedStyle(node.parentElement);
+              return {
+                image: maskImage === "none" ? backgroundImage : maskImage,
+                visible:
+                  maskImage === "none" ||
+                  backgroundColor !== behind.backgroundColor,
+              };
+            }),
+          );
+          expect(new Set(looks.map(({ image }) => image)).size).toBe(3);
+          for (const { image, visible } of looks) {
+            expect(image).toContain("url(");
+            expect(visible, `${colorScheme} ${forcedColors}`).toBe(true);
+          }
+        }
+      const width = async () => (await words.boundingBox()).width;
+      await page.setViewportSize({ width: 1280, height: 800 });
+      expect(await width()).toBeGreaterThan(20);
+      // On a phone, Copy, Claude and the menu share a row.
+      await page.setViewportSize({ width: 390, height: 800 });
+      expect(await width()).toBeLessThanOrEqual(1);
+      await expect(button).toBeVisible();
+      const tops = await prompt
+        .locator(".remark-prompt-actions > :is(button, form)")
+        .evaluateAll((all) =>
+          all.map((node) => {
+            const { top, height } = node.getBoundingClientRect();
+            return Math.round(top + height / 2);
+          }),
+        );
+      expect(tops).toHaveLength(3);
+      expect(Math.max(...tops) - Math.min(...tops)).toBeLessThanOrEqual(1);
+    });
+
     test("shows icons in the text color, or their own", async ({ page }) => {
       await page.goto(`/${host}/fences/`);
       const prompt = block(page, "Pick a service");

@@ -29,7 +29,24 @@
         <span class="remark-prompt-icon" style="--_icon: url(&#x22;/claude.svg&#x22;)" aria-hidden="true">
         </span>Claude</button>
     </form>
-    <button type="button" class="remark-prompt-menu" popovertarget="remark-prompt-0-menu">Open in</button>
+    <button type="button" class="remark-prompt-menu" popovertarget="remark-prompt-0-menu">
+      <span class="remark-prompt-menu-text">Open in</span>
+      <span class="remark-prompt-logos" aria-hidden="true">
+        <span data-logo="chatgpt">
+          <span class="remark-prompt-icon" aria-hidden="true">
+          </span>
+        </span>
+        <span data-logo="gemini">
+          <span class="remark-prompt-icon" aria-hidden="true" data-full-color="">
+          </span>
+        </span>
+        <span data-logo="grok">
+          <span class="remark-prompt-icon" aria-hidden="true">
+          </span>
+        </span>
+        <span>+1</span>
+      </span>
+    </button>
     <div class="remark-prompt-menu-list" id="remark-prompt-0-menu" popover="auto">
       <form class="remark-prompt-service" data-service="chatgpt" action="https://chatgpt.com/" method="get" target="_blank">
         <input type="hidden" name="prompt" value="Plan it.">
@@ -40,6 +57,18 @@
       <button type="button" class="remark-prompt-service" data-service="gemini" data-open-url="https://gemini.google.com/app" data-copied-message="Prompt copied. Paste it into Gemini." aria-label="Copy the prompt and open Gemini" title="Copy the prompt and open Gemini">
         <span class="remark-prompt-icon" aria-hidden="true" data-full-color="">
         </span>Gemini</button>
+      <form class="remark-prompt-service" data-service="grok" action="https://grok.com/" method="get" target="_blank">
+        <input type="hidden" name="q" value="Plan it.">
+        <button type="submit" aria-label="Open in Grok">
+          <span class="remark-prompt-icon" aria-hidden="true">
+          </span>Grok</button>
+      </form>
+      <form class="remark-prompt-service" data-service="cursor" action="https://cursor.com/link/prompt" method="get" target="_blank">
+        <input type="hidden" name="text" value="Plan it.">
+        <button type="submit" aria-label="Open in Cursor">
+          <span class="remark-prompt-icon" aria-hidden="true">
+          </span>Cursor</button>
+      </form>
     </div>
   </div>
   <div class="remark-prompt-status" role="status" data-failed-message="Couldn&#x27;t copy the prompt. Select and copy it from the Raw view.">

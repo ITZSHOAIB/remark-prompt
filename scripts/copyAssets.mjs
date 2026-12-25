@@ -17,7 +17,7 @@ for (const file of (await readdir(icons)).sort()) {
   const button =
     id === "copy" || id === "menu"
       ? `.remark-prompt-${id}`
-      : `.remark-prompt-service[data-service="${id}"]`;
+      : `:is(.remark-prompt-service[data-service="${id}"], [data-logo="${id}"])`;
   const image = (await read(file)).replace(/[%#<>"]/g, encodeURIComponent);
   rules.push(
     `${button} .remark-prompt-icon {\n  --_icon: url("data:image/svg+xml,${image}");\n}`,
