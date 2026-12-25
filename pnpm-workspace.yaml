@@ -1,6 +1,7 @@
 packages:
   - .
   - fixtures/*
+  - site
 
 minimumReleaseAge: 4320
 blockExoticSubdeps: true

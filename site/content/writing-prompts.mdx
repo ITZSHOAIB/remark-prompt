@@ -1,0 +1,146 @@
+---
+title: Writing prompts
+description: Put a prompt on any page with a code fence. The words on its first line choose the title, the buttons and the look.
+---
+
+## Start with a fence
+
+Write `prompt` where a code block has its language. That's all it needs:
+
+<Example label="The shortest prompt">
+
+````md
+```prompt
+Explain this page as if I were new to the project.
+```
+````
+
+</Example>
+
+A prompt can contain anything. `<PROJECT_NAME>`, `{var}` and HTML show as you wrote them, and can't break an MDX page.
+
+## Add a title, and start open
+
+`title` tells readers what the prompt does before they open it. `open` shows the prompt right away.
+
+<Example label="A title, already open">
+
+````md
+```prompt title="Review my pull request" open
+Review the changes on this branch.
+
+1. Look for **bugs** first.
+2. Then point out anything that is hard to read.
+```
+````
+
+</Example>
+
+## Choose the assistants
+
+Name the services you want, in the order you want them. Without any, the prompt uses the site's own list.
+
+<Example label="Your choice of assistants">
+
+````md
+```prompt title="Write a test" open cursor claude gemini
+Write a test for the function I selected.
+```
+````
+
+</Example>
+
+| Word | Opens |
+| --- | --- |
+| `claude` | Claude |
+| `chatgpt` | ChatGPT |
+| `cursor` | Cursor |
+| `github-copilot` | GitHub Copilot |
+| `grok` | Grok |
+| `copilot` | Microsoft Copilot |
+| `gemini` | Gemini |
+| `mistral` | Le Chat |
+| `perplexity` | Perplexity |
+
+The last four can't take a prompt in a link. Their button copies the prompt, opens the service, and tells the reader to paste it.
+
+A mistyped name doesn't stop your build. It prints a warning with the file, and the other buttons still show.
+
+## Put some in a menu
+
+Three buttons fit on a phone. When you offer more, set them up once for the whole site, and put the rest in a menu:
+
+<Example label="A menu of assistants">
+
+````md
+```prompt title="Plan a migration" open
+Plan how to move this project to TypeScript, in small steps.
+```
+````
+
+```js
+remarkPrompt({
+  buttons: ["copy", "claude", { menu: ["chatgpt", "cursor", "gemini"] }],
+});
+```
+
+</Example>
+
+For one prompt only, write `menu` on its first line. Everything after it goes in the menu, as in `claude menu chatgpt cursor`.
+
+## Change the look of one prompt
+
+Add a setting to the first line to make one prompt stand out. The others keep the site's look.
+
+<Example label="One prompt in its own theme" color="sun">
+
+````md
+```prompt title="Start here" open claude theme=card buttonsPosition=bottom
+Set up this project on my computer, and tell me what each step does.
+```
+````
+
+</Example>
+
+`theme` can be `card`, `line`, `minimal`, `terminal` or `default`. The other settings are in [the README](https://github.com/ITZSHOAIB/remark-prompt#settings-for-one-prompt).
+
+## Write a long prompt
+
+A long prompt shows its first lines and a "Show all" button, so it doesn't push the rest of your page away. Copy always copies all of it. `excerpt` sets how many lines show, when there are at least six more to hide:
+
+<Example label="A shortened prompt">
+
+````md
+```prompt title="Prepare a release" open claude excerpt=3
+Prepare the next release of this project.
+
+1. List what changed since the last tag.
+2. Pick the version number, and say why.
+3. Update the changelog in plain words.
+4. Check that the README matches the code.
+5. Run the tests, and stop if one fails.
+6. Build the package, and look at what is in it.
+7. Write the release notes.
+8. Show me everything before you publish.
+```
+````
+
+</Example>
+
+A link can only carry so much text. Above 8,000 characters, every service's button copies the prompt and opens the service without it, and the reader pastes it.
+
+## Use a directive instead
+
+If your site has [remark-directive](https://github.com/remarkjs/remark-directive), this works too:
+
+<Example label="The same, as a directive">
+
+````md
+:::prompt{title="Summarize" open chatgpt}
+Summarize **this page** in three bullets.
+:::
+````
+
+</Example>
+
+Use the fence in `.mdx` files. MDX reads the text inside a directive before the package does, so a `<NAME>` or `{var}` in it stops the build.

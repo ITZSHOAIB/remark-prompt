@@ -1,0 +1,335 @@
+@import "tailwindcss";
+@import "fumadocs-ui/css/neutral.css";
+@import "fumadocs-ui/css/preset.css";
+@import "rehype-code-group/styles.css";
+@import "remark-prompt/styles.css";
+
+/* Both fonts: SIL Open Font License, see /OFL.txt */
+@font-face {
+  font-family: "Bricolage Grotesque";
+  font-weight: 200 800;
+  font-display: swap;
+  src: url("../../demo/fonts/bricolage-grotesque.woff2") format("woff2");
+}
+@font-face {
+  font-family: "Familjen Grotesk";
+  font-weight: 400 700;
+  font-display: swap;
+  src: url("../../demo/fonts/familjen-grotesk.woff2") format("woff2");
+}
+
+:root {
+  --leaf: #b5e550;
+  --code: #16240a;
+  --color-fd-background: #f8faf3;
+  --color-fd-foreground: #1b2413;
+  --color-fd-muted: #eef3e2;
+  --color-fd-muted-foreground: #56624a;
+  --color-fd-popover: #f8faf3;
+  --color-fd-popover-foreground: #1b2413;
+  --color-fd-card: #eef3e2;
+  --color-fd-secondary: #e4ebd3;
+  --color-fd-border: #d9e0cb;
+  --color-fd-primary: #2f5a00;
+  --color-fd-accent: #e4ebd3;
+  --color-fd-accent-foreground: #1b2413;
+  --color-fd-ring: #2f5a00;
+  color-scheme: light;
+}
+.dark {
+  --code: #0c1011;
+  --color-fd-background: #14191a;
+  --color-fd-foreground: #eef0ea;
+  --color-fd-muted: #20282a;
+  --color-fd-muted-foreground: #a7b0a8;
+  --color-fd-popover: #14191a;
+  --color-fd-popover-foreground: #eef0ea;
+  --color-fd-card: #20282a;
+  --color-fd-secondary: #2b3437;
+  --color-fd-border: #323c3d;
+  --color-fd-primary: #b5e550;
+  --color-fd-accent: #2b3437;
+  --color-fd-accent-foreground: #eef0ea;
+  --color-fd-ring: #b5e550;
+  color-scheme: dark;
+}
+
+body {
+  font:
+    1.0625rem / 1.6 "Familjen Grotesk",
+    system-ui,
+    sans-serif;
+}
+:is(h1, h2, h3) {
+  font-family: "Bricolage Grotesque", system-ui, sans-serif;
+  font-weight: 800;
+  letter-spacing: -0.03em;
+  line-height: 1.02;
+  text-wrap: balance;
+}
+:is(a, button, summary):focus-visible {
+  outline: 3px solid var(--color-fd-ring);
+  outline-offset: 3px;
+}
+
+.bar {
+  display: flex;
+  align-items: center;
+  gap: 1.1rem;
+  height: 4rem;
+  padding: 0 1.25rem;
+  border-bottom: 1.5px solid var(--color-fd-border);
+  font-weight: 600;
+}
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin-right: auto;
+  font-weight: 700;
+  font-size: 1.15rem;
+}
+.find {
+  min-height: 2.6rem;
+  padding: 0 1rem;
+  border: 1.5px solid;
+  border-radius: 99px;
+  cursor: pointer;
+}
+@media (scripting: none) {
+  .find {
+    display: none;
+  }
+}
+
+.pages {
+  margin: 1rem 1.25rem 0;
+  border-radius: 12px;
+  background: var(--color-fd-muted);
+}
+.pages summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 3rem;
+  padding: 0 1rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+.pages summary::after {
+  width: 0.55rem;
+  height: 0.55rem;
+  border: solid;
+  border-width: 0 2.5px 2.5px 0;
+  rotate: 45deg;
+  translate: 0 -2px;
+  content: "";
+}
+.pages[open] summary::after {
+  rotate: 225deg;
+  translate: 0 2px;
+}
+.pages nav {
+  padding: 0 0.4rem 0.6rem;
+}
+.shell nav > strong {
+  display: block;
+  padding: 1rem 0.7rem 0.3rem;
+  font-weight: 700;
+  color: var(--color-fd-muted-foreground);
+}
+.shell nav:not(.around) > a {
+  display: block;
+  padding: 0.45rem 0.7rem;
+  border-radius: 9px;
+}
+.shell nav > a[aria-current] {
+  background: var(--leaf);
+  color: #16240a;
+  font-weight: 700;
+}
+.side {
+  display: none;
+}
+
+main {
+  min-width: 0;
+  padding: 1.8rem 1.25rem 4rem;
+}
+main > h1 {
+  font-size: clamp(2.6rem, 6vw, 4.2rem);
+}
+.lead {
+  max-width: 38rem;
+  margin: 1rem 0 1.6rem;
+  color: var(--color-fd-muted-foreground);
+  font-size: 1.25rem;
+  line-height: 1.45;
+}
+.prose {
+  max-width: none;
+  font-size: inherit;
+}
+.prose > :is(p, ul, ol, h2, figure, div:has(> table)) {
+  max-width: 44rem;
+}
+.prose h2 {
+  margin: 3.5rem 0 0.8rem;
+  font-weight: 800;
+  font-size: clamp(1.7rem, 3vw, 2.3rem);
+}
+.around {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.8rem 2rem;
+  margin-top: 3.5rem;
+  font-weight: 700;
+}
+.around a {
+  padding: 0.3rem 0;
+  border-bottom: 3px solid var(--leaf);
+}
+
+/* Code is light on dark, in both color schemes. */
+main figure.shiki {
+  border: 0;
+  background: var(--code);
+  color: #dfe9cf;
+}
+
+.chameleon {
+  position: relative;
+  z-index: 1;
+  width: 13.5rem;
+  aspect-ratio: 360 / 210;
+  margin: 0 1rem -0.55rem auto;
+}
+
+/* An example is a stage from edge to edge. The block takes on its colors, as it
+   would on a site with these. */
+.example {
+  --stage: light-dark(#e7f1d0, #1e2b14);
+  --pick: var(--leaf);
+  --color-fd-foreground: light-dark(#1b2413, #edf3e2);
+  --color-fd-primary: light-dark(#2f5a00, #b5e550);
+  --color-fd-border: light-dark(#b9cd90, #47592f);
+  --color-fd-popover: var(--stage);
+  --color-fd-popover-foreground: var(--color-fd-foreground);
+  --color-fd-muted: var(--stage);
+  --color-fd-secondary: var(--stage);
+  --color-fd-muted-foreground: var(--color-fd-foreground);
+  --tw-prose-body: var(--color-fd-foreground);
+  --tw-prose-headings: var(--color-fd-foreground);
+  --tw-prose-lead: var(--color-fd-foreground);
+  --tw-prose-links: var(--color-fd-foreground);
+  --tw-prose-bold: var(--color-fd-foreground);
+  --tw-prose-code: var(--color-fd-foreground);
+  --tw-prose-bullets: var(--color-fd-foreground);
+  --tw-prose-counters: var(--color-fd-foreground);
+  margin: 1.6rem -1.25rem;
+}
+.chameleon + .example {
+  margin-top: 0;
+}
+.example.blue {
+  --stage: light-dark(#e3e8ff, #181f4a);
+  --pick: light-dark(#2f45e0, #a9b5ff);
+  --picked: light-dark(#fff, #10163a);
+  --color-fd-foreground: light-dark(#161c45, #e9ecff);
+  --color-fd-primary: light-dark(#2f45e0, #a9b5ff);
+  --color-fd-border: light-dark(#b3bdf5, #414d94);
+}
+.example.sun {
+  --stage: light-dark(#fff0b8, #352a08);
+  --pick: #ffd21f;
+  --color-fd-foreground: light-dark(#2b2100, #fff3cf);
+  --color-fd-primary: light-dark(#5e4300, #ffd21f);
+  --color-fd-border: light-dark(#d6b95a, #6d5817);
+}
+.example .rehype-code-group {
+  margin: 0;
+  background: var(--stage);
+  color: var(--color-fd-foreground);
+}
+.example .rcg-tab-container {
+  gap: 0.2rem;
+  margin: 0;
+  padding: 0.6rem 0.6rem 0;
+  border: 0;
+  background: none;
+}
+.example .rcg-tab {
+  min-height: 2.6rem;
+  padding: 0 1rem;
+  border: 0;
+  border-radius: 10px;
+  color: inherit;
+  font-weight: 700;
+  font-size: 1rem;
+}
+.example .rcg-tab::after {
+  display: none;
+}
+.example .rcg-tab.active {
+  background: var(--pick);
+  color: var(--picked, #16240a);
+}
+.example .rcg-tab:focus-visible {
+  outline: 3px solid var(--color-fd-foreground);
+  outline-offset: -3px;
+}
+.example .rcg-block {
+  min-height: 11rem;
+  padding: 1.4rem 1.25rem 2rem;
+}
+.example .rcg-block > figure {
+  max-width: 42rem;
+  margin: 0;
+  box-shadow: none;
+}
+.example .remark-prompt {
+  max-width: 42rem;
+  margin: 0;
+}
+
+@media (min-width: 900px) {
+  .bar {
+    height: 4.6rem;
+    padding: 0 2rem;
+  }
+  .shell {
+    display: grid;
+    grid-template-columns: 15.5rem minmax(0, 1fr);
+    gap: 2.5rem;
+  }
+  .pages {
+    display: none;
+  }
+  .side {
+    display: block;
+    position: sticky;
+    top: 0;
+    align-self: start;
+    padding: 1.2rem 0 2rem 1.3rem;
+  }
+  main {
+    padding: 2.4rem 2rem 5rem 0;
+  }
+  .chameleon {
+    width: 16rem;
+    margin-bottom: -0.65rem;
+  }
+  .example {
+    margin-inline: 0 -2rem;
+  }
+  .example .rehype-code-group {
+    overflow: clip;
+    border-radius: 22px 0 0 22px;
+  }
+  .example .rcg-tab-container {
+    padding: 0.9rem 1.6rem 0;
+  }
+  .example .rcg-block {
+    padding: 1.6rem 2rem 2.4rem;
+  }
+}

@@ -20,6 +20,9 @@
       "!!fixtures/fumadocs/.next",
       "!!fixtures/fumadocs/.source",
       "!!fixtures/fumadocs/out",
+      "!!site/.next",
+      "!!site/.source",
+      "!!site/out",
       "!.vscode",
       "!**/*.tgz"
     ]

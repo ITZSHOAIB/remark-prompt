@@ -1,0 +1,24 @@
+{
+  "name": "@remark-prompt/fixture-docs",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "next build --webpack && node flatten.mjs",
+    "dev": "next dev --webpack"
+  },
+  "dependencies": {
+    "fumadocs-core": "16.19.7",
+    "fumadocs-mdx": "15.6.4",
+    "fumadocs-ui": "16.19.7",
+    "next": "16.4.6",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
+    "rehype-code-group": "2.0.1",
+    "remark-directive": "4.0.0",
+    "remark-prompt": "workspace:*"
+  },
+  "devDependencies": {
+    "@tailwindcss/postcss": "4.3.5",
+    "tailwindcss": "4.3.5"
+  }
+}

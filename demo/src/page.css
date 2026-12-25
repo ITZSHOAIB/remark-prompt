@@ -253,13 +253,19 @@ section.wrap:not(.hero),
 .bar {
   display: flex;
   align-items: center;
-  justify-content: space-between;
+  gap: 1.2rem;
   height: 3.25rem;
   font-weight: 600;
 }
 .bar a {
   padding-block: 0.6rem;
   text-decoration: none;
+}
+.bar a:first-child {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin-right: auto;
 }
 .hero {
   padding-bottom: 4.5rem;

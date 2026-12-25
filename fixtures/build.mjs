@@ -10,17 +10,21 @@ const caches = {
   docusaurus: [".docusaurus", "node_modules/.cache"],
   starlight: [".astro", "node_modules/.astro"],
   fumadocs: [".next", ".source"],
+  docs: [".next", ".source"],
 };
+// Our own docs. The others are sites made to test the package on.
+const folder = (host) => (host === "docs" ? "../site" : host);
 
 const outputs = {
   docusaurus: "docusaurus/build/",
   starlight: "starlight/dist/",
   fumadocs: "fumadocs/out/",
+  docs: "../site/out/",
 };
 
 async function build(host) {
   for (const cache of caches[host])
-    await rm(new URL(`${host}/${cache}`, import.meta.url), {
+    await rm(new URL(`${folder(host)}/${cache}`, import.meta.url), {
       recursive: true,
       force: true,
     });
@@ -48,6 +52,7 @@ for (const { host, code, output } of await Promise.all(
   Object.keys(caches).map(build),
 )) {
   assert.equal(code, 0, `${host} build`);
+  if (host === "docs") continue;
   assert.match(
     output,
     /\[remark-prompt\] .*fences\.mdx.* Unknown service "cursro"\./,
