@@ -78,6 +78,8 @@ describe("prompt fences", () => {
     expect(html).toContain(
       'action="https://claude.ai/new" method="get" target="_blank"',
     );
+    // Screen readers would announce an unnamed form before each button.
+    expect(html.match(/<form[^>]* role="none"/g)).toHaveLength(2);
     expect(html).toContain('<input type="hidden" name="q"');
     expect(html).toContain('action="https://cursor.com/link/prompt"');
     expect(html).toContain('<input type="hidden" name="text"');

@@ -183,6 +183,8 @@ const serviceAction = (
       {
         className: [classes.service],
         dataService: id,
+        // Screen readers would say "section" before the button.
+        role: "none",
         action: action.action,
         method: "get",
         target: "_blank",
