@@ -1,0 +1,73 @@
+---
+title: Icons and tooltips
+heading: Change the icons
+description: Use your own icons, turn them off, or show only icons with a tooltip that names each button.
+---
+
+Copy, the menu and every built-in assistant have an icon.
+
+## Icons only
+
+<Example label="Only icons">
+````md
+```prompt title="Shorten this text" open
+Make this half as long, and keep every fact.
+```
+````
+```js
+remarkPrompt({
+  buttons: ["copy", "claude", "chatgpt", "cursor"],
+  iconOnly: true,
+});
+```
+</Example>
+
+Hover over a button, or move to it with Tab, to see its name. Screen readers always get the full name.
+
+Touch screens have no hover, so keep the text on buttons people may not recognize. A list does that: `iconOnly: ["copy"]` hides the text of Copy only.
+
+## Your own icon
+
+<Example label="Your own icon">
+````md
+```prompt title="Shorten this text" open claude team
+Make this half as long, and keep every fact.
+```
+````
+```js
+remarkPrompt({
+  customServices: {
+    team: { label: "Team chat", url: "https://chat.example.com/" },
+  },
+  icons: {
+    claude: false,
+    team: { src: "/icon.svg", fullColor: true },
+  },
+});
+```
+</Example>
+
+- `false` removes the icon from one button.
+- An address alone, as in `team: "/icon.svg"`, draws the icon in the color of the text. `fullColor` keeps its own colors.
+- Start the address with `/`, `https:` or `data:image/`, and include your site's base path. An icon in the text color from another domain needs CORS headers.
+
+## No icons
+
+<Example label="No icons">
+````md
+```prompt title="Shorten this text" open
+Make this half as long, and keep every fact.
+```
+````
+```js
+remarkPrompt({ icons: false });
+```
+</Example>
+
+## Tooltips
+
+A tooltip shows on buttons with only an icon, and on those that copy the prompt before they open an assistant. Escape closes it. Color it with [two variables](/customize/colors#every-variable), or hide it with `.remark-prompt-tooltip { display: none; }`.
+
+## About the logos
+
+The logos are trademarks of their owners. They only show where a button goes, and don't mean that its owner endorses this package or your site. Some owners limit their use, such as [Anthropic](https://www.anthropic.com/legal/trademark-guidelines), [OpenAI](https://openai.com/brand/) and [Google](https://about.google/brand-resource-center/guidance/), so check their rules. The drawings come from [Lobe Icons](https://github.com/lobehub/lobe-icons) (MIT).

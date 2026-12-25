@@ -1,3 +1,4 @@
+import { readdir, readFile } from "node:fs/promises";
 import { AxeBuilder } from "@axe-core/playwright";
 import { expect, test } from "@playwright/test";
 
@@ -11,6 +12,14 @@ const pages = [
   "/docs/setup/rspress/",
   "/docs/setup/unified/",
   "/docs/writing-prompts/",
+  "/docs/customize/themes/",
+  "/docs/customize/colors/",
+  "/docs/customize/buttons/",
+  "/docs/customize/icons/",
+  "/docs/customize/layout/",
+  "/docs/customize/one-prompt/",
+  "/docs/customize/assistants/",
+  "/docs/customize/classes/",
 ];
 const address = "https://remark-prompt.sohab.dev";
 const still = { reducedMotion: "reduce" };
@@ -170,13 +179,17 @@ test.describe("docs site", () => {
 
   test("a mistake in an example stops the build", async () => {
     const { default: remarkExample } = await import("../site/lib/example.mjs");
-    const build = (meta, config) => {
-      const code = (value) => ({ type: "code", value });
+    const build = (meta, config, css) => {
+      const code = (value, lang) => ({ type: "code", lang, value });
       const node = {
         type: "mdxJsxFlowElement",
         name: "Example",
         attributes: [{ type: "mdxJsxAttribute", name: "label", value: "Mine" }],
-        children: [code("written"), ...(config ? [code(config)] : [])],
+        children: [
+          code("written", "md"),
+          ...(config ? [code(config, "js")] : []),
+          ...(css ? [code(css, "css")] : []),
+        ],
       };
       const parsed = {
         type: "root",
@@ -192,6 +205,64 @@ test.describe("docs site", () => {
     expect(() => build("", 'remarkPrompt({ services: ["nope"] });')).toThrow(
       /nope/,
     );
+    const style = (css) => build("", "", css);
+    expect(style('@import "remark-prompt/themes/card.css";')).toContain(
+      "--remark-prompt-shadow",
+    );
+    expect(() => style('@import "remark-prompt/themes/crad.css";')).toThrow(
+      /Mine.*crad/,
+    );
+    expect(() => style(":root { --remark-prompt-raduis: 0px; }")).toThrow(
+      /Mine.*raduis/,
+    );
+  });
+
+  test("an example's CSS changes its own block, and no other", async ({
+    page,
+  }) => {
+    await page.goto("/docs/customize/themes/");
+    const block = (name) =>
+      page.locator(`.example:has([aria-label="${name}"]) .remark-prompt`);
+    await expect(block("Card")).toHaveCSS("border-radius", "16px");
+    await expect(block("Terminal")).toHaveCSS("border-radius", "0px");
+    // The one above it, with a change of its own.
+    await expect(block("Card, less round")).toHaveCSS("border-radius", "8px");
+    const card = example(page, "Card, less round");
+    await card.getByRole("tab", { name: "CSS" }).click();
+    await expect(card.getByRole("tabpanel")).toContainText(
+      '@import "remark-prompt/themes/card.css";',
+    );
+  });
+
+  test("every way to customize a prompt has an example", async () => {
+    const folder = new URL("../site/content/customize/", import.meta.url);
+    const text = async (url) => (await readFile(url, "utf8")).toString();
+    const written = (
+      await Promise.all(
+        (await readdir(folder)).map((file) => text(new URL(file, folder))),
+      )
+    ).join("\n");
+    const examples = [
+      ...written.matchAll(/<Example[\s\S]*?<\/Example>/g),
+    ].join();
+    for (const setting of [
+      ..."buttons menu icons iconOnly fullColor buttonsPosition views".split(
+        " ",
+      ),
+      ..."excerpt customServices maxLength classes".split(" "),
+    ])
+      expect(examples, setting).toMatch(new RegExp(`\\b${setting}: `));
+    for (const theme of ["card", "line", "minimal", "terminal"])
+      expect(examples).toContain(`themes/${theme}.css`);
+    const { settingNames } = await import("../dist/core/settings.js");
+    const fences = examples.match(/^(```|:::)prompt.*/gm).join();
+    for (const name of [...settingNames, "class"])
+      expect(fences).toContain(` ${name}`);
+    const styles = await text(new URL("../dist/styles.css", import.meta.url));
+    for (const [variable] of styles.matchAll(/--remark-prompt-[a-z-]+/g))
+      expect(written).toContain(`\`${variable}\``);
+    // The old home of all this.
+    expect(written).not.toContain("remark-prompt#");
   });
 
   test("search finds a page without a server", async ({ page }) => {

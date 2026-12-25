@@ -1,0 +1,47 @@
+---
+title: Buttons and menu
+heading: Choose the buttons
+description: Decide which buttons every prompt shows, in what order, and which go in a menu.
+---
+
+`buttons` lists every button, in order. It goes in the plugin's options, so it changes the whole site.
+
+## Put some in a menu
+
+<Example label="A menu for the rest">
+````md
+```prompt title="Review my code" open
+Review the changes on this branch, bugs first.
+```
+````
+```js
+remarkPrompt({
+  buttons: ["copy", "claude", { menu: ["chatgpt", "cursor", "gemini"] }],
+});
+```
+</Example>
+
+There can be one menu. It works by keyboard and without JavaScript, and closes with Escape.
+
+## Change the order, or hide Copy
+
+What you list is what shows. Move `"copy"` to put it somewhere else, or leave it out:
+
+<Example label="Without Copy">
+````md
+```prompt title="Review my code" open
+Review the changes on this branch, bugs first.
+```
+````
+```js
+remarkPrompt({ buttons: ["cursor", "claude", "chatgpt"] });
+```
+</Example>
+
+Assistants that can't take a prompt in a link still copy it when they open, even without a Copy button.
+
+## Good to know
+
+- `services: ["claude"]` is short for `buttons: ["copy", "claude"]`. Use one or the other.
+- A prompt that names assistants on its first line uses those instead of the site's list. Copy stays where the site has it, unless the prompt names `copy` too.
+- [Writing prompts](/writing-prompts#choose-the-assistants) lists every assistant. You can also [add your own](/customize/assistants).

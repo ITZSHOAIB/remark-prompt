@@ -1,0 +1,75 @@
+---
+title: One prompt
+heading: Change one prompt
+description: Give a single prompt its own theme, layout and classes, right on its first line. The rest keep the site's look.
+---
+
+Write the settings after `prompt`, in any order. What you leave out stays as the site has it.
+
+<Example label="A look of its own">
+````md
+```prompt title="Start here" open claude theme=card views=prompt buttonsPosition=bottom
+Set up this project on my computer, and tell me what each step does.
+```
+````
+</Example>
+
+## Every setting
+
+| Setting | Values |
+| --- | --- |
+| `theme` | `card`, `line`, `minimal`, `terminal`, or `default` for the look without a theme |
+| `views` | `prompt`, `raw`, or both in order, as in `views=raw,prompt` |
+| `buttonsPosition` | `top` or `bottom` |
+| `excerpt` | How many lines of a long prompt show, or `false` for all of it |
+| `iconOnly` | On its own, hides the text of buttons with an icon. `iconOnly=false` shows it |
+| `class` | Your own classes, as in `class="promo wide"` |
+
+The title, `open` and the assistants are in [Writing prompts](/writing-prompts).
+
+## Short, with only icons
+
+<Example label="Small and quiet">
+````md
+```prompt title="Tidy my notes" open theme=line iconOnly excerpt=3
+Turn these notes into a page others can follow.
+
+- Start with what it is for
+- Group what belongs together
+- Turn long sentences into lists
+- Explain every short form once
+- Keep all names and numbers
+- Mark anything you are unsure of
+- Leave out what is said twice
+- End with what to do next
+```
+````
+</Example>
+
+## Your own class
+
+A class lets your CSS reach one prompt:
+
+<Example label="With a class">
+````md
+```prompt title="Try the new editor" open class="promo"
+Show me what changed in the new editor.
+```
+````
+```css
+.promo {
+  --remark-prompt-line: 6px;
+  --remark-prompt-header-background: light-dark(#d3e8a4, #33481f);
+}
+```
+</Example>
+
+## In a directive
+
+The same settings go in the braces, as in `:::prompt{title="Start here" theme=card .promo}`. There, `.promo` is short for `class="promo"`.
+
+A wrong value, such as `theme=crad`, doesn't stop your build. It prints a warning, and the prompt keeps the site's setting.
+
+## What wins
+
+A theme on one prompt replaces the site's theme, and wins over variables you set on `:root`. Variables you set on `.remark-prompt`, or on a class of that prompt, still win over it.

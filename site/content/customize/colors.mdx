@@ -1,0 +1,69 @@
+---
+title: Colors and shape
+heading: Make it your own
+description: Change the colors, corners, borders and spacing of every prompt with CSS variables.
+---
+
+The block picks up your site's colors by itself. To change something, set a variable in your site's CSS.
+
+## Your brand color
+
+<Example label="A brand color">
+````md
+```prompt title="Plan a release" open
+List what is left to do before the next release.
+```
+````
+```css
+:root {
+  --remark-prompt-accent: light-dark(#9d174d, #f9a8d4);
+  --remark-prompt-copy-background: #9d174d;
+  --remark-prompt-copy-color: #fff;
+}
+```
+</Example>
+
+`light-dark()` takes a color for light mode and one for dark. It needs `color-scheme` on your site, which most docs themes set.
+
+## Your own theme
+
+Set a few together, such as borders, corners and spacing, and you have a theme:
+
+<Example label="A theme of your own">
+````md
+```prompt title="Plan a release" open
+List what is left to do before the next release.
+```
+````
+```css
+:root {
+  --remark-prompt-border-width: 2px;
+  --remark-prompt-border: currentColor;
+  --remark-prompt-radius: 1.5rem;
+  --remark-prompt-button-radius: 99rem;
+  --remark-prompt-space: 1.5rem;
+  --remark-prompt-copy-background: #1d4ed8;
+  --remark-prompt-copy-color: #fff;
+}
+```
+</Example>
+
+## Every variable
+
+Give every size a unit, even `0px`.
+
+- **The accent, for Copy, the open view and the focus outline:** `--remark-prompt-accent`
+- **The block:** `--remark-prompt-background`, `--remark-prompt-border`, `--remark-prompt-border-width`, `--remark-prompt-radius`, `--remark-prompt-shadow`, `--remark-prompt-space`
+- **The title and buttons:** `--remark-prompt-header-background`, `--remark-prompt-font`, and `--remark-prompt-divider` for the line under them
+- **A line down the side:** `--remark-prompt-line` for its width, `--remark-prompt-line-color`
+- **Copy:** `--remark-prompt-copy-background`, `--remark-prompt-copy-color`
+- **The other buttons:** `--remark-prompt-button-background`, `--remark-prompt-button-border`, `--remark-prompt-button-color`, and `--remark-prompt-button-radius` for all of them
+- **The menu:** `--remark-prompt-menu-background`, `--remark-prompt-menu-color`
+- **The tooltip:** `--remark-prompt-tooltip-background`, `--remark-prompt-tooltip-color`
+
+## Check the contrast
+
+The colors we pick are easy to read. When you set your own, check these pairs in light and dark:
+
+- **At least 4.5 to 1:** the text of Copy, the other buttons, the menu and the tooltip, each on its own background, and your site's text on the block and its header.
+- **At least 3 to 1:** your accent on the page.
