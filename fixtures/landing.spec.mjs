@@ -7,10 +7,11 @@ const sizes = [
   [1280, 800],
   [390, 844],
 ];
-const readme = readFileSync(
-  new URL("../README.md", import.meta.url),
-  "utf8",
-).replaceAll("\r\n", "\n");
+const docs = (page) =>
+  readFileSync(
+    new URL(`../site/content/${page}.mdx`, import.meta.url),
+    "utf8",
+  ).replaceAll("\r\n", "\n");
 const demoPage = readFileSync(
   new URL("content/index.md", import.meta.url),
   "utf8",
@@ -294,12 +295,14 @@ test.describe("landing page", () => {
     expect(width).toBeLessThan(60);
   });
 
-  test("matches the README on services and setup", async ({ page }) => {
+  test("matches the docs on assistants and setup", async ({ page }) => {
     await page.goto("/");
     // Every generated part is in place.
     expect(await page.content()).not.toContain("<!--");
     const text = await page.locator("main").evaluate((e) => e.textContent);
-    const table = readme.split("### Long prompts")[0].split("| Id |")[1];
+    const table = docs("reference")
+      .split("\n## Assistants\n")[1]
+      .split("\n## ")[0];
     const services = [...table.matchAll(/^\| `([\w-]+)` \| ([^|]+) \|/gm)];
     // The heading says "Nine", so change it when this fails.
     expect(services).toHaveLength(9);
@@ -311,10 +314,23 @@ test.describe("landing page", () => {
       });
       await expect(row, id).toContainText(label.trim());
     }
-    const setup = readme.split("## Setup\n")[1].split("## Services\n")[0];
-    const code = [...setup.matchAll(/^```\w+\n([\s\S]*?)^```$/gm)];
-    expect(code.length).toBeGreaterThan(6);
-    for (const [, snippet] of code) expect(text).toContain(snippet.trim());
+    for (const name of [
+      "docusaurus",
+      "starlight",
+      "fumadocs",
+      "nextra",
+      "rspress",
+      "unified",
+    ]) {
+      const code = [
+        ...docs(`setup/${name}`).matchAll(/^```.+\n([\s\S]*?)^```$/gm),
+      ];
+      expect(code.length, name).toBeGreaterThan(1);
+      for (const [, snippet] of code) expect(text).toContain(snippet.trim());
+      await expect(page.locator(`a[href="/docs/setup/${name}/"]`)).toHaveCount(
+        1,
+      );
+    }
   });
 
   test("shortens the setup prompt, and copies all of it", async ({ page }) => {

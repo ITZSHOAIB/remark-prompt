@@ -1,6 +1,6 @@
 // Builds the start page and the 404 page from demo/ into demo-dist/. Every
 // prompt block on them is made here by the built package, and the setup steps
-// and the list of services come from the README, so they can't fall behind it.
+// and the list of assistants come from the docs, so they can't fall behind them.
 import { readFile } from "node:fs/promises";
 import { fileURLToPath } from "node:url";
 import rehypeStringify from "rehype-stringify";
@@ -69,44 +69,38 @@ async function render(markdown, options) {
   return html.replaceAll("remark-prompt-0", `prompt-${blocks++}`);
 }
 
-const repository = "https://github.com/ITZSHOAIB/remark-prompt";
 const snippet = (code, name = "Copy the code") =>
   `<div class="snippet"><pre tabindex="0"><code>${escapeHtml(code)}</code></pre><button type="button" class="copy needs-js" aria-label="${name}">Copy</button></div>`;
 
-async function setups(readme) {
-  const sections = between(readme, "## Setup\n", "\n## Services\n")
-    .split("\n### ")
-    .slice(1);
-  return Object.fromEntries(
-    await Promise.all(
-      sections.map(async (section) => {
-        const [name] = section.split("\n", 1);
-        const text = section
-          .slice(name.length)
-          .replace(/^> \[!\w+\]\n/gm, "")
-          .replaceAll("](#", `](${repository}#`);
-        const html = String(
-          await unified()
-            .use(remarkParse)
-            .use(remarkRehype)
-            .use(rehypeStringify)
-            .process(text),
-        );
-        return [
-          name,
-          html.replace(
-            /<pre><code[^>]*>([\s\S]*?)\n<\/code><\/pre>/g,
-            '<div class="snippet"><pre tabindex="0"><code>$1</code></pre><button type="button" class="copy needs-js" aria-label="Copy the code">Copy</button></div>',
-          ),
-        ];
-      }),
-    ),
+/** The steps of a setup page. The rest of it is a click away. */
+async function setup(name, level) {
+  const page = await read(`../site/content/setup/${name}.mdx`);
+  const steps = page
+    .replace(/^---\n.*?\n---\n/s, "")
+    .split(/^## (?:Directives|See it running)$/m)[0]
+    .replace(/^## /gm, `${"#".repeat(level)} `)
+    .replace(
+      /^```\w+ title="(.+)"$/gm,
+      (fence, file) => `\`${file}\`:\n\n${fence}`,
+    )
+    .replace(/\]\(\/([^)#]*)/g, "](/docs/$1/");
+  const html = String(
+    await unified()
+      .use(remarkParse)
+      .use(remarkRehype)
+      .use(rehypeStringify)
+      .process(steps),
+  ).replace(
+    /<pre><code[^>]*>([\s\S]*?)\n<\/code><\/pre>/g,
+    '<div class="snippet"><pre tabindex="0"><code>$1</code></pre><button type="button" class="copy needs-js" aria-label="Copy the code">Copy</button></div>',
   );
+  return `${html}<p><a href="/docs/setup/${name}/">Full setup guide</a></p>`;
 }
 
-async function services(readme) {
+async function services() {
+  const reference = await read("../site/content/reference.mdx");
   const rows = [
-    ...between(readme, "| Id |", "### Long prompts").matchAll(
+    ...between(reference, "\n## Assistants\n", "\n## ").matchAll(
       /^\| `([\w-]+)` \| ([^|]+) \| ([^|]+) \|$/gm,
     ),
   ];
@@ -125,9 +119,7 @@ async function services(readme) {
 }
 
 async function parts() {
-  const readme = await read("../README.md");
-  const setup = await setups(readme);
-  const { filled, copied } = await services(readme);
+  const { filled, copied } = await services();
   // Without the names of services, so that the setting decides the buttons.
   const plain = written.hero.replace(" claude cursor", "");
   const looks = await Promise.all(
@@ -146,12 +138,12 @@ async function parts() {
     "editor-block": await render(written.editor),
     "services-filled": filled,
     "services-copied": copied,
-    "setup-docusaurus": setup.Docusaurus,
-    "setup-starlight": setup["Astro and Starlight"],
-    "setup-fumadocs": setup.Fumadocs,
-    "setup-nextra": setup.Nextra,
-    "setup-rspress": setup.Rspress,
-    "setup-unified": setup["Any unified pipeline"],
+    "setup-docusaurus": await setup("docusaurus", 4),
+    "setup-starlight": await setup("starlight", 4),
+    "setup-fumadocs": await setup("fumadocs", 4),
+    "setup-nextra": await setup("nextra", 3),
+    "setup-rspress": await setup("rspress", 3),
+    "setup-unified": await setup("unified", 3),
     "look-blocks": looks.join(""),
     "look-themes": themes
       .map(

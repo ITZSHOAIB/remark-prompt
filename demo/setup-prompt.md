@@ -4,7 +4,7 @@ Add the remark-prompt plugin to this docs site, so I can write prompt blocks in 
 **Find out first**
 
 1. Look at the config files and find the docs framework: Docusaurus, Astro or Starlight, Fumadocs, Nextra, Rspress, or a plain unified pipeline.
-2. Read the setup for that framework at https://github.com/ITZSHOAIB/remark-prompt#setup and follow it exactly.
+2. Find the setup page for that framework in https://remark-prompt.sohab.dev/llms.txt, read it, and follow it exactly.
 
 **Set it up**
 

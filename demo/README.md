@@ -8,8 +8,8 @@ from [site](../site/) under `/docs/`.
 parts marked `<!-- name -->` in [index.html](index.html):
 
 - Every prompt block is made by the built package.
-- The setup steps and the list of services come from the main
-  [README](../README.md), so change them there.
+- The setup steps and the list of assistants come from the
+  [docs](../site/content/), so change them there.
 - The settings a visitor can copy are the ones that made the block beside them.
 
 After a full build, `node fixtures/landing.mjs` rebuilds only this page, but empties
@@ -34,7 +34,7 @@ Once, in the Cloudflare dashboard:
    The page shows features that `0.1.0` doesn't have. Add it here before
    creating any DNS record by hand, or the address shows a 522 error.
 6. Optional: under Settings > Build > Build watch paths, include `demo/*`,
-   `fixtures/*`, `site/*`, `src/*`, `README.md`, `package.json` and `pnpm-lock.yaml`, so other changes
+   `fixtures/*`, `site/*`, `src/*`, `package.json` and `pnpm-lock.yaml`, so other changes
    don't start a build.
 
 Each pull request then gets its own preview address.
