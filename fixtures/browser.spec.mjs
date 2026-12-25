@@ -1323,13 +1323,15 @@ for (const host of Object.keys(allowed)) {
         ]) {
           const label = viewLabel(prompt, name);
           await label.scrollIntoViewIfNeeded();
-          const { x, y, width, height } = await label.boundingBox();
-          for (const left of [2, width / 2, width - 2]) {
+          for (const part of ["start", "middle", "end"]) {
             await prompt
               .getByRole("radio", { name: name === "Raw" ? "Prompt" : "Raw" })
               .evaluate((radio) => {
                 radio.checked = true;
               });
+            // Measured now, because the selected view's bold name is wider.
+            const { x, y, width, height } = await label.boundingBox();
+            const left = { start: 2, middle: width / 2, end: width - 2 }[part];
             await page.mouse.click(x + left, y + height / 2);
             await checkViews(prompt, view);
           }
