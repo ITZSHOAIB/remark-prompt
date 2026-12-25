@@ -1,6 +1,13 @@
 const icon = (path) =>
   `data:image/svg+xml,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="${path}" stroke="#07f" stroke-width="3"/></svg>`)}`;
 
+const parts = [
+  ...["root", "title", "views", "view", "viewPreview", "viewMarkdown"],
+  ...["preview", "source", "actions", "copy", "service", "menu", "menuList"],
+  ...["icon", "status", "details", "body", "long", "more"],
+  ...["showAll", "showLess"],
+];
+
 // Exercise a configured default different from the package defaults.
 export const promptOptions = {
   buttons: ["copy", "cursor"],
@@ -9,6 +16,7 @@ export const promptOptions = {
     "fixture-link": { src: icon("M4 4l16 16"), fullColor: true },
   },
   iconOnly: ["fixture-custom"],
+  classes: Object.fromEntries(parts.map((part) => [part, `own-${part}`])),
   customServices: {
     "fixture-custom": {
       label: "Fixture assistant",

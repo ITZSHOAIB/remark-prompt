@@ -46,6 +46,12 @@ const height = (node: Nodes, columns: number): number => {
   }
 };
 
+/** What is wrong with a number of lines, if anything. */
+export const excerptProblem = (lines: unknown): string | undefined =>
+  lines === false || (Number.isInteger(lines) && Number(lines) > 0)
+    ? undefined
+    : "use a whole number of lines, or false.";
+
 /**
  * Whether to shorten this content to `lines`. Decided from its length while the
  * site is built, so the page doesn't move as it loads.

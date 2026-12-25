@@ -32,7 +32,9 @@ Use a `prompt` fence. Everything on the fence line after `prompt` is optional:
 | `title="…"` | Summary text. Defaults to "Prompt". |
 | `open` | Starts expanded. |
 | a service id, such as `claude` or `gemini` | The "Open in" buttons to show, in order. See [Services](#services). Defaults to the site's [buttons](#buttons-and-the-menu). |
+| `copy` | Puts Copy in this place among the services, as in `claude copy cursor`. Without it, Copy stays where the site has it. On its own, it is the only button. |
 | `menu` | Puts the services after it in a drop-down menu, as in `claude menu chatgpt cursor`. |
+| `theme`, `views`, `class` and others | The look and layout of this prompt. See [Settings for one prompt](#settings-for-one-prompt). |
 
 ### `:::prompt` directives
 
@@ -50,6 +52,37 @@ A `[label]` works as the title too: `:::prompt[Summarize]`.
 > **Prefer the fence in `.mdx` files.** MDX parses a directive's body as MDX before any plugin runs. A body containing `<NAME>` or `{var}` fails the build, and no plugin can prevent that. Some frameworks also compile `.mdx` a second time without your plugins: Nextra in dev, and Rspress for its `llms.txt` output (on by default). In both, even a clean `:::prompt{…}` fails. Fences are safe everywhere.
 >
 > Docusaurus parses `.md` files as MDX too, unless you set `markdown: { format: "detect" }`.
+
+### Settings for one prompt
+
+Give a prompt its own look and layout on the fence line. Everything you leave out stays as the site has it:
+
+````md
+```prompt title="Start here" open claude theme=card views=prompt buttonsPosition=bottom
+Set up **Acme Mail** in this project, and send a test email.
+```
+````
+
+![A prompt in the Card theme with its buttons below, after one with the site's look](docs/images/one-prompt.png)
+
+| Setting | Values |
+| --- | --- |
+| `theme` | `card`, `line`, `minimal`, `terminal`, or `default` for the look without a theme. There is nothing to import. See [Themes](#themes). |
+| `views` | `prompt`, `raw`, or both in order, as in `views=raw,prompt`. See [Layout](#layout). |
+| `buttonsPosition` | `top` or `bottom`. |
+| `excerpt` | How many lines of a long prompt show, or `false` for all of it. See [Shortened prompts](#shortened-prompts). |
+| `iconOnly` | On its own, hides the text of every button that has an icon. `iconOnly=false` shows it. |
+| `class` | Your own classes, as in `class="promo wide"`, to [style](#your-own-css) in your CSS. |
+
+They work the same in a directive, where `{.promo}` is short for `class="promo"`:
+
+```md
+:::prompt{title="Start here" theme=card views=raw,prompt .promo}
+Set up **Acme Mail** in this project.
+:::
+```
+
+A wrong value, such as `theme=crad`, doesn't stop the build. It prints a warning, and the prompt keeps the site's setting.
 
 ## Setup
 
@@ -248,7 +281,7 @@ Explain this page.
 
 - `url` must be `http` or `https`, with at most one `{prompt}`, and not in the host.
 - In a query, `{prompt}` must be a whole value (`?q={prompt}`), not part of one (`?q=ask-{prompt}`).
-- Ids use letters, digits, `-` and `_`. `copy`, `menu`, `open` and `title` are reserved.
+- Ids use letters, digits, `-` and `_`. `copy`, `menu`, `open`, `title`, `class` and the [settings for one prompt](#settings-for-one-prompt) are reserved.
 - `maxLength` is the longest prompt the link may carry, in URL-encoded characters. The default is 8,000; see [Long prompts](#long-prompts).
 - Above the limit, the service opens at `url` without the prompt: its query value or the whole fragment is dropped. A template with `{prompt}` in the path opens the site's root.
 - A bad template fails the build and names the service.
@@ -265,7 +298,7 @@ remarkPrompt({
 
 - Leave out `"copy"` to hide Copy. Services that need the prompt copied still copy it, and so does any service when the prompt is [too long](#long-prompts).
 - Use `buttons` or `services`, not both. `services: ["claude"]` is short for `buttons: ["copy", "claude"]`.
-- A prompt that names services replaces the site's list. Copy stays first, last or hidden, as on the site.
+- A prompt that names services replaces the site's list. Copy stays first, last or hidden, as on the site, unless the prompt names `copy` too.
 - The menu closes when the reader picks a service, clicks outside it or presses Escape, and it opens without JavaScript. Browsers without [popovers](https://developer.mozilla.org/docs/Web/API/Popover_API) show its buttons in the row.
 
 ### Icons and logos
@@ -341,6 +374,7 @@ remarkPrompt({
   excerpt: 12, // lines of a long prompt to show, or `false` for all; see Shortened prompts
   buttonsPosition: "top", // or "bottom"; see Layout
   views: ["prompt", "raw"], // the first one opens first; see Layout
+  classes: {}, // add your own classes to any part; see Your own classes
   customServices: {}, // add services or replace presets; see Services
   labels: {
     title: "Prompt",
@@ -436,6 +470,8 @@ To adjust a theme, set any variable from the table above. Your settings win over
 }
 ```
 
+A theme that [one prompt](#settings-for-one-prompt) picks with `theme=card` is stronger. It replaces the site's theme, and wins over what you set on `:root` for the variables that themes use. What you set on `.remark-prompt`, or on a class of that prompt, still wins.
+
 Keep them outside `@layer`, because CSS in a layer always loses to CSS that isn't in one.
 
 A theme is only a list of those variables, so you can make your own the same way. This one has a thick border and a solid Copy button in your colors:
@@ -450,6 +486,29 @@ A theme is only a list of those variables, so you can make your own the same way
 }
 ```
 
+### Your own classes
+
+To use classes your site already has, such as those of a design system, add them to any part:
+
+```ts
+remarkPrompt({
+  classes: {
+    copy: "btn btn-primary",
+    service: "btn",
+    title: "font-display",
+  },
+});
+```
+
+- The parts are `root`, `details`, `title`, `body`, `views`, `view`, `viewPreview`, `viewMarkdown`, `preview`, `source`, `long`, `more`, `showAll`, `showLess`, `actions`, `copy`, `service`, `menu`, `menuList`, `icon` and `status`. An unknown one stops the build. [Your own CSS](#your-own-css) says what each one is.
+- Our classes stay. Yours win for colors, padding, corners and text size if your CSS loads after ours.
+- `service`, `more` and `view` go on what your readers click: the button or link, "Show all", and the name of the view.
+- **Tailwind 4** puts its classes in a layer, and CSS in a layer loses to ours. Add `!` to each one, as in `copy: "bg-blue-700! text-white!"`. Tailwind must also see the file they are written in, so add it with `@source` if it is outside your site's code.
+- A shortened prompt keeps the space at its sides. To change that, use `body` or `--remark-prompt-space`.
+- If your site colors every link on hover, as Docusaurus does, that also wins over your class on a service that is a link. Set the color for `:hover` too.
+
+For one prompt, use [`class`](#settings-for-one-prompt) on the fence line.
+
 ### Your own CSS
 
 For anything else, style the parts themselves, or leave out the stylesheet and write your own. The parts are:
@@ -457,9 +516,10 @@ For anything else, style the parts themselves, or leave out the stylesheet and w
 - `.remark-prompt-details`, `.remark-prompt-title` and `.remark-prompt-body`
 - `.remark-prompt-views`, `.remark-prompt-preview`, `.remark-prompt-source`
 - `.remark-prompt-long`, on a view that opens shortened. `[data-narrow]` marks one that is long only on a phone
-- `.remark-prompt-more`, a `<details>` around the "Show all" button, with its two texts in `.remark-prompt-show-all` and `.remark-prompt-show-less`. Style the button as `.remark-prompt .remark-prompt-more > summary`
+- `.remark-prompt-more`, a `<details>` around the "Show all" button, with its two texts in `.remark-prompt-show-all` and `.remark-prompt-show-less`. Style the button as `.remark-prompt-more > summary`
 - `.remark-prompt-view`, `.remark-prompt-view-preview` and `.remark-prompt-view-markdown`, the switch's radio buttons. They are visually hidden, so style the label after each one instead
 - `.remark-prompt[data-buttons="bottom"]`, a block with its buttons below the prompt
+- `.remark-prompt[data-prompt-theme="card"]`, a block that picked its own theme
 - `.remark-prompt-actions`, `.remark-prompt-copy` (`[data-copied]` for two seconds after a copy), `.remark-prompt-service` (a form, a link, or a button, by service). Each has a `data-service` with its id, so `[data-service="claude"]` styles one
 - `.remark-prompt-menu`, `.remark-prompt-menu-list` and `.remark-prompt-icon`
 - `.remark-prompt-tooltip`, at the end of the page and only while it shows

@@ -27,6 +27,7 @@ for (const name of [
   "markdown.md",
   "fences.mdx",
   "long.mdx",
+  "settings.md",
   // Docusaurus and Fumadocs leave out which view is checked in `.md` files.
   ...Object.keys(layouts).map((layout) => `${layout}.md`),
 ]) {

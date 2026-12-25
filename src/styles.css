@@ -157,7 +157,7 @@
   flex: 1 0 100%;
 }
 /* Hiding it while empty would stop screen readers announcing it. */
-.remark-prompt-status:not(:empty) {
+.remark-prompt-status:where(:not(:empty)) {
   padding: 0 var(--_space) 0.625rem;
   background: var(--_header);
   font-family: var(--_font, inherit);
@@ -187,13 +187,13 @@
   border-top: var(--remark-prompt-divider, 1px) solid var(--_border);
 }
 
-/* The buttons. */
+/* The buttons. Their looks are as weak as one class, so that a class of your own
+   wins if it loads later. */
 .remark-prompt-service {
   margin: 0;
 }
-.remark-prompt-actions button,
-.remark-prompt-actions a,
-.remark-prompt .remark-prompt-more > summary {
+.remark-prompt-actions :where(button, a),
+.remark-prompt-more > :where(summary) {
   position: relative;
   box-sizing: border-box;
   display: inline-flex;
@@ -216,17 +216,11 @@
     background-color 0.15s,
     border-color 0.15s;
 }
-.remark-prompt-actions button:hover,
-.remark-prompt-actions a:hover,
-.remark-prompt .remark-prompt-more > summary:hover {
-  border-color: currentColor;
-  text-decoration: none;
-}
 .remark-prompt-actions button:active,
 .remark-prompt-actions a:active {
   transform: translateY(1px);
 }
-.remark-prompt-actions .remark-prompt-copy {
+:where(.remark-prompt-actions) .remark-prompt-copy {
   border-color: var(--_accent);
   background: var(
     --remark-prompt-copy-background,
@@ -235,8 +229,20 @@
   color: var(--remark-prompt-copy-color, inherit);
   font-weight: 600;
 }
-.remark-prompt-actions .remark-prompt-copy:hover {
+.remark-prompt-actions :where(button, a):where(:hover),
+.remark-prompt-more > :where(summary:hover) {
+  border-color: currentColor;
+}
+.remark-prompt-copy:where(:hover) {
   box-shadow: 0 0 0 1px var(--_accent);
+}
+/* Sites color and underline links, some only on hover. Ours look like buttons,
+   and only a link with a class of yours leaves its color to you. */
+.remark-prompt-actions a:hover {
+  text-decoration: none;
+}
+.remark-prompt-actions a[class="remark-prompt-service"] {
+  color: var(--remark-prompt-button-color, inherit);
 }
 /* A tick takes the place of "Copy", so the button keeps its size. */
 .remark-prompt-copy[data-copied]::after {
@@ -299,7 +305,7 @@
   .remark-prompt-menu-list {
     display: none;
   }
-  .remark-prompt-menu-list:popover-open {
+  .remark-prompt-menu-list:where(:popover-open) {
     box-sizing: border-box;
     display: grid;
     min-width: 11rem;
@@ -313,8 +319,7 @@
     box-shadow: 0 0.5rem 1.5rem rgb(0 0 0 / 0.2);
     color: var(--remark-prompt-menu-color, var(--_text));
   }
-  .remark-prompt-menu-list button,
-  .remark-prompt-menu-list a {
+  .remark-prompt-menu-list :where(button, a) {
     width: 100%;
     min-height: 2.25rem;
     border-color: transparent;
@@ -323,8 +328,10 @@
     color: inherit;
     text-align: start;
   }
-  .remark-prompt-menu-list button:hover,
-  .remark-prompt-menu-list a:hover {
+  .remark-prompt-menu-list a[class="remark-prompt-service"] {
+    color: inherit;
+  }
+  .remark-prompt-menu-list :where(button, a):where(:hover) {
     border-color: transparent;
     background: color-mix(in srgb, currentColor 8%, transparent);
   }
@@ -431,13 +438,13 @@
   opacity: 0;
   pointer-events: none;
 }
-.remark-prompt-view + label {
+.remark-prompt-view + :where(label) {
   min-width: 1.5rem;
   margin: 0;
   padding-block: 0.25rem;
   cursor: pointer;
 }
-.remark-prompt-view + label:hover {
+.remark-prompt-view + :where(label:hover) {
   background: var(--_header);
   box-shadow: 0 0 0 0.25rem var(--_header);
 }
@@ -497,7 +504,7 @@
       all: unset;
       display: block;
     }
-    .remark-prompt .remark-prompt-more > summary {
+    .remark-prompt-more > :where(summary) {
       margin: 0.75rem 0 0;
       font-family: var(--_font, inherit);
       list-style: none;
