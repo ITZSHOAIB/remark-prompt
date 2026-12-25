@@ -1,0 +1,63 @@
+---
+title: Nextra
+heading: Set up in Nextra
+description: Add remark-prompt to a Nextra site, and build it with webpack so that Next.js accepts the plugin.
+---
+
+```sh
+npm install remark-prompt
+```
+
+## 1. Add the plugin
+
+```js title="next.config.mjs"
+import nextra from "nextra";
+import remarkPrompt from "remark-prompt";
+
+const withNextra = nextra({
+  mdxOptions: { remarkPlugins: [remarkPrompt] },
+});
+
+export default withNextra({});
+```
+
+## 2. Build with webpack
+
+Next.js uses Turbopack unless you say otherwise, and Nextra can't pass a plugin to it. You would see "does not have serializable options". Add `--webpack` to both scripts:
+
+```json title="package.json"
+{
+  "scripts": {
+    "dev": "next dev --webpack",
+    "build": "next build --webpack"
+  }
+}
+```
+
+If the build then stops in `twoslash`, Nextra's code highlighter doesn't work with your version of TypeScript yet. `npm install -D typescript@5` fixes it.
+
+## 3. Load the script
+
+The script runs in the browser, so it needs a client component:
+
+```jsx title="components/prompt-client.jsx"
+"use client";
+import "remark-prompt/client";
+
+export function PromptClient() {
+  return null;
+}
+```
+
+## 4. Add both to your layout
+
+```jsx title="app/layout.jsx"
+import "remark-prompt/styles.css";
+import { PromptClient } from "../components/prompt-client";
+```
+
+Put `<PromptClient />` inside `<body>`, then [write a prompt](/writing-prompts).
+
+## Directives
+
+Use the fence in Nextra. In development it reads `.mdx` files a second time without your plugins, so `:::prompt` fails there.

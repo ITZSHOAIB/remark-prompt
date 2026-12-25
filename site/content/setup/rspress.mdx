@@ -1,0 +1,49 @@
+---
+title: Rspress
+heading: Set up in Rspress
+description: Add remark-prompt to an Rspress site, with the stylesheet and copy script set once in its config.
+---
+
+```sh
+npm install remark-prompt
+```
+
+## 1. Load the script
+
+The script runs in the browser, so it goes in a component that shows nothing:
+
+```tsx title="components/PromptClient.tsx"
+import "remark-prompt/client";
+
+export default function PromptClient() {
+  return null;
+}
+```
+
+## 2. Change the config
+
+```ts title="rspress.config.ts"
+import { createRequire } from "node:module";
+import path from "node:path";
+import { defineConfig } from "@rspress/core";
+import remarkPrompt from "remark-prompt";
+
+const require = createRequire(import.meta.url);
+
+export default defineConfig({
+  root: "docs",
+  markdown: { remarkPlugins: [remarkPrompt] },
+  globalStyles: require.resolve("remark-prompt/styles.css"),
+  globalUIComponents: [
+    path.join(import.meta.dirname, "components/PromptClient.tsx"),
+  ],
+});
+```
+
+Restart the dev server, then [write a prompt](/writing-prompts).
+
+## Directives
+
+Use the fence in `.mdx` files. A `:::prompt` there shows fine on the page, but Rspress writes the page to its `llms.txt` files without your plugins, and puts an error message there instead. The build doesn't warn you.
+
+In `.md` files, install `remark-directive` and put it first: `[remarkDirective, remarkPrompt]`.

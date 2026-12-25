@@ -1,0 +1,47 @@
+---
+title: Starlight and Astro
+heading: Set up in Starlight or Astro
+description: Add remark-prompt to a Starlight site, or any Astro site, with Astro 7's Markdown processor or the older one.
+---
+
+```sh
+npm install remark-prompt
+```
+
+Astro 7 reads Markdown with Sätteri. Add `satteriPrompt` to it, and `promptAssets` for the stylesheet and the copy script:
+
+```js title="astro.config.mjs"
+import { satteri } from "@astrojs/markdown-satteri";
+import starlight from "@astrojs/starlight";
+import { defineConfig } from "astro/config";
+import promptAssets from "remark-prompt/astro";
+import { satteriPrompt } from "remark-prompt/satteri";
+
+export default defineConfig({
+  markdown: {
+    processor: satteri({ mdastPlugins: [satteriPrompt()] }),
+  },
+  integrations: [starlight({ title: "Docs" }), promptAssets()],
+});
+```
+
+Without Starlight, leave `starlight` out. Restart the dev server, then [write a prompt](/writing-prompts).
+
+## With remark plugins
+
+If your site uses the unified processor from `@astrojs/markdown-remark`, use the remark plugin instead:
+
+```js title="astro.config.mjs"
+import { unified } from "@astrojs/markdown-remark";
+import remarkPrompt from "remark-prompt";
+
+const processor = unified({ remarkPlugins: [remarkPrompt] });
+```
+
+## Directives
+
+Starlight turns on `:::prompt` for both processors.
+
+## See it running
+
+The [Starlight demo](https://remark-prompt.sohab.dev/starlight/) is a whole site with this setup.

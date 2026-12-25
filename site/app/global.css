@@ -97,7 +97,8 @@ body {
   cursor: pointer;
 }
 @media (scripting: none) {
-  .find {
+  .find,
+  .actions button {
     display: none;
   }
 }
@@ -166,6 +167,26 @@ main > h1 {
   font-size: 1.25rem;
   line-height: 1.45;
 }
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  margin-bottom: 1.8rem;
+}
+.actions > * {
+  display: inline-flex;
+  align-items: center;
+  min-height: 2.5rem;
+  padding: 0 0.65rem;
+  border: 1.5px solid var(--color-fd-border);
+  border-radius: 10px;
+  background: none;
+  font-weight: 600;
+  font-size: 0.9rem;
+}
+.actions > :hover {
+  background: var(--color-fd-muted);
+}
 .prose {
   max-width: none;
   font-size: inherit;
@@ -192,6 +213,8 @@ main > h1 {
 
 /* Code is light on dark, in both color schemes. */
 main figure.shiki {
+  --color-fd-muted-foreground: #b4c39c;
+  --color-fd-border: #3a4a2b;
   border: 0;
   background: var(--code);
   color: #dfe9cf;

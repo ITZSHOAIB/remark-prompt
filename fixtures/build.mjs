@@ -3,7 +3,7 @@
 // the sites in demo-dist/ next to the start page. That folder is deployed.
 import assert from "node:assert/strict";
 import { spawn } from "node:child_process";
-import { cp, rm } from "node:fs/promises";
+import { cp, rename, rm } from "node:fs/promises";
 import { buildLanding } from "./landing.mjs";
 
 const caches = {
@@ -66,3 +66,6 @@ for (const [host, output] of Object.entries(outputs))
   await cp(new URL(output, import.meta.url), new URL(`${host}/`, demo), {
     recursive: true,
   });
+// Search engines and AI tools look for these at the root.
+for (const file of ["llms.txt", "sitemap.xml"])
+  await rename(new URL(`docs/${file}`, demo), new URL(file, demo));

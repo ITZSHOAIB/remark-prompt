@@ -1,0 +1,40 @@
+---
+title: Quick start
+description: Install the package, add it to your site, and write your first prompt. It takes about five minutes.
+---
+
+## 1. Install
+
+```sh
+npm install remark-prompt
+```
+
+## 2. Add it to your site
+
+Your site needs two things: the plugin, which makes the blocks, and a stylesheet and script, which make them look right and copy. Follow the page for your framework:
+
+- [Docusaurus](/setup/docusaurus)
+- [Starlight, and other Astro sites](/setup/starlight)
+- [Fumadocs](/setup/fumadocs)
+- [Nextra](/setup/nextra)
+- [Rspress](/setup/rspress)
+- [Anything else that uses remark](/setup/unified)
+
+## 3. Write a prompt
+
+Put this on any page:
+
+<Example label="Something to start with">
+
+````md
+```prompt title="Explain this page" open claude chatgpt
+Explain this page to me, step by step.
+Then ask me one question to check that I understood it.
+```
+````
+
+</Example>
+
+Press **Copy**, and paste it somewhere. If you see a plain code block instead, the plugin isn't running. If the block is there but Copy does nothing, the script isn't loaded.
+
+Next, choose the title, buttons and look in [Writing prompts](/writing-prompts).

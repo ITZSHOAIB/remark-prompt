@@ -1,0 +1,38 @@
+---
+title: Docusaurus
+heading: Set up in Docusaurus
+description: Add remark-prompt to a Docusaurus site with one plugin and one line for each kind of page.
+---
+
+```sh
+npm install remark-prompt
+```
+
+The plugin adds the stylesheet and the copy script. `remarkPlugins` turns prompts into blocks, and each kind of page has its own list:
+
+```js title="docusaurus.config.js"
+import remarkPrompt from "remark-prompt";
+
+export default {
+  plugins: ["remark-prompt/docusaurus"],
+  presets: [
+    [
+      "classic",
+      {
+        docs: { remarkPlugins: [remarkPrompt] },
+        blog: { remarkPlugins: [remarkPrompt] },
+      },
+    ],
+  ],
+};
+```
+
+Restart the dev server, then [write a prompt](/writing-prompts).
+
+## Directives
+
+`:::prompt` works without another plugin. Docusaurus reads `.md` files as MDX too, so a `<NAME>` or `{var}` inside a directive stops the build. Use a fence for those, or set `markdown: { format: "detect" }`.
+
+## See it running
+
+The [Docusaurus demo](https://remark-prompt.sohab.dev/docusaurus/) is a whole site with this setup.
