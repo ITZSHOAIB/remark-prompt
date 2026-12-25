@@ -1059,6 +1059,43 @@ for (const host of Object.keys(allowed)) {
       await expect.poll(rows).toEqual({ buttons: 3, oneRow: true });
     });
 
+    test("counts the rest of the menu, also right to left", async ({
+      page,
+    }) => {
+      await page.goto(`/${host}/fences/`);
+      if (host !== "starlight") await reactReady(page);
+      const button = menuButton(block(page, "Pick a service"));
+      const count = button.getByText("+1", { exact: true });
+      for (const dir of ["ltr", "rtl"]) {
+        const { plus, one, overlaps } = await count.evaluate((node, value) => {
+          for (const element of [
+            document.documentElement,
+            node.closest(".remark-prompt"),
+          ])
+            element.dir = value;
+          const at = (index) => {
+            const range = document.createRange();
+            range.setStart(node.firstChild, index);
+            range.setEnd(node.firstChild, index + 1);
+            return range.getBoundingClientRect().left;
+          };
+          const before = node.previousElementSibling.getBoundingClientRect();
+          const own = node.getBoundingClientRect();
+          return {
+            plus: at(0),
+            one: at(1),
+            overlaps:
+              Math.min(own.right, before.right) -
+              Math.max(own.left, before.left),
+          };
+        }, dir);
+        expect(plus, `${dir}: + comes first`).toBeLessThan(one);
+        // Docusaurus builds left and right into the CSS of each language.
+        if (dir === "ltr" || host !== "docusaurus")
+          expect(overlaps, dir).toBeGreaterThan(2);
+      }
+    });
+
     test("shows icons in the text color, or their own", async ({ page }) => {
       await page.goto(`/${host}/fences/`);
       const prompt = block(page, "Pick a service");
