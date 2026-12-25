@@ -136,8 +136,9 @@ describe.each([
       const [button = ""] =
         html.match(/<button[^>]*class="remark-prompt-menu".*?<\/button>/s) ??
         [];
+      const texts = [...button.matchAll(/>([^<]+)</g)].map(([, text]) => text);
       return {
-        text: button.replace(/<[^>]*>/g, "").replace(/\+\d+$/, ""),
+        text: texts.filter((text) => !/^\+\d+$/.test(text ?? "")).join(""),
         logos: [...button.matchAll(/data-logo="([^"]*)"/g)].map(([, id]) => id),
         count: button.match(/\+\d+/)?.[0],
         name: button.match(/aria-label="([^"]*)"/)?.[1],
