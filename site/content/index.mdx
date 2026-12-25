@@ -1,0 +1,53 @@
+---
+title: Introduction
+heading: Prompts your readers can use
+description: Write a prompt in your docs like any other Markdown. Readers copy it, or open it in the AI they already use.
+---
+
+<Chameleon />
+
+<Example label="Your first prompt">
+
+````md
+```prompt title="Add dark mode" open claude chatgpt
+Add a dark mode toggle to my app.
+
+- Save the choice in `localStorage`
+- Follow the system setting at first
+```
+````
+
+</Example>
+
+Switch the tabs to see the Markdown behind it. Every example in these docs works like this one: the block is made by the package, from exactly the code you see beside it.
+
+## It looks like your docs
+
+The block picks up your site's fonts, colors, borders and corners, in light and dark. Here is the same package on a blue page, with nothing styled by hand:
+
+<Example label="On a blue page" color="blue">
+
+````md
+```prompt title="Fix a failing test" open claude cursor
+Find out why `<TEST_NAME>` fails, and fix the cause.
+Don't change the test to make it pass.
+```
+````
+
+</Example>
+
+## Where it works
+
+Any site that builds its pages with remark or Sätteri can use it. See it in three real ones:
+
+- [Docusaurus demo](https://remark-prompt.sohab.dev/docusaurus/)
+- [Starlight demo](https://remark-prompt.sohab.dev/starlight/)
+- [Fumadocs demo](https://remark-prompt.sohab.dev/fumadocs/)
+
+Install it, then follow [the steps for your framework](https://github.com/ITZSHOAIB/remark-prompt#setup):
+
+```sh
+npm install remark-prompt
+```
+
+Ready to write one? Go to [Writing prompts](/writing-prompts).

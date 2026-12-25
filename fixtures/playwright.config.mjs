@@ -3,7 +3,7 @@ import { defineConfig } from "@playwright/test";
 const port = 4318;
 
 export default defineConfig({
-  testMatch: ["browser.spec.mjs", "landing.spec.mjs"],
+  testMatch: ["browser.spec.mjs", "docs.spec.mjs", "landing.spec.mjs"],
   outputDir: "../node_modules/.cache/playwright",
   // Pages share one clipboard, so hosts can't be tested in parallel.
   workers: 1,
