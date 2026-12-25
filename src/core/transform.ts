@@ -8,6 +8,7 @@ import {
   serviceButton,
 } from "./buttons.js";
 import type { PromptElement } from "./contract.js";
+import { resolveLayout, type ViewOption } from "./layout.js";
 import { buildPrompt, type Labels } from "./render.js";
 import {
   createRegistry,
@@ -45,6 +46,16 @@ export interface RemarkPromptOptions {
    * `false` always shows all of it.
    */
   excerpt?: number | false;
+  /**
+   * The views to show, in order: `"prompt"`, `"raw"`, or both. The first one
+   * opens first; with only one, there is no switch. Default `["prompt", "raw"]`.
+   */
+  views?: ViewOption[];
+  /**
+   * `"bottom"` puts the buttons below the prompt. A closed prompt keeps them
+   * under its title. Default `"top"`.
+   */
+  buttonsPosition?: "top" | "bottom";
   /** Add services, or replace presets, by id. `{prompt}` marks where the prompt goes. */
   customServices?: Record<string, ServiceDefinition>;
   /** UI strings, for translated sites. */
@@ -120,7 +131,13 @@ export function createTransform(
     throw new Error(
       "remark-prompt: excerpt: use a whole number of lines, or false.",
     );
+  const layout = resolveLayout(options);
   const labels = { ...defaultLabels, ...options.labels };
+  // There is no Raw view to name without the switch.
+  if (layout.views.length === 1)
+    labels.copyFailed =
+      options.labels?.copyFailed ??
+      "Couldn't copy the prompt. Open it and copy the text.";
 
   return () => {
     let count = 0;
@@ -143,6 +160,7 @@ export function createTransform(
       return buildPrompt(
         {
           ...meta,
+          ...layout,
           id: `remark-prompt-${count++}`,
           value,
           excerpt,

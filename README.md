@@ -296,6 +296,24 @@ To hide it, add `.remark-prompt-tooltip { display: none; }` to your CSS.
 
 The logos are trademarks of their owners. They only show which service a button opens, and don't mean that its owner endorses this plugin or your site. Some owners limit how their logos are used, for example [Anthropic](https://www.anthropic.com/legal/trademark-guidelines), [OpenAI](https://openai.com/brand/) and [Google](https://about.google/brand-resource-center/guidance/), so check their rules for your site. The drawings are from [Lobe Icons](https://github.com/lobehub/lobe-icons) (MIT).
 
+## Layout
+
+By default, the buttons are beside the title, and a switch above the prompt changes between two views: Prompt, as your readers see it, and Raw, its exact Markdown. To change that:
+
+```ts
+remarkPrompt({
+  buttonsPosition: "bottom", // below the prompt; "top" is the default
+  views: ["raw", "prompt"], // the views to show, in order
+});
+```
+
+![Buttons below the prompt, in light and dark](docs/images/buttons-below.png)
+
+- With `"bottom"`, a closed prompt keeps its buttons under the title, so readers can still copy it in one click.
+- The first view listed opens first.
+- With one view, such as `views: ["prompt"]`, there is no switch, and the other view isn't in the page. Copy and every service still use the exact text.
+- With one view, the default message after a failed copy no longer mentions the Raw view. If you set `labels.copyFailed` yourself, check that it still fits.
+
 ## Shortened prompts
 
 A long prompt opens to its first 12 lines, with a "Show all" button under them. Copy and every service still get the whole prompt. To change how many lines show, or to always show everything:
@@ -321,6 +339,8 @@ remarkPrompt({
   icons: {}, // change or turn off icons
   iconOnly: false,
   excerpt: 12, // lines of a long prompt to show, or `false` for all; see Shortened prompts
+  buttonsPosition: "top", // or "bottom"; see Layout
+  views: ["prompt", "raw"], // the first one opens first; see Layout
   customServices: {}, // add services or replace presets; see Services
   labels: {
     title: "Prompt",
@@ -335,6 +355,7 @@ remarkPrompt({
     view: "View", // accessible name of the Prompt/Raw switch
     copied: "Prompt copied.",
     pasteInto: "Prompt copied. Paste it into {service}.",
+    // With one view: "Couldn't copy the prompt. Open it and copy the text."
     copyFailed: "Couldn't copy the prompt. Select and copy it from the Raw view.",
   },
 });
@@ -437,7 +458,8 @@ For anything else, style the parts themselves, or leave out the stylesheet and w
 - `.remark-prompt-views`, `.remark-prompt-preview`, `.remark-prompt-source`
 - `.remark-prompt-long`, on a view that opens shortened. `[data-narrow]` marks one that is long only on a phone
 - `.remark-prompt-more`, a `<details>` around the "Show all" button, with its two texts in `.remark-prompt-show-all` and `.remark-prompt-show-less`. Style the button as `.remark-prompt .remark-prompt-more > summary`
-- `.remark-prompt-view` and `.remark-prompt-view-preview`, the switch's radio buttons. They are visually hidden, so style the label after each one instead
+- `.remark-prompt-view`, `.remark-prompt-view-preview` and `.remark-prompt-view-markdown`, the switch's radio buttons. They are visually hidden, so style the label after each one instead
+- `.remark-prompt[data-buttons="bottom"]`, a block with its buttons below the prompt
 - `.remark-prompt-actions`, `.remark-prompt-copy` (`[data-copied]` for two seconds after a copy), `.remark-prompt-service` (a form, a link, or a button, by service). Each has a `data-service` with its id, so `[data-service="claude"]` styles one
 - `.remark-prompt-menu`, `.remark-prompt-menu-list` and `.remark-prompt-icon`
 - `.remark-prompt-tooltip`, at the end of the page and only while it shows

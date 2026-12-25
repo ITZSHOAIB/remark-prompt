@@ -1,5 +1,5 @@
 import remarkPrompt from "remark-prompt";
-import { promptOptions } from "../options.mjs";
+import { promptByPage } from "../options.mjs";
 import { theme } from "./prism.mjs";
 
 export default {
@@ -27,7 +27,7 @@ export default {
         docs: {
           routeBasePath: "/",
           sidebarPath: "./sidebars.mjs",
-          remarkPlugins: [[remarkPrompt, promptOptions]],
+          remarkPlugins: [promptByPage(remarkPrompt)],
         },
         blog: false,
         theme: { customCss: "./custom.css" },

@@ -20,7 +20,7 @@ if (typeof document !== "undefined" && !window.__remarkPrompt) {
   const checkStart = (within: ParentNode) => {
     for (const views of within.querySelectorAll(selector(classes.views))) {
       const start = views.querySelector<HTMLInputElement>(
-        selector(classes.viewPreview),
+        selector(classes.view),
       );
       if (start && !views.querySelector(":checked")) start.checked = true;
     }

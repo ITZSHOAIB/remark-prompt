@@ -4,7 +4,7 @@ import starlight from "@astrojs/starlight";
 import { defineConfig } from "astro/config";
 import promptAssets from "remark-prompt/astro";
 import { satteriPrompt } from "remark-prompt/satteri";
-import { promptOptions } from "../options.mjs";
+import { satteriByPage } from "../options.mjs";
 import { groups } from "../pages.mjs";
 
 export default defineConfig({
@@ -13,7 +13,7 @@ export default defineConfig({
   trailingSlash: "always",
   publicDir: "../brand",
   markdown: {
-    processor: satteri({ mdastPlugins: [satteriPrompt(promptOptions)] }),
+    processor: satteri({ mdastPlugins: [satteriByPage(satteriPrompt)] }),
   },
   integrations: [
     starlight({
