@@ -1023,7 +1023,12 @@ for (const host of Object.keys(allowed)) {
               const { maskImage, backgroundImage, backgroundColor } =
                 getComputedStyle(node);
               const behind = getComputedStyle(node.parentElement);
+              const middle = (element) => {
+                const { left, width } = element.getBoundingClientRect();
+                return left + width / 2;
+              };
               return {
+                offCenter: Math.abs(middle(node) - middle(node.parentElement)),
                 image: maskImage === "none" ? backgroundImage : maskImage,
                 visible:
                   maskImage === "none" ||
@@ -1032,7 +1037,8 @@ for (const host of Object.keys(allowed)) {
             }),
           );
           expect(new Set(looks.map(({ image }) => image)).size).toBe(3);
-          for (const { image, visible } of looks) {
+          for (const { image, visible, offCenter } of looks) {
+            expect(offCenter).toBeLessThan(0.5);
             expect(image).toContain("url(");
             expect(visible, `${colorScheme} ${forcedColors}`).toBe(true);
           }

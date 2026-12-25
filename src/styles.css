@@ -293,14 +293,12 @@
   background: var(--_surface);
   color: var(--_text);
 }
-/* The padding keeps each logo in the part that shows. */
 .remark-prompt-logos > :not(:last-child) {
-  margin-inline-end: -0.5em;
-  padding-inline-end: 0.2em;
+  margin-inline-end: -0.48em;
 }
 .remark-prompt-logos .remark-prompt-icon {
-  width: 0.95em;
-  height: 0.95em;
+  width: 0.9em;
+  height: 0.9em;
 }
 /* How many more, with the plus first in every language. */
 .remark-prompt-logos > :not([data-logo]) {
