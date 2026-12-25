@@ -167,7 +167,9 @@ async function parts() {
         ),
       )
     ).join("\n")}</style>`,
-    "assistant-block": await render(await read("../demo/setup-prompt.md")),
+    "assistant-block": await render(await read("../demo/setup-prompt.md"), {
+      excerpt: 8,
+    }),
   };
 }
 

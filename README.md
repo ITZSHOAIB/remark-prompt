@@ -11,7 +11,7 @@ Add a dark mode toggle to `<PROJECT_NAME>`.
 ```
 ````
 
-![The block this makes, in light and dark: the title "Add dark mode", the prompt with its list, a switch between Prompt and Raw, and buttons for Copy, Claude and Cursor](https://raw.githubusercontent.com/ITZSHOAIB/remark-prompt/main/docs/images/prompt.png)
+![The Markdown above is typed and becomes a block titled "Add dark mode", with buttons for Copy, Claude and Cursor. Copy is pressed, and the block says "Prompt copied."](https://raw.githubusercontent.com/ITZSHOAIB/remark-prompt/main/docs/images/demo.gif)
 
 **[Try it live](https://remark-prompt.sohab.dev/)** · [Docs](https://remark-prompt.sohab.dev/docs/) · [Reference](https://remark-prompt.sohab.dev/docs/reference/)
 
@@ -29,6 +29,26 @@ Then add it to your site. Each guide takes a few minutes:
 - [Nextra](https://remark-prompt.sohab.dev/docs/setup/nextra/)
 - [Rspress](https://remark-prompt.sohab.dev/docs/setup/rspress/)
 - [Anything else that uses remark or unified](https://remark-prompt.sohab.dev/docs/setup/unified/)
+
+Or let your coding agent do it. Give it this prompt in your docs project:
+
+```text
+Add the remark-prompt plugin to this docs site, so I can write prompts in Markdown that readers copy or open in an AI.
+
+**Set it up**
+
+1. Find out which docs framework this site uses.
+2. Find its setup page in https://remark-prompt.sohab.dev/llms.txt, read it, and follow it exactly.
+3. Install `remark-prompt` with the package manager this project already uses.
+4. Keep every plugin that is already there. Don't add a theme or colors: the block takes the look of the site.
+
+**Try it**
+
+1. Add a `prompt` fence to one page that explains a task. Its first line is `prompt title="A short title" open claude chatgpt`.
+2. Build the site, and fix any error this change caused.
+3. Look for warnings that start with `[remark-prompt]` in the build output.
+4. Tell me which files you changed, and which page has the new block.
+```
 
 ## Why use it
 

@@ -1,0 +1,7 @@
+{
+  "$schema": "https://context7.com/schema/context7.json",
+  "projectTitle": "remark-prompt",
+  "description": "A remark plugin that turns a Markdown code fence into a prompt block: readers copy it, or open it in Claude, ChatGPT, Cursor and other assistants.",
+  "folders": ["site/content"],
+  "excludeFolders": ["demo", "docs", "fixtures", "test"]
+}

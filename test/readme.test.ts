@@ -1,4 +1,4 @@
-import { existsSync, readdirSync, readFileSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import rehypeStringify from "rehype-stringify";
 import remarkParse from "remark-parse";
 import remarkRehype from "remark-rehype";
@@ -7,7 +7,9 @@ import { expect, it } from "vitest";
 import remarkPrompt from "../src/index.js";
 
 const file = (path: string) => new URL(`../${path}`, import.meta.url);
-const readme = readFileSync(file("README.md"), "utf8").replaceAll("\r\n", "\n");
+const read = (path: string) =>
+  readFileSync(file(path), "utf8").replaceAll("\r\n", "\n");
+const readme = read("README.md");
 const site = "https://remark-prompt.sohab.dev";
 const repository = "https://github.com/ITZSHOAIB/remark-prompt";
 const images =
@@ -50,6 +52,37 @@ it("has an example that makes a prompt, without a warning", async () => {
     .process(example);
   expect(String(page)).toContain('class="remark-prompt"');
   expect(page.messages).toEqual([]);
+});
+
+it("gives a coding agent the same setup prompt everywhere", () => {
+  const prompt = read("demo/setup-prompt.md").trim();
+  const [, body = ""] = prompt.match(/^```prompt .+?\n(.+)\n```$/s) ?? [];
+  expect(body).toContain(`${site}/llms.txt`);
+  expect(existsSync(file("site/app/llms.txt/"))).toBe(true);
+  expect(readme).toContain(`\n\`\`\`text\n${body}\n\`\`\`\n`);
+  expect(read("site/content/quick-start.mdx")).toContain(`\n${prompt}\n`);
+});
+
+it("has a small demo that plays once", () => {
+  const demo = "docs/images/demo.gif";
+  expect(statSync(file(demo)).size).toBeLessThan(1_000_000);
+  // The block that makes a GIF repeat.
+  expect(readFileSync(file(demo)).includes("NETSCAPE2.0")).toBe(false);
+});
+
+it("is in the directories that look for keywords", () => {
+  const { keywords } = JSON.parse(read("package.json"));
+  // Astro's directory lists packages with one of the first two.
+  for (const keyword of [
+    "astro-integration",
+    "withastro",
+    "remark-prompt",
+    "ai-prompts",
+  ])
+    expect(keywords).toContain(keyword);
+  const { folders } = JSON.parse(read("context7.json"));
+  expect(folders).toEqual(["site/content"]);
+  expect(existsSync(file(folders[0]))).toBe(true);
 });
 
 it("uses every picture we keep", () => {

@@ -339,7 +339,9 @@ test.describe("landing page", () => {
     await block.getByText("Show all").click();
     await expect(block.getByText("Show less")).toBeVisible();
     await block.locator(".remark-prompt-copy").click();
-    await expect.poll(() => clipboard(page)).toContain("remark-prompt/client");
+    await expect
+      .poll(() => clipboard(page))
+      .toContain("which page has the new block");
   });
 
   test("fits every width, and has no accessibility violations", async ({
@@ -356,6 +358,13 @@ test.describe("landing page", () => {
           () => document.documentElement.scrollWidth - window.innerWidth,
         );
         expect(wide, `${width}px`).toBeLessThanOrEqual(0);
+        for (const command of await page.locator(".command code").all())
+          expect(
+            await command.evaluate(
+              (node) => node.scrollWidth <= node.offsetWidth,
+            ),
+            `the whole install command, ${width}px`,
+          ).toBe(true);
         if (width === 320) continue;
         const { violations } = await new AxeBuilder({ page })
           .exclude("iframe")
