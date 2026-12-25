@@ -63,6 +63,35 @@ const middle = (element) => {
   const { left, top, width, height } = element.getBoundingClientRect();
   return [left + width / 2, top + height / 2];
 };
+// It asks for a color, looking at one that hops, until it gets the first. The
+// label of the food says the same to screen readers.
+const says = $(".says", stage);
+let fed = false;
+async function ask() {
+  if (fed) return;
+  says.hidden = false;
+  if (calm.matches) return;
+  for (let i = 0; i < 4; i++) {
+    await wait(i ? 3500 : 700);
+    if (fed) return;
+    const left = food.filter((it) => it.ariaPressed !== "true");
+    const button = left[(i * 2 + 1) % left.length];
+    if (busy) continue;
+    hungry.see(...middle(button));
+    button.animate(
+      { translate: ["0 0", "0 -.8rem", "0 0", "0 -.3rem", "0 0"] },
+      { duration: 700, easing: "ease-in-out", pseudoElement: "::before" },
+    );
+  }
+}
+function thank() {
+  says.textContent = "Yum! Your docs’ colors work too.";
+  says.hidden = false;
+  setTimeout(() => {
+    says.hidden = true;
+  }, 5000);
+}
+
 let busy = false;
 // The last color tapped while it was still eating.
 let waiting;
@@ -76,6 +105,9 @@ async function eatColor(button) {
   }
   if (button.getAttribute("aria-pressed") === "true") return;
   busy = true;
+  const first = !fed;
+  fed = true;
+  if (first) says.hidden = true;
   hungry.see(...middle(button));
   if (!calm.matches) {
     setTimeout(() => button.classList.add("eaten"), 165);
@@ -105,6 +137,7 @@ async function eatColor(button) {
     transition.ready.then(recolor, recolor);
     await transition.finished;
   }
+  if (first) thank();
   finish();
 }
 function finish() {
@@ -160,34 +193,32 @@ for (const type of ["pointermove", "pointerdown"])
     { passive: true },
   );
 
-// Once, on arrival, it does both by itself. Any touch, key or scroll stops it.
+// Once, on arrival, it does that by itself, then asks for a color. It waits for
+// a scroll to end, and leaves the block to readers who chose a side themselves.
 if (root.classList.contains("intro")) {
   showWritten.checked = true;
   root.classList.remove("intro");
-  let used = false;
-  const stop = () => {
-    used = true;
-  };
-  for (const type of ["pointerdown", "keydown", "scroll"])
-    addEventListener(type, stop, { once: true, passive: true });
+  let chose = false;
   // A click also comes from the arrow keys, and when it was already checked.
-  let choseWritten = false;
-  showWritten.addEventListener("click", () => {
-    choseWritten = true;
-  });
+  for (const side of [showWritten, showMade])
+    side.addEventListener("click", () => {
+      chose = true;
+    });
+  let scrolled = 0;
+  addEventListener(
+    "scroll",
+    () => {
+      scrolled = performance.now();
+    },
+    { passive: true },
+  );
   (async () => {
     await wait(1500);
-    // The reader sees the result, unless they asked for the Markdown.
-    if (used) {
-      if (!choseWritten) showMade.checked = true;
-      return;
-    }
-    await eatMarkdown();
-    await wait(900);
-    // A bright color would dazzle someone who reads in the dark.
-    if (!used && startLook === "leaf") eatColor(food[2]);
+    while (!chose && performance.now() - scrolled < 250) await wait(100);
+    if (!chose) await eatMarkdown();
+    ask();
   })();
-}
+} else ask();
 
 // ---- The editor ----
 

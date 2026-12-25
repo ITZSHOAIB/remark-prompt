@@ -344,7 +344,8 @@ section.wrap:not(.hero),
 /* The chameleon stands on the block it makes */
 .stage {
   position: relative;
-  margin-top: 0.75rem;
+  /* Room for what the chameleon says */
+  margin-top: 2.4rem;
 }
 canvas.chameleon {
   position: relative;
@@ -357,6 +358,45 @@ canvas.chameleon {
   width: min(19rem, 78vw);
   margin: 0 -1rem -0.7rem auto;
   view-transition-name: chameleon;
+}
+/* What it says, above its back, with a tail to its head */
+.says {
+  position: absolute;
+  z-index: 2;
+  bottom: calc(100% - 1.8rem);
+  right: 0;
+  width: 10.2rem;
+  margin: 0;
+  padding: 0.45rem 0.8rem 0.55rem;
+  border-radius: 1rem;
+  background: var(--fore);
+  color: var(--back);
+  font-weight: 600;
+  font-size: 1rem;
+  line-height: 1.25;
+  pointer-events: none;
+}
+.says::after {
+  position: absolute;
+  top: calc(100% - 1px);
+  left: 1rem;
+  width: 1rem;
+  height: 0.8rem;
+  background: inherit;
+  clip-path: polygon(0 0, 100% 0, 0 100%);
+  content: "";
+}
+@media (prefers-reduced-motion: no-preference) {
+  .says {
+    transform-origin: 1rem 100%;
+    animation: say 0.35s cubic-bezier(0.3, 1.5, 0.5, 1);
+  }
+  @keyframes say {
+    from {
+      opacity: 0;
+      scale: 0.7;
+    }
+  }
 }
 .food {
   position: absolute;
@@ -389,6 +429,9 @@ canvas.chameleon {
     inset -0.2rem -0.25rem 0 rgb(0 0 0 / 0.16),
     0 0 0 2px var(--fore);
   transition: scale 0.35s cubic-bezier(0.3, 1.7, 0.5, 1);
+}
+.food button:where(:hover, :focus-visible)::before {
+  scale: 1.15;
 }
 /* What is left of the one it ate */
 .food button::after {
@@ -835,6 +878,10 @@ footer .command {
   .stage canvas {
     width: 25rem;
     margin-bottom: -0.92rem;
+  }
+  .says {
+    right: 3.6rem;
+    bottom: calc(100% - 1.9rem);
   }
   .food {
     top: 1.6rem;

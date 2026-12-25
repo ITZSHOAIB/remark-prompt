@@ -78,6 +78,85 @@ test.describe("landing page", () => {
       .not.toBe(before);
   });
 
+  test("a tap or scroll on arrival doesn't stop the chameleon from eating the Markdown", async ({
+    page,
+  }) => {
+    for (const early of [
+      () => page.locator("h1").click(),
+      () => page.mouse.wheel(0, 60),
+    ]) {
+      await page.goto("/");
+      const ate = page.waitForSelector("#air .tongue", { state: "attached" });
+      await early();
+      await ate;
+      await expect(hero(page).locator(".remark-prompt")).toBeVisible();
+    }
+  });
+
+  test("the chameleon asks for a color, and changes nothing before it gets one", async ({
+    page,
+  }) => {
+    test.slow();
+    const says = hero(page).locator(".says");
+    const hops = () =>
+      page.evaluate(
+        () =>
+          document
+            .getAnimations()
+            .filter(({ effect }) => effect.target?.matches(".food button"))
+            .filter((it) => !(it instanceof CSSTransition)).length,
+      );
+    for (const colorScheme of ["light", "dark"]) {
+      await page.emulateMedia({ colorScheme });
+      await page.goto("/");
+      await expect(says).toBeHidden();
+      await expect(says).toHaveText("I’m hungry. Feed me a color!");
+      await expect(says).toBeVisible();
+      await expect.poll(hops, { intervals: [50] }).toBeGreaterThan(0);
+      await expect(page.locator("html")).not.toHaveAttribute("data-look");
+      await hero(page).getByRole("button", { name: "Pink" }).click();
+      await expect(says).toHaveText("Yum! Your docs’ colors work too.");
+      await expect(says).toBeHidden({ timeout: 8000 });
+      await hero(page).getByRole("button", { name: "Blue" }).click();
+      await expect(page.locator("html")).toHaveAttribute("data-look", "blue");
+      await expect(says).toBeHidden();
+    }
+    // Nothing moves for readers who asked for that, but the words are there.
+    await page.emulateMedia(still);
+    await page.goto("/");
+    await expect(says).toBeVisible();
+    await page.waitForTimeout(2500);
+    expect(await hops()).toBe(0);
+  });
+
+  test("the chameleon's words cover nothing", async ({ page }) => {
+    await page.emulateMedia(still);
+    for (const width of [1280, 1024, 768, 390, 320]) {
+      await page.setViewportSize({ width, height: 844 });
+      await page.goto("/");
+      const says = hero(page).locator(".says");
+      const check = async (state) => {
+        await expect(says, state).toBeVisible();
+        const a = await says.boundingBox();
+        expect(a.x + a.width, state).toBeLessThanOrEqual(width);
+        for (const other of await hero(page)
+          .locator(".food button, .maker, .command, .machine, h1")
+          .all()) {
+          const b = await other.boundingBox();
+          const apart =
+            a.x >= b.x + b.width ||
+            b.x >= a.x + a.width ||
+            a.y >= b.y + b.height ||
+            b.y >= a.y + a.height;
+          expect(apart, `${state}: ${await other.textContent()}`).toBe(true);
+        }
+      };
+      await check(`${width}px, hungry`);
+      await hero(page).getByRole("button", { name: "Pink" }).click();
+      await check(`${width}px, fed`);
+    }
+  });
+
   test("an early tap or key shows the block, unless it chose the Markdown", async ({
     page,
   }) => {

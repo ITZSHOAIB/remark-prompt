@@ -14,9 +14,9 @@ parts marked `<!-- name -->` in [index.html](index.html):
 After a full build, `node fixtures/landing.mjs` rebuilds only this page, but empties
 `demo-dist/` first. Without the three sites, the frames on the page stay empty.
 
-The chameleon is drawn by [chameleon.js](src/chameleon.js). `public/share.png` is a
-picture of the page, so make a new one if the top of the page changes. The fonts
-are under the [SIL Open Font License](public/OFL.txt).
+The chameleon is drawn by [chameleon.js](src/chameleon.js). `public/share.png`
+shows a prompt block made by the package, so make a new one if the default look
+changes. The fonts are under the [SIL Open Font License](public/OFL.txt).
 
 ## Set up Cloudflare Pages
 
