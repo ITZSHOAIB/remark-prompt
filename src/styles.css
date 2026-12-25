@@ -445,7 +445,7 @@
    also shows in high contrast mode. */
 .remark-prompt-view:checked + label,
 .remark-prompt-views:not(:has(:checked))
-  .remark-prompt-view:first-child
+  .remark-prompt-view:where(:first-child)
   + label {
   font-weight: 600;
   text-decoration: underline 2px var(--_accent);
