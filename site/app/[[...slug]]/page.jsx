@@ -3,6 +3,8 @@ import defaultMdxComponents from "fumadocs-ui/mdx";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Chameleon } from "../../components/clients";
+import { PageActions } from "../../components/page-actions";
+import { headingOf, markdownPath, pagePath } from "../../lib/markdown.mjs";
 import { source } from "../../lib/source.mjs";
 
 export const dynamicParams = false;
@@ -14,12 +16,16 @@ export function generateStaticParams() {
 export async function generateMetadata({ params }) {
   const page = source.getPage((await params).slug);
   if (!page) return {};
-  const { title, description } = page.data;
-  const url = `/docs${page.url}`.replace(/\/?$/, "/");
+  const { description } = page.data;
+  const title = headingOf(page);
+  const url = pagePath(page);
   return {
     title: `${title} | remark-prompt docs`,
     description,
-    alternates: { canonical: url },
+    alternates: {
+      canonical: url,
+      types: { "text/markdown": markdownPath(page) },
+    },
     openGraph: {
       type: "article",
       title,
@@ -34,13 +40,14 @@ export async function generateMetadata({ params }) {
 export default async function Page({ params }) {
   const page = source.getPage((await params).slug);
   if (!page) notFound();
-  const { title, heading, description, body: Content } = page.data;
+  const { description, body: Content } = page.data;
   const { previous, next } = findNeighbour(source.pageTree, page.url);
 
   return (
     <main>
-      <h1>{heading ?? title}</h1>
+      <h1>{headingOf(page)}</h1>
       <p className="lead">{description}</p>
+      <PageActions markdown={markdownPath(page)} />
       <div className="prose">
         <Content components={{ ...defaultMdxComponents, Chameleon }} />
       </div>

@@ -1,0 +1,55 @@
+---
+title: Fumadocs
+heading: Set up in Fumadocs
+description: Add remark-prompt to a Fumadocs site, with the stylesheet and copy script in your root layout.
+---
+
+```sh
+npm install remark-prompt
+```
+
+## 1. Add the plugin
+
+```ts title="source.config.ts"
+import { applyMdxPreset, defineDocs } from "fumadocs-mdx/config";
+import remarkPrompt from "remark-prompt";
+
+export const docs = defineDocs({
+  dir: "content/docs",
+  docs: {
+    mdxOptions: applyMdxPreset({
+      remarkPlugins: (plugins) => [remarkPrompt, ...plugins],
+    }),
+  },
+});
+```
+
+## 2. Load the script
+
+The script runs in the browser, so it needs a client component:
+
+```tsx title="components/prompt-client.tsx"
+"use client";
+import "remark-prompt/client";
+
+export function PromptClient() {
+  return null;
+}
+```
+
+## 3. Add both to your layout
+
+```tsx title="app/layout.tsx"
+import "remark-prompt/styles.css";
+import { PromptClient } from "@/components/prompt-client";
+```
+
+Put `<PromptClient />` inside `<body>`, then [write a prompt](/writing-prompts).
+
+## Directives
+
+For `:::prompt`, install `remark-directive` and put it first: `[remarkDirective, remarkPrompt, ...plugins]`.
+
+## See it running
+
+The [Fumadocs demo](https://remark-prompt.sohab.dev/fumadocs/) is a whole site with this setup. These docs are made with Fumadocs too.

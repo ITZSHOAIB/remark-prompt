@@ -1,0 +1,43 @@
+---
+title: Anything with remark
+heading: Set up with remark or unified
+description: Use remark-prompt in any tool that takes remark plugins, or in your own unified pipeline.
+---
+
+```sh
+npm install remark-prompt
+```
+
+If your tool takes a list of remark plugins, add `remarkPrompt` to it. In your own pipeline, put it between `remarkParse` and `remarkRehype`:
+
+```js title="render.mjs"
+import rehypeStringify from "rehype-stringify";
+import remarkParse from "remark-parse";
+import remarkPrompt from "remark-prompt";
+import remarkRehype from "remark-rehype";
+import { unified } from "unified";
+
+const html = await unified()
+  .use(remarkParse)
+  .use(remarkPrompt)
+  .use(remarkRehype)
+  .use(rehypeStringify)
+  .process(markdown);
+```
+
+## Add the stylesheet and script
+
+With a bundler, import both once in the code that every page loads:
+
+```js
+import "remark-prompt/styles.css";
+import "remark-prompt/client";
+```
+
+Without JavaScript, prompts still open and close, and services that take the prompt in a link still work. Copy needs the script.
+
+Now [write a prompt](/writing-prompts).
+
+## Directives
+
+For `:::prompt`, install `remark-directive` and add `.use(remarkDirective)` before `.use(remarkPrompt)`.

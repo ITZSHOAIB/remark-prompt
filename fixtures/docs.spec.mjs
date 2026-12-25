@@ -1,7 +1,17 @@
 import { AxeBuilder } from "@axe-core/playwright";
 import { expect, test } from "@playwright/test";
 
-const pages = ["/docs/", "/docs/writing-prompts/"];
+const pages = [
+  "/docs/",
+  "/docs/quick-start/",
+  "/docs/setup/docusaurus/",
+  "/docs/setup/starlight/",
+  "/docs/setup/fumadocs/",
+  "/docs/setup/nextra/",
+  "/docs/setup/rspress/",
+  "/docs/setup/unified/",
+  "/docs/writing-prompts/",
+];
 const address = "https://remark-prompt.sohab.dev";
 const still = { reducedMotion: "reduce" };
 const example = (page, name) =>
@@ -64,6 +74,63 @@ test.describe("docs site", () => {
             `id="${decodeURIComponent(url.hash.slice(1))}"`,
           );
       }
+    }
+  });
+
+  test("search engines and AI tools can find every page", async ({
+    request,
+  }) => {
+    const read = async (path) => {
+      const response = await request.get(path);
+      expect(response.ok(), path).toBe(true);
+      return response.text();
+    };
+    expect(await read("/robots.txt")).toContain(`${address}/sitemap.xml`);
+    const sitemap = await read("/sitemap.xml");
+    expect(
+      [...sitemap.matchAll(/<loc>(.*?)<\/loc>/g)].map(([, url]) => url).sort(),
+    ).toEqual(["/", ...pages].map((path) => address + path).sort());
+
+    const list = await read("/llms.txt");
+    const links = [...list.matchAll(/\]\((\S+\.md)\)/g)].map(([, url]) => url);
+    expect(links).toHaveLength(pages.length);
+    for (const url of links) {
+      const text = await read(new URL(url).pathname);
+      expect(text, url).toMatch(/^# \S/);
+      // Only Markdown is left, with addresses that work from anywhere.
+      expect(text, url).not.toMatch(/<\/?Example|<Chameleon|\]\(\//);
+    }
+    const prompts = await read("/docs/md/writing-prompts.md");
+    expect(prompts).toContain('```prompt title="Plan a migration" open');
+    expect(prompts).toContain("menu: [");
+  });
+
+  test("a page can be copied, or opened in an AI", async ({ page }) => {
+    await page.goto("/docs/setup/nextra/");
+    await page.getByRole("button", { name: "Copy page" }).click();
+    await expect
+      .poll(() => page.evaluate(() => navigator.clipboard.readText()))
+      .toMatch(/^# Set up in Nextra/);
+    for (const [name, start] of [
+      ["Claude", "https://claude.ai/new?q="],
+      ["ChatGPT", "https://chatgpt.com/?prompt="],
+    ]) {
+      const href = await page
+        .getByRole("link", { name: `Open in ${name}` })
+        .getAttribute("href");
+      expect(href.startsWith(start)).toBe(true);
+      expect(decodeURIComponent(href)).toContain(
+        `${address}/docs/md/setup/nextra.md`,
+      );
+    }
+  });
+
+  test("the setup pages link to their live demo", async ({ page }) => {
+    for (const name of ["docusaurus", "starlight", "fumadocs"]) {
+      await page.goto(`/docs/setup/${name}/`);
+      await expect(
+        page.locator(`main a[href="${address}/${name}/"]`),
+      ).toBeVisible();
     }
   });
 
@@ -151,16 +218,16 @@ test.describe("docs site", () => {
     await expect(list.getByRole("link").first()).toBeHidden();
   });
 
-  test("fits every width, and has no accessibility violations", async ({
-    page,
-  }) => {
-    test.slow();
-    for (const colorScheme of ["light", "dark"])
+  for (const colorScheme of ["light", "dark"])
+    test(`fits every width, and has no accessibility violations: ${colorScheme}`, async ({
+      page,
+    }) => {
+      test.setTimeout(120_000);
+      await page.emulateMedia({ ...still, colorScheme });
       for (const width of [320, 390, 1280]) {
-        await page.emulateMedia({ ...still, colorScheme });
         await page.setViewportSize({ width, height: 844 });
         for (const path of pages) {
-          const where = `${path} ${colorScheme} ${width}px`;
+          const where = `${path} ${width}px`;
           expect((await page.goto(path)).ok(), where).toBe(true);
           const wide = await page.evaluate(
             () => document.documentElement.scrollWidth - window.innerWidth,
@@ -173,14 +240,12 @@ test.describe("docs site", () => {
               where,
             ).toEqual([]);
           await check();
-          for (const tab of await page
-            .getByRole("tab", { name: "Markdown" })
-            .all())
-            await tab.click();
-          await check();
+          const tabs = await page.getByRole("tab", { name: "Markdown" }).all();
+          for (const tab of tabs) await tab.click();
+          if (tabs.length) await check();
         }
       }
-  });
+    });
 
   test("shows everything without JavaScript", async ({ browser }) => {
     const context = await browser.newContext({ javaScriptEnabled: false });

@@ -1,3 +1,16 @@
 {
-  "pages": ["---Start---", "index", "---Write---", "writing-prompts"]
+  "pages": [
+    "---Start---",
+    "index",
+    "quick-start",
+    "---Set up---",
+    "setup/docusaurus",
+    "setup/starlight",
+    "setup/fumadocs",
+    "setup/nextra",
+    "setup/rspress",
+    "setup/unified",
+    "---Write---",
+    "writing-prompts"
+  ]
 }
