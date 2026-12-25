@@ -1,0 +1,92 @@
+---
+title: Themes
+heading: Pick a look
+description: Four ready-made themes for your prompts. Each keeps your site's own colors, in light and dark.
+---
+
+Without a theme, a block looks like the rest of your site. For a different look, add one line to your site's CSS.
+
+## Card
+
+Raised, with round corners, pill buttons and a solid Copy button.
+
+<Example label="Card">
+````md
+```prompt title="Add dark mode" open
+Add a dark mode toggle, and follow the system setting at first.
+```
+````
+```css
+@import "remark-prompt/themes/card.css";
+```
+</Example>
+
+## Line
+
+No box, a line in your accent color down the side, and quiet buttons.
+
+<Example label="Line">
+````md
+```prompt title="Name this function" open
+Suggest three better names for this function, and say which you'd pick.
+```
+````
+```css
+@import "remark-prompt/themes/line.css";
+```
+</Example>
+
+## Minimal
+
+No box, one thin line under the title, and quiet buttons.
+
+<Example label="Minimal">
+````md
+```prompt title="Explain an error" open
+Explain this error in plain words, then show me the smallest fix.
+```
+````
+```css
+@import "remark-prompt/themes/minimal.css";
+```
+</Example>
+
+## Terminal
+
+Square, with your code font in the header and a solid Copy button.
+
+<Example label="Terminal">
+````md
+```prompt title="Write a script" open
+Write a shell script that finds files over 10 MB in this folder.
+```
+````
+```css
+@import "remark-prompt/themes/terminal.css";
+```
+</Example>
+
+## Where the line goes
+
+Put it at the top of your site's own CSS file: the `customCss` file on Docusaurus, a file listed in `customCss` on Starlight, and `global.css` on Fumadocs. Keep it outside `@layer`, because CSS in a layer loses to CSS that isn't in one.
+
+To change only one prompt, write [`theme=card` on its first line](/customize/one-prompt) instead. That needs no CSS.
+
+## Adjust a theme
+
+A theme is only a list of [CSS variables](/customize/colors). Set any of them yourself, and yours win:
+
+<Example label="Card, less round">
+````md
+```prompt title="Add dark mode" open
+Add a dark mode toggle, and follow the system setting at first.
+```
+````
+```css
+@import "remark-prompt/themes/card.css";
+
+:root {
+  --remark-prompt-radius: 0.5rem;
+}
+```
+</Example>

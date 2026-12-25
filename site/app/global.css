@@ -236,6 +236,9 @@ main figure.shiki {
   --color-fd-foreground: light-dark(#1b2413, #edf3e2);
   --color-fd-primary: light-dark(#2f5a00, #b5e550);
   --color-fd-border: light-dark(#b9cd90, #47592f);
+  margin: 1.6rem -1.25rem;
+}
+:is(.example, .example .rcg-block) {
   --color-fd-popover: var(--stage);
   --color-fd-popover-foreground: var(--color-fd-foreground);
   --color-fd-muted: var(--stage);
@@ -249,7 +252,6 @@ main figure.shiki {
   --tw-prose-code: var(--color-fd-foreground);
   --tw-prose-bullets: var(--color-fd-foreground);
   --tw-prose-counters: var(--color-fd-foreground);
-  margin: 1.6rem -1.25rem;
 }
 .chameleon + .example {
   margin-top: 0;
@@ -305,6 +307,18 @@ main figure.shiki {
   min-height: 11rem;
   padding: 1.4rem 1.25rem 2rem;
 }
+/* A plain page, or people take the green for the block's own color. */
+.example.leaf .rcg-block:has(> .remark-prompt) {
+  --stage: light-dark(#fff, #151515);
+  --color-fd-foreground: light-dark(#1f1f1f, #ededed);
+  --color-fd-primary: var(--color-fd-foreground);
+  --color-fd-border: light-dark(#d9d9d9, #3d3d3d);
+  margin: 0.4rem;
+  padding-inline: clamp(0.85rem, 2vw, 1.6rem);
+  border-radius: 10px;
+  background: var(--stage);
+  color: var(--color-fd-foreground);
+}
 .example .rcg-block > figure {
   max-width: 42rem;
   margin: 0;
@@ -355,4 +369,10 @@ main figure.shiki {
   .example .rcg-block {
     padding: 1.6rem 2rem 2.4rem;
   }
+}
+
+/* A name such as `--remark-prompt-line` moves to the next line whole. */
+main li code {
+  display: inline-block;
+  line-height: 1.5;
 }

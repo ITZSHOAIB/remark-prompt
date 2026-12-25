@@ -1,4 +1,19 @@
+import { readFileSync } from "node:fs";
+import { createRequire } from "node:module";
 import remarkPrompt from "remark-prompt";
+
+const { resolve } = createRequire(import.meta.url);
+const read = (path) => readFileSync(resolve(path), "utf8");
+const variables = (css) => css.match(/--remark-prompt-[\w-]+/g) ?? [];
+const known = new Set(variables(read("remark-prompt/styles.css")));
+
+/** A site's CSS, for the block of one example instead of the whole page. */
+const cssFor = (name, css) => {
+  const wrong = variables(css).find((variable) => !known.has(variable));
+  if (wrong) throw new Error(`there is no ${wrong}`);
+  const all = css.replace(/@import "(.+?)";/g, (_, path) => read(path));
+  return `.${name} {\n${all.replaceAll(":root", ".remark-prompt")}\n}`;
+};
 
 const paragraph = (value) => ({
   type: "paragraph",
@@ -12,9 +27,9 @@ const tab = (label, ...content) => [
 ];
 
 /**
- * Turns `<Example label="…">` into tabs. Inside it is the Markdown an author
- * writes, as a code block, and then the site's config if it needs one. The
- * package makes the preview from those two, so they can't differ from it.
+ * Turns `<Example label="…">` into tabs. Inside it are code blocks: the Markdown
+ * an author writes, and the site's config (`js`) and CSS if it needs them. The
+ * package makes the preview from those, so they can't differ from it.
  */
 export default function remarkExample() {
   const parse = (text) => this.parse(text);
@@ -24,7 +39,19 @@ export default function remarkExample() {
       const { label, color = "leaf" } = Object.fromEntries(
         node.attributes.map(({ name, value }) => [name, value]),
       );
-      const [written, config] = node.children;
+      const [written, config, css] = ["md", "js", "css"].map((lang) =>
+        node.children.find((child) => child.lang === lang),
+      );
+      const fail = (problem) => {
+        throw new Error(`Example "${label}": ${problem}`);
+      };
+      const name = `example-${index}`;
+      let style = "";
+      try {
+        if (css) style = cssFor(name, css.value);
+      } catch ({ message }) {
+        fail(message);
+      }
       const options = config
         ? new Function("remarkPrompt", `return ${config.value}`)((it) => it)
         : {};
@@ -32,28 +59,34 @@ export default function remarkExample() {
       remarkPrompt(options)(preview, {
         value: written.value,
         path: "example.mdx",
-        message(problem) {
-          throw new Error(`Example "${label}": ${problem}`);
-        },
+        message: fail,
       });
       // Each example numbers its blocks from 0.
       const blocks = JSON.parse(
         JSON.stringify(preview.children).replace(
           /remark-prompt-(?=\d)/g,
-          `example-${index}-`,
+          `${name}-`,
         ),
       );
       return {
         type: "example",
         data: {
           hName: "div",
-          hProperties: { className: ["example", color] },
+          hProperties: { className: ["example", name, color] },
         },
         children: [
+          {
+            type: "exampleStyle",
+            data: {
+              hName: "style",
+              hChildren: [{ type: "text", value: style }],
+            },
+          },
           paragraph(`:::: code-group label="${label}"`),
           ...tab("Preview", ...blocks),
           ...tab("Markdown", written),
           ...(config ? tab("Config", config) : []),
+          ...(css ? tab("CSS", css) : []),
           paragraph("::::"),
         ],
       };

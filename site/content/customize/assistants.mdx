@@ -1,0 +1,42 @@
+---
+title: Your own assistants
+heading: Add your own assistant
+description: Send prompts to an assistant that isn't built in, or change the address of one that is.
+---
+
+Give it an id, a name and an address, with `{prompt}` where the prompt goes. Then use the id like any other. You can give it [an icon](/customize/icons#your-own-icon) too:
+
+<Example label="An assistant of your own">
+````md
+```prompt title="Compare two tools" open kagi lovable
+Compare these two tools, and tell me which fits a small team.
+```
+````
+```js
+remarkPrompt({
+  customServices: {
+    kagi: { label: "Kagi", url: "https://kagi.com/assistant?q={prompt}" },
+    lovable: {
+      label: "Lovable",
+      url: "https://lovable.dev/#prompt={prompt}",
+      maxLength: 14000,
+    },
+  },
+});
+```
+</Example>
+
+## Without a prompt in the address
+
+Some assistants can't take one. Leave `{prompt}` out, and the button copies the prompt, opens the page, and tells the reader to paste it.
+
+## Replace one, or change its limit
+
+Use the id of a built-in assistant, such as `chatgpt`, to replace it. Above `maxLength`, counted after URL encoding, the prompt is copied instead of put in the address. The default is 8,000.
+
+## The rules
+
+- The address starts with `http` or `https`, and has `{prompt}` at most once, never in the domain.
+- After a `?`, `{prompt}` is a whole value: `?q={prompt}` works, `?q=ask-{prompt}` doesn't.
+- An id uses letters, digits, `-` and `_`. Words that already mean something on the first line, such as `copy`, `menu`, `open` and `theme`, can't be ids.
+- A mistake here stops the build and names the assistant.

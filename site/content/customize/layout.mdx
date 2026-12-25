@@ -1,0 +1,75 @@
+---
+title: Layout and long prompts
+heading: Change the layout
+description: Put the buttons below the prompt, choose which views show, and set how much of a long prompt shows.
+---
+
+## Buttons below
+
+<Example label="Buttons below">
+````md
+```prompt title="Add a search box" open
+Add a search box to the top of this page. Filter the list as I type.
+```
+````
+```js
+remarkPrompt({ buttonsPosition: "bottom" });
+```
+</Example>
+
+A closed prompt keeps its buttons under the title, so it can still be copied in one click.
+
+## Prompt or Raw
+
+Readers can switch between **Prompt**, which is easy to read, and **Raw**, the exact Markdown. The first one you list opens first:
+
+<Example label="Raw first">
+````md
+```prompt title="Add a search box" open
+Add a **search box** to the top of this page.
+```
+````
+```js
+remarkPrompt({ views: ["raw", "prompt"] });
+```
+</Example>
+
+List one, and the switch goes away. Copy and every assistant still get the exact Markdown:
+
+<Example label="One view">
+````md
+```prompt title="Add a search box" open
+Add a **search box** to the top of this page.
+```
+````
+```js
+remarkPrompt({ views: ["prompt"] });
+```
+</Example>
+
+## Long prompts
+
+A long prompt opens to its first 12 lines, with a "Show all" button. `excerpt` changes how many, and `excerpt: false` always shows everything:
+
+<Example label="The first three lines">
+````md
+```prompt title="Check my page" open
+Check this page before I publish it.
+
+- Is the first sentence clear?
+- Does every heading say what follows?
+- Is anything said twice?
+- Are the links in the right place?
+- Can a beginner follow the steps?
+- Does each example work as written?
+- Is a warning missing?
+- What question is left open?
+```
+````
+```js
+remarkPrompt({ excerpt: 3 });
+```
+</Example>
+
+- A prompt is shortened only when that hides about six lines or more. Some are long only on a phone, and are shortened only there.
+- Finding a hidden word with the browser's search opens the prompt. Screen readers can always read all of it, and it prints in full.

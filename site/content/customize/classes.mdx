@@ -1,0 +1,47 @@
+---
+title: Your own classes
+heading: Use your own classes
+description: Put the classes your site already has, such as those of a design system, on any part of the block.
+---
+
+`classes` adds yours to any part. Ours stay, and yours win if your CSS loads after ours:
+
+<Example label="Classes from a design system">
+````md
+```prompt title="Improve my tests" open
+Find the test that would miss the most bugs, and improve it.
+```
+````
+```js
+remarkPrompt({
+  classes: {
+    copy: "btn btn-main",
+    service: "btn",
+  },
+});
+```
+```css
+.btn {
+  padding-inline: 1.1rem;
+  border-radius: 99rem;
+}
+.btn-main {
+  background: #14532d;
+  color: #fff;
+}
+```
+</Example>
+
+## The parts
+
+- **The block:** `root`, `details`, `title`, `body`
+- **The buttons:** `actions`, `copy`, `service`, `menu`, `menuList`, `icon`, `status`
+- **The two views:** `views`, `view`, `viewPreview`, `viewMarkdown`, `preview`, `source`
+- **A long prompt:** `long`, `more`, `showAll`, `showLess`
+
+A name that isn't one of these stops the build. For one prompt only, use [`class`](/customize/one-prompt#your-own-class).
+
+## Good to know
+
+- **Tailwind 4** puts its classes in a layer, and CSS in a layer loses to ours. Add `!` to each one, as in `copy: "bg-blue-700! text-white!"`. If the file with your config is outside your site's code, add it with `@source` so that Tailwind sees it.
+- **Links on hover:** if your site colors every link on hover, as Docusaurus does, that also wins over your class on an assistant that opens with a link. Set the color for `:hover` too.
