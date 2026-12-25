@@ -1,7 +1,8 @@
 # Live demo
 
 The start page for `remark-prompt.sohab.dev`. `pnpm build:demo` puts it in
-`demo-dist/` with the three sites from [fixtures](../fixtures/).
+`demo-dist/` with the three sites from [fixtures](../fixtures/), and with the docs
+from [site](../site/) under `/docs/`.
 
 [landing.mjs](../fixtures/landing.mjs) builds the page with Vite and fills in the
 parts marked `<!-- name -->` in [index.html](index.html):
@@ -33,7 +34,7 @@ Once, in the Cloudflare dashboard:
    The page shows features that `0.1.0` doesn't have. Add it here before
    creating any DNS record by hand, or the address shows a 522 error.
 6. Optional: under Settings > Build > Build watch paths, include `demo/*`,
-   `fixtures/*`, `src/*`, `README.md`, `package.json` and `pnpm-lock.yaml`, so other changes
+   `fixtures/*`, `site/*`, `src/*`, `README.md`, `package.json` and `pnpm-lock.yaml`, so other changes
    don't start a build.
 
 Each pull request then gets its own preview address.
