@@ -299,6 +299,7 @@ remarkPrompt({
 - Leave out `"copy"` to hide Copy. Services that need the prompt copied still copy it, and so does any service when the prompt is [too long](#long-prompts).
 - Use `buttons` or `services`, not both. `services: ["claude"]` is short for `buttons: ["copy", "claude"]`.
 - A prompt that names services replaces the site's list. Copy stays first, last or hidden, as on the site, unless the prompt names `copy` too.
+- The menu's button shows the logos of its first three services, and how many more there are. On a phone it shows only the logos, so that the buttons fit on one row. [Icons and logos](#icons-and-logos) says how to change that.
 - The menu closes when the reader picks a service, clicks outside it or presses Escape, and it opens without JavaScript. Browsers without [popovers](https://developer.mozilla.org/docs/Web/API/Popover_API) show its buttons in the row.
 
 ### Icons and logos
@@ -318,6 +319,7 @@ remarkPrompt({
 
 - `icons: false` turns them all off.
 - Start an address with `/`, `https:` or `data:image/`, and include your site's base path. An icon in the text color from another domain needs CORS headers.
+- On the menu's button, `menu: false` leaves only the text, and your own image replaces the logos. A service without an icon only counts towards the number.
 - An icon-only button keeps its full name for screen readers and in a tooltip. Inside the menu, the text always stays.
 - Touch screens have no hover, so readers there see only the icon. Keep the text on buttons whose icon they may not know.
 
@@ -500,7 +502,7 @@ remarkPrompt({
 });
 ```
 
-- The parts are `root`, `details`, `title`, `body`, `views`, `view`, `viewPreview`, `viewMarkdown`, `preview`, `source`, `long`, `more`, `showAll`, `showLess`, `actions`, `copy`, `service`, `menu`, `menuList`, `icon` and `status`. An unknown one stops the build. [Your own CSS](#your-own-css) says what each one is.
+- The parts are `root`, `details`, `title`, `body`, `views`, `view`, `viewPreview`, `viewMarkdown`, `preview`, `source`, `long`, `more`, `showAll`, `showLess`, `actions`, `copy`, `service`, `menu`, `menuText`, `logos`, `menuList`, `icon` and `status`. An unknown one stops the build. [Your own CSS](#your-own-css) says what each one is.
 - Our classes stay. Yours win for colors, padding, corners and text size if your CSS loads after ours.
 - `service`, `more` and `view` go on what your readers click: the button or link, "Show all", and the name of the view.
 - **Tailwind 4** puts its classes in a layer, and CSS in a layer loses to ours. Add `!` to each one, as in `copy: "bg-blue-700! text-white!"`. Tailwind must also see the file they are written in, so add it with `@source` if it is outside your site's code.
@@ -522,6 +524,7 @@ For anything else, style the parts themselves, or leave out the stylesheet and w
 - `.remark-prompt[data-prompt-theme="card"]`, a block that picked its own theme
 - `.remark-prompt-actions`, `.remark-prompt-copy` (`[data-copied]` for two seconds after a copy), `.remark-prompt-service` (a form, a link, or a button, by service). Each has a `data-service` with its id, so `[data-service="claude"]` styles one
 - `.remark-prompt-menu`, `.remark-prompt-menu-list` and `.remark-prompt-icon`
+- `.remark-prompt-menu-text` and `.remark-prompt-logos`: the words and the logos on the menu's button
 - `.remark-prompt-tooltip`, at the end of the page and only while it shows
 - `.remark-prompt-status`, the message after copying; empty until then, and read out by screen readers
 

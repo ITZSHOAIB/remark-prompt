@@ -1044,16 +1044,19 @@ for (const host of Object.keys(allowed)) {
       await page.setViewportSize({ width: 390, height: 800 });
       expect(await width()).toBeLessThanOrEqual(1);
       await expect(button).toBeVisible();
-      const tops = await prompt
-        .locator(".remark-prompt-actions > :is(button, form)")
-        .evaluateAll((all) =>
-          all.map((node) => {
-            const { top, height } = node.getBoundingClientRect();
-            return Math.round(top + height / 2);
-          }),
-        );
-      expect(tops).toHaveLength(3);
-      expect(Math.max(...tops) - Math.min(...tops)).toBeLessThanOrEqual(1);
+      const rows = () =>
+        prompt
+          .locator(".remark-prompt-actions > :is(button, form)")
+          .evaluateAll((all) => {
+            const middles = all.map((node) => {
+              const { top, height } = node.getBoundingClientRect();
+              return top + height / 2;
+            });
+            const apart = Math.max(...middles) - Math.min(...middles);
+            return { buttons: all.length, oneRow: apart <= 1 };
+          });
+      // Fumadocs animates its layout when the window changes.
+      await expect.poll(rows).toEqual({ buttons: 3, oneRow: true });
     });
 
     test("shows icons in the text color, or their own", async ({ page }) => {
