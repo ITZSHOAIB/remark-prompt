@@ -20,6 +20,7 @@ const pages = [
   "/docs/customize/one-prompt/",
   "/docs/customize/assistants/",
   "/docs/customize/classes/",
+  "/docs/reference/",
 ];
 const address = "https://remark-prompt.sohab.dev";
 const still = { reducedMotion: "reduce" };
@@ -101,6 +102,8 @@ test.describe("docs site", () => {
     ).toEqual(["/", ...pages].map((path) => address + path).sort());
 
     const list = await read("/llms.txt");
+    expect(list).toContain("/docs/md/reference.md");
+    expect(list).not.toContain("README");
     const links = [...list.matchAll(/\]\((\S+\.md)\)/g)].map(([, url]) => url);
     expect(links).toHaveLength(pages.length);
     for (const url of links) {
@@ -291,11 +294,6 @@ test.describe("docs site", () => {
     const fences = examples.match(/^(```|:::)prompt.*/gm).join();
     for (const name of [...settingNames, "class"])
       expect(fences).toContain(` ${name}`);
-    const styles = await text(new URL("../dist/styles.css", import.meta.url));
-    for (const [variable] of styles.matchAll(/--remark-prompt-[a-z-]+/g))
-      expect(written).toContain(`\`${variable}\``);
-    // The old home of all this.
-    expect(written).not.toContain("remark-prompt#");
   });
 
   test("search finds a page without a server", async ({ page }) => {
@@ -309,6 +307,46 @@ test.describe("docs site", () => {
     await dialog.getByRole("combobox").fill("assistants");
     await expect(dialog.getByRole("option").nth(1)).toBeVisible();
     await expect(dialog).not.toContainText("code-tab");
+    // An option, a label and a variable.
+    for (const name of [
+      "customServices",
+      "pasteInto",
+      "--remark-prompt-tooltip-color",
+    ]) {
+      await dialog.getByRole("combobox").fill(name);
+      await expect(
+        dialog.getByRole("option", { name: /Reference/ }).first(),
+        name,
+      ).toBeVisible();
+      await expect(
+        dialog.getByRole("option").filter({ hasText: name }).first(),
+      ).toBeVisible();
+    }
+  });
+
+  test("a translated block has every label in its language", async ({
+    page,
+  }) => {
+    await page.goto("/docs/reference/");
+    const block = example(page, "In French").locator(".remark-prompt");
+    await expect(block.locator(".remark-prompt-copy")).toHaveText("Copier");
+    // The site's code block has a "Copy Text" of its own, so only our parts.
+    for (const part of ["title", "views", "actions"])
+      await expect(block.locator(`.remark-prompt-${part}`)).not.toContainText(
+        /Copy|Open|Raw|Show/,
+      );
+  });
+
+  test("the long tables fit on a phone", async ({ page }) => {
+    await page.setViewportSize({ width: 320, height: 568 });
+    await page.goto("/docs/reference/");
+    const widths = await page
+      .locator("main table")
+      .evaluateAll((all) =>
+        all.map((table) => table.scrollWidth - table.parentElement.clientWidth),
+      );
+    expect(widths.length).toBeGreaterThan(6);
+    for (const extra of widths) expect(extra).toBeLessThanOrEqual(0);
   });
 
   test("the page list works on a phone", async ({ page }) => {

@@ -22,7 +22,7 @@ remarkPrompt({
 
 Hover over a button, or move to it with Tab, to see its name. Screen readers always get the full name.
 
-Touch screens have no hover, so keep the text on buttons people may not recognize. A list does that: `iconOnly: ["copy"]` hides the text of Copy only.
+Touch screens have no hover, so keep the text on buttons people may not recognize. A list does that: `iconOnly: ["copy"]` hides the text of Copy only. Inside the menu, the text always stays.
 
 ## Your own icon
 
@@ -65,7 +65,7 @@ remarkPrompt({
 ```
 </Example>
 
-`menu: false` leaves only the text, and an address shows your own image instead of the logos. `iconOnly: ["menu"]` shows only the logos.
+`menu: false` leaves only the text, and an address shows your own image instead of the logos. `iconOnly: ["menu"]` shows only the logos. An assistant without an icon isn't one of the logos, but still counts towards the number.
 
 ## No icons
 
@@ -82,7 +82,7 @@ remarkPrompt({ icons: false });
 
 ## Tooltips
 
-A tooltip shows on buttons with only an icon, and on those that copy the prompt before they open an assistant. Escape closes it. Color it with [two variables](/customize/colors#every-variable), or hide it with `.remark-prompt-tooltip { display: none; }`.
+A tooltip shows on buttons with only an icon, and on those that copy the prompt before they open an assistant. Escape closes it. Color it with [two variables](/reference#css-variables), or hide it with `.remark-prompt-tooltip { display: none; }`.
 
 ## About the logos
 

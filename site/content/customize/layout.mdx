@@ -21,7 +21,7 @@ A closed prompt keeps its buttons under the title, so it can still be copied in 
 
 ## Prompt or Raw
 
-Readers can switch between **Prompt**, which is easy to read, and **Raw**, the exact Markdown. The first one you list opens first:
+Readers can switch between **Prompt**, which is easy to read, and **Raw**, the exact Markdown. The first one you list opens first. Raw is an ordinary code block, so your site highlights it like any other:
 
 <Example label="Raw first">
 ````md
@@ -73,3 +73,5 @@ remarkPrompt({ excerpt: 3 });
 
 - A prompt is shortened only when that hides about six lines or more. Some are long only on a phone, and are shortened only there.
 - Finding a hidden word with the browser's search opens the prompt. Screen readers can always read all of it, and it prints in full.
+- It is worked out from the length of the text when your site is built, so the page doesn't move while it loads. Prompt and Raw are judged separately, because long lines wrap in one and scroll in the other.
+- It works without JavaScript. With the script, "Show less" also keeps your readers' place on the page.

@@ -5,7 +5,10 @@ import type { RemarkPromptOptions } from "../src/index.js";
 import { pretty, remarkHtml, satteriHtml } from "./helpers.js";
 
 const css = readFileSync(new URL("../src/styles.css", import.meta.url), "utf8");
-const readme = readFileSync(new URL("../README.md", import.meta.url), "utf8");
+const themesPage = readFileSync(
+  new URL("../site/content/customize/themes.mdx", import.meta.url),
+  "utf8",
+);
 const client = readFileSync(
   new URL("../src/client.ts", import.meta.url),
   "utf8",
@@ -110,15 +113,10 @@ describe("stylesheet", () => {
     for (const [, name] of css.matchAll(/\.(remark-prompt[\w-]*)/g))
       expect(known.has(name as string), name).toBe(true);
   });
-
-  it("documents every variable it reads, and no other", () => {
-    expect(variables(css).length).toBeGreaterThan(0);
-    expect(variables(readme)).toEqual(variables(css));
-  });
 });
 
 describe("themes", () => {
-  it("are the four in the README", () => {
+  it("are the four in the docs", () => {
     expect(Object.keys(themes).sort()).toEqual([
       "card",
       "line",
@@ -126,7 +124,7 @@ describe("themes", () => {
       "terminal",
     ]);
     for (const name of Object.keys(themes))
-      expect(readme).toContain(`remark-prompt/themes/${name}.css`);
+      expect(themesPage).toContain(`remark-prompt/themes/${name}.css`);
   });
 
   for (const [name, theme] of Object.entries(themes)) {

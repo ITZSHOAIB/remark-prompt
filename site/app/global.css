@@ -371,6 +371,31 @@ main figure.shiki {
   }
 }
 
+/* On a phone, columns are too narrow to read, so each row is a stack. */
+@media (max-width: 599px) {
+  .prose table {
+    thead {
+      display: none;
+    }
+    tr {
+      display: grid;
+      gap: 0.3rem;
+      padding: 0.8rem;
+    }
+    td {
+      padding: 0;
+      border: 0;
+    }
+    td:first-child {
+      font-weight: 700;
+    }
+    /* Only the options have four. */
+    td:nth-child(3):nth-last-child(2)::before {
+      content: "Default: ";
+    }
+  }
+}
+
 /* A name such as `--remark-prompt-line` moves to the next line whole. */
 main li code {
   display: inline-block;

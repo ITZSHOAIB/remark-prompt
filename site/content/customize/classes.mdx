@@ -39,9 +39,11 @@ remarkPrompt({
 - **The two views:** `views`, `view`, `viewPreview`, `viewMarkdown`, `preview`, `source`
 - **A long prompt:** `long`, `more`, `showAll`, `showLess`
 
-A name that isn't one of these stops the build. For one prompt only, use [`class`](/customize/one-prompt#your-own-class).
+A name that isn't one of these stops the build. For one prompt only, use [`class`](/customize/one-prompt#your-own-class). The reference says [what each part is](/reference#parts), and which class to use in your own CSS.
 
 ## Good to know
 
+- **What readers click:** `service`, `more` and `view` go on the button, the link or the name of the view itself.
+- **A shortened prompt** keeps the space at its sides. To change that, use `body` or `--remark-prompt-space`.
 - **Tailwind 4** puts its classes in a layer, and CSS in a layer loses to ours. Add `!` to each one, as in `copy: "bg-blue-700! text-white!"`. If the file with your config is outside your site's code, add it with `@source` so that Tailwind sees it.
 - **Links on hover:** if your site colors every link on hover, as Docusaurus does, that also wins over your class on an assistant that opens with a link. Set the color for `:hover` too.

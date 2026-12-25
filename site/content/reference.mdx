@@ -1,0 +1,221 @@
+---
+title: Reference
+heading: Everything on one page
+description: Every option, setting, assistant, label, CSS variable, class and attribute of remark-prompt, with its default.
+---
+
+The other pages show these in use. This one is for looking things up.
+
+## Options
+
+These go in `remarkPrompt({ … })`. `satteriPrompt({ … })` takes the same ones.
+
+| Option | Type | Default | What it does |
+| --- | --- | --- | --- |
+| `services` | `string[]` | `["claude", "chatgpt"]` | The assistants a prompt offers when it names none. Short for `buttons` with Copy first. [Choose the buttons](/customize/buttons) |
+| `buttons` | `(string \| { menu: string[] })[]` | `["copy", "claude", "chatgpt"]` | Every button in order, with one menu at most. Use this or `services`, not both. [Choose the buttons](/customize/buttons) |
+| `icons` | `false \| Record<string, string \| { src: string, fullColor?: boolean } \| false>` | `{}` | Changes or removes icons, by assistant, `copy` or `menu`. `false` removes all of them. [Change the icons](/customize/icons) |
+| `iconOnly` | `boolean \| string[]` | `false` | Hides the text of every button that has an icon, or of the ones you list. [Icons only](/customize/icons#icons-only) |
+| `excerpt` | `number \| false` | `12` | How many lines of a long prompt show, or `false` for all of it. [Long prompts](/customize/layout#long-prompts) |
+| `views` | `("prompt" \| "raw")[]` | `["prompt", "raw"]` | The views in order. With only one, there is no switch. [Prompt or Raw](/customize/layout#prompt-or-raw) |
+| `buttonsPosition` | `"top" \| "bottom"` | `"top"` | Puts the buttons beside the title or below the prompt. [Buttons below](/customize/layout#buttons-below) |
+| `classes` | `Record<string, string>` | `{}` | Adds your own classes to any of the [parts](#parts). [Use your own classes](/customize/classes) |
+| `customServices` | `Record<string, { label, url, maxLength? }>` | `{}` | Adds assistants, or replaces built-in ones. [Add your own assistant](/customize/assistants) |
+| `labels` | `Record<string, string>` | `{}` | Changes any text the block shows or reads out. [Every label](#labels) |
+
+A mistake in an option stops the build and says what is wrong.
+
+## The first line
+
+What you can write after `prompt`, in any order. In a directive, the same words go in the braces.
+
+| Word | What it does |
+| --- | --- |
+| `title="…"` | The title. Without it, the prompt uses the `title` [label](#labels) |
+| `open` | Shows the prompt right away |
+| An assistant, such as `claude` | Shows a button for it. The order you write is the order they show in |
+| `copy` | Puts Copy at this place among the assistants. On its own, it is the only button |
+| `menu` | Puts the assistants after it in a menu |
+| `theme=card` | `card`, `line`, `minimal`, `terminal`, or `default` for the look without a theme |
+| `views=raw,prompt` | `prompt`, `raw`, or both in order |
+| `buttonsPosition=bottom` | `top` or `bottom` |
+| `excerpt=8` | How many lines of a long prompt show, or `false` for all of it |
+| `iconOnly` | Hides the text of buttons with an icon. `iconOnly=false` shows it |
+| `class="promo"` | Your own classes for this prompt |
+
+[Writing prompts](/writing-prompts) and [One prompt](/customize/one-prompt) have examples.
+
+## Assistants
+
+| Id | Name | What its button does |
+| --- | --- | --- |
+| `claude` | Claude | Opens Claude with the prompt filled in. The reader sends it |
+| `chatgpt` | ChatGPT | Opens ChatGPT with the prompt filled in. The reader sends it |
+| `cursor` | Cursor | Opens Cursor with the prompt filled in |
+| `github-copilot` | GitHub Copilot | Opens GitHub Copilot with the prompt filled in. The reader sends it |
+| `grok` | Grok | Opens Grok with the prompt filled in, and asks before it sends |
+| `copilot` | Microsoft Copilot | Copies the prompt, then opens Microsoft Copilot |
+| `gemini` | Gemini | Copies the prompt, then opens Gemini |
+| `mistral` | Le Chat | Copies the prompt, then opens Le Chat |
+| `perplexity` | Perplexity | Copies the prompt, then opens Perplexity |
+
+The ids are the same as [Mirrordown](https://github.com/mirrordown/mirrordown)'s, so prompts written for it keep working.
+
+A mistyped id on a prompt prints a warning, and the other buttons still show. If none are left, the prompt uses the site's own:
+
+```text
+[remark-prompt] docs/setup.md:12:1 Unknown service "cursro". Known services: chatgpt, claude, cursor, …
+```
+
+With Sätteri, the warning has the file but not the line. A mistyped id in the options stops the build.
+
+## Your own assistants
+
+What each entry of `customServices` takes:
+
+| Field | Default | What it is |
+| --- | --- | --- |
+| `label` | Required | Its name on the button |
+| `url` | Required | Its address, with `{prompt}` where the prompt goes. Without `{prompt}`, the button copies the prompt first |
+| `maxLength` | `8000` | The longest prompt the address may carry, counted after URL encoding. A longer one is copied instead |
+
+[Add your own assistant](/customize/assistants#the-rules) has the rules for ids and addresses.
+
+## Labels
+
+Change any of them for a site in another language. `{service}` becomes the assistant's name.
+
+| Label | Default | Where it is |
+| --- | --- | --- |
+| `title` | `Prompt` | The title of a prompt without one |
+| `preview` | `Prompt` | The switch: the prompt, easy to read |
+| `markdown` | `Raw` | The switch: its exact Markdown |
+| `copy` | `Copy` | The Copy button |
+| `menu` | `Open in` | The menu's button |
+| `showAll` | `Show all` | The button under a long prompt |
+| `showLess` | `Show less` | The same button, once all of it shows |
+| `open` | `Open in {service}` | The full name of an assistant's button |
+| `copyAndOpen` | `Copy the prompt and open {service}` | The same, when the button copies first |
+| `view` | `View` | The name of the switch, for screen readers |
+| `copied` | `Prompt copied.` | The message after Copy |
+| `pasteInto` | `Prompt copied. Paste it into {service}.` | The message after a button that copies and opens |
+| `copyFailed` | `Couldn't copy the prompt. Select and copy it from the Raw view.` | The message when the browser doesn't allow copying |
+
+With only one view, `copyFailed` is "Couldn't copy the prompt. Open it and copy the text." If you write your own, check that it fits the views you show.
+
+<Example label="In French">
+````md
+```prompt title="Relire ma page" open claude gemini
+Relis cette page, et corrige les fautes.
+```
+````
+```js
+remarkPrompt({
+  labels: {
+    title: "Prompt",
+    preview: "Aperçu",
+    markdown: "Markdown",
+    copy: "Copier",
+    menu: "Ouvrir dans",
+    showAll: "Tout afficher",
+    showLess: "Réduire",
+    open: "Ouvrir dans {service}",
+    copyAndOpen: "Copier le prompt et ouvrir {service}",
+    view: "Affichage",
+    copied: "Prompt copié.",
+    pasteInto: "Prompt copié. Collez-le dans {service}.",
+    copyFailed: "Impossible de copier. Copiez le texte depuis Markdown.",
+  },
+});
+```
+</Example>
+
+## CSS variables
+
+Set them on `:root` or on `.remark-prompt`. Without them, the block takes its look from your site. [Make it your own](/customize/colors) shows some in use.
+
+| Variable | What it changes |
+| --- | --- |
+| `--remark-prompt-accent` | The Copy button, the open view and the focus outline |
+| `--remark-prompt-border` | The color of borders |
+| `--remark-prompt-border-width` | The width of the border around the block |
+| `--remark-prompt-divider` | The width of the line under the title and buttons |
+| `--remark-prompt-line` | The width of a line down the side. None by default |
+| `--remark-prompt-line-color` | The color of that line. Your accent, unless you set it |
+| `--remark-prompt-radius` | The corners of the block |
+| `--remark-prompt-button-radius` | The corners of the buttons |
+| `--remark-prompt-shadow` | A shadow around the block. None by default |
+| `--remark-prompt-font` | The font of the title, buttons, menu and tooltip |
+| `--remark-prompt-space` | The space at the sides and around the prompt |
+| `--remark-prompt-background` | Behind the whole block |
+| `--remark-prompt-header-background` | Behind the title and buttons |
+| `--remark-prompt-button-background` | Behind the assistants' buttons |
+| `--remark-prompt-button-border` | Their borders |
+| `--remark-prompt-button-color` | Their text |
+| `--remark-prompt-copy-background` | Behind the Copy button |
+| `--remark-prompt-copy-color` | Its text |
+| `--remark-prompt-menu-background` | Behind the menu |
+| `--remark-prompt-menu-color` | Its text |
+| `--remark-prompt-tooltip-background` | Behind the tooltip |
+| `--remark-prompt-tooltip-color` | Its text |
+
+A [theme](/customize/themes) is a stylesheet that sets some of these.
+
+## Parts
+
+The package makes ordinary HTML elements, not raw HTML. Use the name in the `classes` option, and the class in your own CSS:
+
+| Name | Class | What it is |
+| --- | --- | --- |
+| `root` | `.remark-prompt` | The whole block |
+| `details` | `.remark-prompt-details` | The title and the prompt, which open and close |
+| `title` | `.remark-prompt-title` | The title |
+| `body` | `.remark-prompt-body` | What shows when the prompt is open |
+| `views` | `.remark-prompt-views` | The Prompt and Raw switch |
+| `view` | `.remark-prompt-view` | One choice of the switch. In CSS, a hidden radio button: style the `label` after it |
+| `viewPreview` | `.remark-prompt-view-preview` | The same, only for Prompt |
+| `viewMarkdown` | `.remark-prompt-view-markdown` | The same, only for Raw |
+| `preview` | `.remark-prompt-preview` | The prompt, easy to read |
+| `source` | `.remark-prompt-source` | Its exact Markdown, in a code block that your site highlights |
+| `long` | `.remark-prompt-long` | A view that opens shortened |
+| `more` | `.remark-prompt-more` | The button under a long prompt. In CSS, style `.remark-prompt-more > summary` |
+| `showAll` | `.remark-prompt-show-all` | Its text at first |
+| `showLess` | `.remark-prompt-show-less` | Its text once all of the prompt shows |
+| `actions` | `.remark-prompt-actions` | The row of buttons |
+| `copy` | `.remark-prompt-copy` | The Copy button |
+| `service` | `.remark-prompt-service` | An assistant's button. In CSS, a form, a link or a button, depending on how it opens |
+| `menu` | `.remark-prompt-menu` | The menu's button |
+| `menuText` | `.remark-prompt-menu-text` | The words on it, when it also has logos |
+| `logos` | `.remark-prompt-logos` | The logos on it |
+| `menuList` | `.remark-prompt-menu-list` | The open menu |
+| `icon` | `.remark-prompt-icon` | An icon |
+| `status` | `.remark-prompt-status` | The message after copying. Empty until then, and read out by screen readers |
+| None | `.remark-prompt-tooltip` | The tooltip, at the end of the page while it shows |
+
+You can also leave out our stylesheet and write your own. Then set `excerpt: false`, or style the button under long prompts yourself.
+
+## Data attributes
+
+To style a block or button by its state. The last three are for the script, so leave those alone.
+
+| Attribute | Where it is |
+| --- | --- |
+| `data-prompt` | On the block: the exact text of the prompt |
+| `data-prompt-theme` | On a block with its own theme, as in `[data-prompt-theme="card"]` |
+| `data-buttons` | On a block with its buttons below: `[data-buttons="bottom"]` |
+| `data-service` | On an assistant's button, with its id. `[data-service="claude"]` styles only Claude |
+| `data-logo` | Around each logo on the menu's button, with the assistant's id |
+| `data-full-color` | On an icon that keeps its own colors |
+| `data-narrow` | On a view that is shortened only on a phone |
+| `data-below` | On the tooltip, when it is under its button |
+| `data-copied` | On a button, for two seconds after it copied |
+| `data-copy-failed` | On a button after copying failed, until the next copy |
+| `data-open-url` | On a button that copies first: the page it then opens |
+| `data-copied-message` | On a button that copies: the message to show |
+| `data-failed-message` | On the status: the message when copying fails |
+
+## Without JavaScript, and in older browsers
+
+- **Without JavaScript**, prompts open and close, the switch and the menu work, "Show all" works, and assistants that take the prompt in a link open. Copy, and the assistants that need the prompt copied, are hidden.
+- **Without [popovers](https://developer.mozilla.org/docs/Web/API/Popover_API)**, the menu's buttons show in the row, and the browser's own tooltip replaces ours.
+- **When pages change without a reload**, the script keeps working.
