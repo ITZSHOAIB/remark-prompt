@@ -108,7 +108,7 @@
   "bugs": {
     "url": "https://github.com/ITZSHOAIB/remark-prompt/issues"
   },
-  "homepage": "https://github.com/ITZSHOAIB/remark-prompt#readme",
+  "homepage": "https://remark-prompt.sohab.dev",
   "publishConfig": {
     "access": "public"
   },
