@@ -97,10 +97,10 @@ const copyAndOpen = (prompt, name) =>
 const status = (prompt) => prompt.getByRole("status");
 const menuButton = (prompt) =>
   prompt.getByRole("button", { name: "Open in", exact: true });
-// The browser tells screen readers this itself, so there is no attribute.
-const expanded = async (page, button) => {
+/** What the browser tells screen readers about an element. */
+const announced = async (page, element) => {
   const devtools = await page.context().newCDPSession(page);
-  await button.evaluate((node) => {
+  await element.evaluate((node) => {
     window.inspected = node;
   });
   const { result } = await devtools.send("Runtime.evaluate", {
@@ -111,8 +111,12 @@ const expanded = async (page, button) => {
     fetchRelatives: false,
   });
   await devtools.detach();
-  return nodes[0].properties.find(({ name }) => name === "expanded")?.value
-    .value;
+  return nodes[0];
+};
+// The browser works this out itself, so there is no attribute.
+const expanded = async (page, button) => {
+  const { properties } = await announced(page, button);
+  return properties.find(({ name }) => name === "expanded")?.value.value;
 };
 const menuList = (prompt) => prompt.locator(".remark-prompt-menu-list");
 const more = (prompt) => prompt.locator(".remark-prompt-more > summary");
@@ -835,6 +839,21 @@ for (const host of Object.keys(allowed)) {
         ["source", "docs"],
         ["q", await promptText(prompt)],
       ]);
+    });
+
+    test("announces a service's button without its form", async ({ page }) => {
+      await page.goto(`/${host}/fences/`);
+      const prompt = block(page, "Pick a service");
+      await menuButton(prompt).click();
+      await expect(menuList(prompt)).toBeVisible();
+      const forms = prompt.locator("form");
+      expect(await forms.count()).toBeGreaterThan(1);
+      for (const form of await forms.all()) {
+        expect((await announced(page, form)).ignored).toBe(true);
+        const button = await announced(page, form.locator("button"));
+        expect(button.role.value).toBe("button");
+        expect(button.name.value).toMatch(/^Open in ./);
+      }
     });
 
     test("copies the prompt, then opens the bare page", async ({ page }) => {
