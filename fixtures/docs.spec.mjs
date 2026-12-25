@@ -234,12 +234,45 @@ test.describe("docs site", () => {
     );
   });
 
+  test("a preview is a plain page, unless its example is about color", async ({
+    page,
+  }) => {
+    const colors = (label) =>
+      example(page, label)
+        .locator(".remark-prompt")
+        .evaluate((block) => {
+          const { color, borderTopColor } = getComputedStyle(block);
+          const { backgroundColor } = getComputedStyle(block.parentElement);
+          return [color, borderTopColor, backgroundColor];
+        });
+    const isGray = (color) =>
+      new Set(color.match(/\d+/g).slice(0, 3)).size === 1;
+    for (const colorScheme of ["light", "dark"]) {
+      await page.emulateMedia({ colorScheme });
+      await page.goto("/docs/customize/colors/");
+      const edge = (label) =>
+        example(page, label)
+          .locator(".remark-prompt")
+          .evaluate((block) => block.getBoundingClientRect().left);
+      expect(await edge("A brand color")).toBeCloseTo(
+        await edge("On a yellow page"),
+        -1,
+      );
+      expect((await colors("A brand color")).filter(isGray)).toHaveLength(3);
+      expect(
+        (await colors("On a yellow page")).slice(0, 2).filter(isGray),
+      ).toEqual([]);
+    }
+  });
+
   test("every way to customize a prompt has an example", async () => {
     const folder = new URL("../site/content/customize/", import.meta.url);
     const text = async (url) => (await readFile(url, "utf8")).toString();
     const written = (
       await Promise.all(
-        (await readdir(folder)).map((file) => text(new URL(file, folder))),
+        ["../writing-prompts.mdx", ...(await readdir(folder))].map((file) =>
+          text(new URL(file, folder)),
+        ),
       )
     ).join("\n");
     const examples = [

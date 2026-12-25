@@ -4,7 +4,17 @@ heading: Make it your own
 description: Change the colors, corners, borders and spacing of every prompt with CSS variables.
 ---
 
-The block picks up your site's colors by itself. To change something, set a variable in your site's CSS.
+The block picks up your site's colors by itself. This page is yellow, and nothing was set:
+
+<Example label="On a yellow page" color="sun">
+````md
+```prompt title="Plan a release" open
+List what is left to do before the next release.
+```
+````
+</Example>
+
+To change something, set a variable in your site's CSS.
 
 ## Your brand color
 
@@ -27,7 +37,7 @@ List what is left to do before the next release.
 
 ## Your own theme
 
-Set a few together, such as borders, corners and spacing, and you have a theme:
+Set a few together, such as borders, corners and spacing, and you have a theme. Give every size a unit, even `0px`:
 
 <Example label="A theme of your own">
 ````md
@@ -49,8 +59,6 @@ List what is left to do before the next release.
 </Example>
 
 ## Every variable
-
-Give every size a unit, even `0px`.
 
 - **The accent, for Copy, the open view and the focus outline:** `--remark-prompt-accent`
 - **The block:** `--remark-prompt-background`, `--remark-prompt-border`, `--remark-prompt-border-width`, `--remark-prompt-radius`, `--remark-prompt-shadow`, `--remark-prompt-space`
