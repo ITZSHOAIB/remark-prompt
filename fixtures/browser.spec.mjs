@@ -1043,6 +1043,18 @@ for (const host of Object.keys(allowed)) {
             expect(visible, `${colorScheme} ${forcedColors}`).toBe(true);
           }
         }
+      // Each circle covers the end of the logo before it.
+      const onTop = await logos.evaluateAll((all) => {
+        all[0].scrollIntoView({ block: "center" });
+        return all.slice(0, -1).map((node, i) => {
+          const next = all[i + 1].parentElement;
+          const { top, height } = node.getBoundingClientRect();
+          const { left } = next.getBoundingClientRect();
+          const shown = document.elementFromPoint(left + 1, top + height / 2);
+          return next.contains(shown);
+        });
+      });
+      expect(onTop).toEqual([true, true]);
       const width = async () => (await words.boundingBox()).width;
       await page.setViewportSize({ width: 1280, height: 800 });
       expect(await width()).toBeGreaterThan(20);
