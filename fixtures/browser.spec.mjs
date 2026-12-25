@@ -2,7 +2,7 @@ import { readFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import { AxeBuilder } from "@axe-core/playwright";
 import { test as base, expect } from "@playwright/test";
-import { layouts } from "./options.mjs";
+import { layouts, promptOptions } from "./options.mjs";
 import { groups } from "./pages.mjs";
 
 // Known problems in the hosts' own themes, allowed only where the theme decides:
@@ -1338,6 +1338,207 @@ for (const host of Object.keys(allowed)) {
         }
       }
     });
+
+    test("gives one prompt a theme, whatever the site's theme", async ({
+      page,
+    }) => {
+      await page.emulateMedia({ reducedMotion: "reduce" });
+      await page.goto(`/${host}/settings/`);
+      const look = (name) =>
+        block(page, `Use the look of **${name}**`).evaluate((node) =>
+          [
+            node,
+            ...node.querySelectorAll(
+              ".remark-prompt-title, .remark-prompt-body, .remark-prompt-actions, .remark-prompt-copy, .remark-prompt-service button",
+            ),
+          ].map((part) => {
+            const style = getComputedStyle(part);
+            return [
+              "border",
+              "borderRadius",
+              "backgroundColor",
+              "boxShadow",
+              "color",
+              "fontFamily",
+              "paddingLeft",
+            ].map((name) => style[name]);
+          }),
+        );
+      const native = await look("the site");
+      expect(await look("no theme")).toEqual(native);
+      const own = {};
+      for (const name of Object.keys(themes)) {
+        own[name] = await look(name[0].toUpperCase() + name.slice(1));
+        expect(own[name], name).not.toEqual(native);
+      }
+      for (const [name, css] of Object.entries(themes)) {
+        const sheet = await page.addStyleTag({ content: css });
+        expect(await look("the site"), name).toEqual(own[name]);
+        expect(await look("no theme"), name).toEqual(native);
+        for (const other of Object.keys(themes))
+          expect(
+            await look(other[0].toUpperCase() + other.slice(1)),
+            `${other} on a site with ${name}`,
+          ).toEqual(own[other]);
+        await sheet.evaluate((node) => node.remove());
+      }
+    });
+
+    test("ranks a prompt's theme between the site's settings and its class", async ({
+      page,
+    }) => {
+      await page.goto(`/${host}/settings/`);
+      const [card, line] = [
+        block(page, "Use the look of **Card"),
+        block(page, "Use the look of **Line"),
+      ];
+      await page.addStyleTag({
+        content: ":root { --remark-prompt-radius: 3px; }",
+      });
+      await expect(card).toHaveCSS("border-radius", "16px");
+      await expect(line).toHaveCSS("border-radius", "0px");
+      await page.addStyleTag({
+        content: ".promo { --remark-prompt-radius: 5px; }",
+      });
+      await expect(card).toHaveCSS("border-radius", "16px");
+      await expect(line).toHaveCSS("border-radius", "5px");
+      await page.addStyleTag({
+        content: ".remark-prompt { --remark-prompt-radius: 7px; }",
+      });
+      await expect(card).toHaveCSS("border-radius", "7px");
+    });
+
+    test("gives one prompt its own layout, menu and tooltip", async ({
+      page,
+    }) => {
+      await page.goto(`/${host}/settings/`);
+      const prompt = block(page, "Set up **Acme Mail**");
+      await checkViews(prompt, "markdown");
+      expect((await shownLines(prompt)).shown).toBeLessThan(6);
+      const [copy, claude, body] = await Promise.all(
+        [
+          ".remark-prompt-copy",
+          "[data-service=claude]",
+          ".remark-prompt-body",
+        ].map((part) => prompt.locator(part).boundingBox()),
+      );
+      expect(copy.y).toBeGreaterThan(body.y + body.height - 1);
+      expect(copy.x).toBeGreaterThan(claude.x);
+      expect(copy.width).toBeLessThan(60);
+      await copies(page, prompt);
+
+      const { corners, back } = await prompt.evaluate((node) => {
+        const { borderRadius, backgroundColor } = getComputedStyle(node);
+        return { corners: borderRadius, back: backgroundColor };
+      });
+      await menuButton(prompt).click();
+      await expect(menuList(prompt)).toHaveCSS("border-radius", corners);
+      await expect(menuList(prompt)).toHaveCSS("background-color", back);
+      await expect(service(prompt, "Cursor")).toHaveText("Cursor");
+      await page.keyboard.press("Escape");
+      await service(prompt, "Claude").hover();
+      await expect(tooltip(page)).toHaveText("Open in Claude");
+      await expect(tooltip(page)).toHaveCSS("border-radius", "8px");
+
+      // The next prompt keeps the site's.
+      const other = block(page, "Use the look of **the site");
+      await checkViews(other, "preview");
+      await expect(other.locator(".remark-prompt-copy")).toHaveText("Copy");
+    });
+
+    test("lets one class of yours change any part, also on hover", async ({
+      page,
+    }) => {
+      await page.emulateMedia({ reducedMotion: "reduce" });
+      const look = {
+        backgroundColor: "rgb(1, 2, 3)",
+        color: "rgb(4, 5, 6)",
+        paddingLeft: "13px",
+        borderTopLeftRadius: "11px",
+        fontSize: "21px",
+      };
+      for (const route of ["settings", "fences"]) {
+        await page.goto(`/${host}/${route}/`);
+        if (host !== "starlight") await reactReady(page);
+        for (const title of await page.locator(".remark-prompt-title").all())
+          if (!(await title.locator("xpath=..").getAttribute("open")))
+            await title.evaluate((node) => {
+              node.parentElement.open = true;
+            });
+        for (const part of Object.keys(promptOptions.classes)) {
+          const node = page.locator(`.own-${part}`).first();
+          if (!(await node.count())) continue;
+          const sheet = await page.addStyleTag({
+            content: `.own-${part} {
+              background: rgb(1, 2, 3); color: rgb(4, 5, 6);
+              padding: 13px; border-radius: 11px; font-size: 21px;
+            }`,
+          });
+          const nodes = page.locator(`.own-${part}`);
+          const read = () =>
+            nodes.evaluateAll(
+              (all, wanted) => [
+                ...new Set(
+                  all.flatMap((it) =>
+                    Object.entries(wanted)
+                      .filter(([key, value]) => {
+                        // A logo's colors are its image. A shortened prompt
+                        // keeps its sides, so that it stays in line.
+                        if (it.matches("[data-full-color]") && /ackg/.test(key))
+                          return false;
+                        if (
+                          it.matches(".remark-prompt-long") &&
+                          /padd/.test(key)
+                        )
+                          return false;
+                        return getComputedStyle(it)[key] !== value;
+                      })
+                      .map(([key]) => key),
+                  ),
+                ),
+              ],
+              look,
+            );
+          expect(await read(), `${route}, ${part}`).toEqual([]);
+          for (const it of await nodes.all()) {
+            if (!(await it.isVisible())) continue;
+            await it.hover({ force: true });
+            // Docusaurus colors its own links on hover.
+            const isLink =
+              host === "docusaurus" &&
+              (await it.evaluate((el) => el.matches("a, a *")));
+            expect(
+              (await read()).filter((key) => !(isLink && key === "color")),
+              `${route}, ${part}, hovered`,
+            ).toEqual([]);
+          }
+          await sheet.evaluate((it) => it.remove());
+        }
+      }
+    });
+
+    test("fits every theme of one prompt, and cuts nothing off", async ({
+      page,
+    }) => {
+      await fits(page, host, "/**/", "settings/");
+      await page.emulateMedia({ reducedMotion: "reduce" });
+      await page.setViewportSize({ width: 390, height: 800 });
+      await page.goto(`/${host}/settings/`);
+      const prompt = block(page, "Set up **Acme Mail**");
+      await viewLabel(prompt, "Prompt").click();
+      await leave(page);
+      await cutsNoSides(page, prompt);
+    });
+
+    for (const colorScheme of ["light", "dark"])
+      for (const width of [1280, 390])
+        test(`has accessible themes for one prompt in ${colorScheme} mode at ${width}px`, async ({
+          page,
+        }) => {
+          await page.setViewportSize({ width, height: 800 });
+          await page.emulateMedia({ colorScheme });
+          await isAccessible(page, host, ["settings/"]);
+        });
 
     test("opens on Raw when it is listed first", async ({ page }) => {
       await page.goto(`/${host}/raw-first/`);

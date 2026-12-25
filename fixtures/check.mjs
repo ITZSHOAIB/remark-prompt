@@ -67,7 +67,7 @@ for (const { name, highlighter } of hosts) {
       if (origin !== site.origin) continue;
       assert.doesNotMatch(
         pathname,
-        /\/(fences|markdown|long)\//,
+        /\/(fences|markdown|long|settings)\//,
         `${where} links to no test page`,
       );
       const file = pathname.endsWith("/") ? `${pathname}index.html` : pathname;
@@ -143,7 +143,7 @@ for (const { name, highlighter } of hosts) {
     // A theme component would add its own classes or wrappers.
     assert.equal(
       html.match(
-        /<details class="remark-prompt-details"[^>]*><summary class="remark-prompt-title">[^<]*<\/summary><div class="remark-prompt-body">/g,
+        /<details class="remark-prompt-details own-details"[^>]*><summary class="remark-prompt-title own-title">[^<]*<\/summary><div class="remark-prompt-body own-body">/g,
       )?.length,
       prompts(html).length,
       `${page} plain wrappers`,

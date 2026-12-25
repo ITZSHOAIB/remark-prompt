@@ -28,10 +28,12 @@ The other pages are only for tests, and the demo doesn't link to them:
 - `markdown/` tests the Markdown directive and the default service.
 - `fences/` tests fences in MDX.
 - `long/` tests which prompts get shortened.
+- `settings/` tests what one prompt can set for itself.
 - `raw-first/`, `prompt-only/` and `raw-only/` test the layouts in
   [options.mjs](options.mjs), all with the prompts from `layout.md`.
 
-[options.mjs](options.mjs) sets the default service and registers the custom ones.
+[options.mjs](options.mjs) sets the default service, registers the custom ones, and
+gives every part a class of its own, such as `own-copy`, for the tests to style.
 
 The logo in [brand](brand/) and Acme Mail's colors are the same on every site. The
 colors are set only through each framework's own CSS variables, so the prompt
