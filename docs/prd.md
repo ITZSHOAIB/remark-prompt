@@ -52,7 +52,6 @@ The only package that tries to fill the gap, Mirrordown's `remd-prompt`, emits r
 - **Invisible characters** (planned after 0.2.0): build warnings, and labelled marks (`U+200B`) in the Raw view. The copied text is unchanged.
 - **`{pageUrl}` placeholders:** they rewrite literal text and don't work without JavaScript. It can be added later without breaking anything.
 - **VitePress / markdown-it adapter.**
-- **A separate docs site:** the README and the demo are the docs.
 - **A live in-browser playground.**
 - **Deploying Nextra and Rspress fixtures:** these are checked by hand before each release.
 
