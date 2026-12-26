@@ -1,0 +1,35 @@
+name: New assistant
+description: Ask for an AI assistant to be built in.
+labels: ["enhancement"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        You can [add any assistant to your own site](https://remark-prompt.sohab.dev/docs/customize/assistants/) today, with one option. This form is for building it in for everyone.
+  - type: input
+    id: name
+    attributes:
+      label: Assistant
+      placeholder: Its name, as it writes it
+    validations:
+      required: true
+  - type: input
+    id: url
+    attributes:
+      label: Link that opens it with a prompt
+      description: Put {prompt} where the prompt goes. If no link can carry a prompt, give the address of a new chat.
+      placeholder: https://example.com/new?q={prompt}
+    validations:
+      required: true
+  - type: textarea
+    id: source
+    attributes:
+      label: How do you know the link works?
+      description: A link to its docs, or the devices you tried it on.
+    validations:
+      required: true
+  - type: input
+    id: limit
+    attributes:
+      label: Longest prompt it takes
+      description: If you know it.

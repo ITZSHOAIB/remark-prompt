@@ -1,0 +1,8 @@
+blank_issues_enabled: true
+contact_links:
+  - name: Read the docs
+    url: https://remark-prompt.sohab.dev/docs/
+    about: Setup for each docs tool, every option, and a playground.
+  - name: Report a security problem
+    url: https://github.com/ITZSHOAIB/remark-prompt/security/advisories/new
+    about: In private, please, not in an issue.
