@@ -510,8 +510,9 @@
   text-decoration: underline 2px var(--_accent);
   text-underline-offset: 0.375em;
 }
-/* Bullets and numbers hang outside a list, so they need some space too. */
-.remark-prompt-preview > :is(ul, ol) {
+/* Bullets and numbers hang outside a list, so they need some space too. On the
+   items, since the list's own margin is the site's: Nextra sets it in a layer. */
+.remark-prompt-preview > :is(ul, ol) > li {
   margin-inline-start: max(0px, 0.75rem - var(--_space));
 }
 .remark-prompt-preview > :first-child {

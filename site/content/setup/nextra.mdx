@@ -1,7 +1,7 @@
 ---
 title: Nextra
 heading: Set up in Nextra
-description: Add remark-prompt to a Nextra site, and build it with webpack so that Next.js accepts the plugin.
+description: Add remark-prompt to a Nextra site, build it with webpack so that Next.js accepts the plugin, and fix the errors a new Nextra site shows.
 ---
 
 ```sh
@@ -34,8 +34,6 @@ Next.js uses Turbopack unless you say otherwise, and Nextra can't pass a plugin 
 }
 ```
 
-If the build then stops in `twoslash`, Nextra's code highlighter doesn't work with your version of TypeScript yet. `npm install -D typescript@5` fixes it.
-
 ## 3. Load the script
 
 The script runs in the browser, so it needs a client component:
@@ -57,6 +55,33 @@ import { PromptClient } from "../components/prompt-client";
 ```
 
 Put `<PromptClient />` inside `<body>`, then [write a prompt](/writing-prompts).
+
+## If a new site doesn't build
+
+Nextra 4.6.1 doesn't work with some newer packages. These errors come from Nextra, with or without this plugin:
+
+- **An error in `twoslash`, or about `typescript.sys`:** run `npm install -D typescript@5`. ([Nextra's report](https://github.com/shuding/nextra/issues/5046))
+- **`export "metadata" from a component marked with "use client"`:** keep your pages in Nextra's [`content` folder](https://nextra.site/docs/file-conventions/content-directory), not in `page.mdx` files. ([Nextra's report](https://github.com/shuding/nextra/issues/5003))
+- **`expected nonoptional, received undefined → at children`:** give Nextra an older `zod`, then install again. ([Nextra's report](https://github.com/shuding/nextra/issues/4989))
+
+```json title="package.json"
+{
+  "overrides": {
+    "nextra": { "zod": "4.3.6" },
+    "nextra-theme-docs": { "zod": "4.3.6" }
+  }
+}
+```
+
+With pnpm, write it in `pnpm-workspace.yaml`:
+
+```yaml title="pnpm-workspace.yaml"
+overrides:
+  nextra>zod: 4.3.6
+  nextra-theme-docs>zod: 4.3.6
+```
+
+That `zod` version has a [known security problem](https://github.com/advisories/GHSA-mrhx-c7xc-m3w5), so this changes only Nextra's copy. Remove it when Nextra publishes a fix.
 
 ## Directives
 

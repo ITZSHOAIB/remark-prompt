@@ -359,6 +359,28 @@ const isAccessible = async (page, host, routes, css = "/**/") => {
   }
 };
 
+// Nextra does this, with Tailwind. Any rule of ours outside a layer beats it.
+test("keeps the space a site gives its lists in a CSS layer", async ({
+  page,
+}) => {
+  const styles = readFileSync(resolve("remark-prompt/styles.css"), "utf8");
+  for (const [name, css] of Object.entries({ default: "", ...themes })) {
+    await page.setContent(`
+      <style>@layer site { ul { margin-inline-start: 24px; padding: 0; } }</style>
+      <style>${styles}</style><style>${css}</style>
+      <div class="remark-prompt"><div class="remark-prompt-body">
+        <div class="remark-prompt-preview"><ul><li>First</li></ul></div>
+      </div></div>`);
+    const space = await page.locator("li").evaluate((item) => {
+      const preview = item.closest(".remark-prompt-preview");
+      return (
+        item.getBoundingClientRect().left - preview.getBoundingClientRect().left
+      );
+    });
+    expect(space, name).toBeGreaterThanOrEqual(24);
+  }
+});
+
 test("answers unknown addresses with a 404 page", async ({ page }) => {
   for (const route of ["nope", "nope/deeper/", "docusaurus/nope/"]) {
     const response = await page.goto(`/${route}`);
