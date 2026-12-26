@@ -54,6 +54,15 @@ it("has an example that makes a prompt, without a warning", async () => {
   expect(page.messages).toEqual([]);
 });
 
+it("has no example that reads like a setting of the page it's on", () => {
+  const pages = readdirSync(file("site/content/"), { recursive: true })
+    .map(String)
+    .filter((name) => name.endsWith(".mdx"))
+    .map((name) => `site/content/${name}`);
+  for (const path of ["README.md", "fixtures/landing.mjs", ...pages])
+    expect(read(path), path).not.toMatch(/dark mode/i);
+});
+
 it("gives a coding agent the same setup prompt everywhere", () => {
   const prompt = read("demo/setup-prompt.md").trim();
   const [, body = ""] = prompt.match(/^```prompt .+?\n(.+)\n```$/s) ?? [];

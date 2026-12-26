@@ -3,15 +3,15 @@
 Write a prompt in your docs like any other Markdown. Your readers copy it in one click, or open it in Claude, ChatGPT, Cursor or another AI they already use.
 
 ````md
-```prompt title="Add dark mode" open claude cursor
-Add a dark mode toggle to `<PROJECT_NAME>`.
+```prompt title="Send a welcome email" open claude cursor
+Email new users of `<PROJECT_NAME>` when they sign up.
 
-- Save the choice in `localStorage`
-- Follow the system setting at first
+- Read the key from `ACME_API_KEY`
+- Send it only once
 ```
 ````
 
-![The Markdown above is typed and becomes a block titled "Add dark mode", with buttons for Copy, Claude and Cursor. Copy is pressed, and the block says "Prompt copied."](https://raw.githubusercontent.com/ITZSHOAIB/remark-prompt/main/docs/images/demo.gif)
+![The Markdown above is typed and becomes a block titled "Send a welcome email", with buttons for Copy, Claude and Cursor. Copy is pressed, and the block says "Prompt copied."](https://raw.githubusercontent.com/ITZSHOAIB/remark-prompt/main/docs/images/demo.gif)
 
 **[Try it live](https://remark-prompt.sohab.dev/)** · [Playground](https://remark-prompt.sohab.dev/docs/playground/) · [Docs](https://remark-prompt.sohab.dev/docs/) · [Reference](https://remark-prompt.sohab.dev/docs/reference/)
 
