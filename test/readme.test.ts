@@ -26,10 +26,17 @@ it("links only to full addresses, and to pages that exist", () => {
   for (const link of links) {
     expect(link).toMatch(/^https:\/\//);
     if (link.startsWith(`${site}/docs/`)) {
-      const page = link.slice(`${site}/docs/`.length);
+      const [page = "", section] = link
+        .slice(`${site}/docs/`.length)
+        .split("#");
       expect(page, link).toMatch(/^$|\/$/);
-      const name = page.slice(0, -1) || "index";
-      expect(existsSync(file(`site/content/${name}.mdx`)), link).toBe(true);
+      const path = file(`site/content/${page.slice(0, -1) || "index"}.mdx`);
+      expect(existsSync(path), link).toBe(true);
+      if (section)
+        expect(
+          readFileSync(path, "utf8").toLowerCase().replaceAll(" ", "-"),
+          link,
+        ).toMatch(new RegExp(`^#+-${section}$`, "m"));
     }
     for (const start of [images, `${repository}/blob/main/`])
       if (link.startsWith(start))
