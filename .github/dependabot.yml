@@ -16,7 +16,10 @@ updates:
     multi-ecosystem-group: "dependencies"
 
   - package-ecosystem: "npm"
-    directory: "/"
+    directories:
+      - "/"
+      # Not in the workspace, since each one has to work on its own.
+      - "/examples/*"
     patterns: ["*"]
     multi-ecosystem-group: "dependencies"
     # Matches minimumReleaseAge in pnpm-workspace.yaml (4320 minutes)
