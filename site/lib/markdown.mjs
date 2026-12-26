@@ -17,7 +17,7 @@ export async function markdownOf(page) {
   const body = written
     .replaceAll("\r\n", "\n")
     .replace(/^---\n.*?\n---\n/s, "")
-    .replace(/^<\/?(?:Example|Chameleon)\b.*>\n\n?/gm, "")
+    .replace(/^<\/?(?:Example|Chameleon|Playground)\b.*>\n\n?/gm, "")
     .replace(/\]\((\/[^)#]*)/g, (_, url) => `](${address}${pagePath({ url })}`);
   return `# ${headingOf(page)}\n\n${page.data.description}\n\n${body.trim()}\n`;
 }

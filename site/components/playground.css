@@ -1,0 +1,258 @@
+.playground {
+  margin-top: 1rem;
+}
+/* Stays in view, so that people see what each choice does. */
+.stage {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  max-height: 48svh;
+  margin-inline: -1.25rem;
+  padding: 0.75rem 1.25rem 1.25rem;
+  overflow: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  border-block: 1.5px solid var(--color-fd-border);
+}
+.stage .chameleon {
+  width: 8rem;
+  margin: 0 0.5rem -0.35rem auto;
+}
+.stage .remark-prompt {
+  margin-block: 0;
+}
+.controls {
+  display: grid;
+  gap: 2rem 2.5rem;
+  margin-top: 2rem;
+}
+.choice {
+  display: flex;
+  flex-wrap: wrap;
+  align-content: flex-start;
+  gap: 0.4rem;
+  min-width: 0;
+  /* Not under the block when it gets focus. */
+  scroll-margin-top: 50svh;
+
+  & :is(input, button, textarea) {
+    scroll-margin-top: 50svh;
+  }
+  legend {
+    margin-bottom: 0.5rem;
+    font-weight: 700;
+  }
+}
+.controls :is(.choice > label:not(.own), button) {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-height: 2.6rem;
+  padding: 0 0.8rem;
+  border: 1.5px solid var(--color-fd-border);
+  border-radius: 10px;
+  font-weight: 600;
+  font-size: 0.95rem;
+  cursor: pointer;
+  @media (prefers-reduced-motion: no-preference) {
+    transition: background-color 0.15s;
+  }
+}
+.controls :is(.choice > label, button):hover {
+  background: var(--color-fd-muted);
+}
+.controls .choice > label:has(> :checked) {
+  border-color: var(--leaf);
+  background: var(--leaf);
+  color: #16240a;
+}
+.controls label:has(> [type="radio"]:focus-visible) {
+  outline: 3px solid var(--color-fd-ring);
+  outline-offset: 2px;
+}
+.controls [type="radio"] {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+.controls label > i {
+  width: 1.1rem;
+  height: 1.1rem;
+  border-radius: 50%;
+}
+
+/* A small drawing of each theme: a title, a button and two lines */
+.controls label > .look {
+  --edge: 1.5px solid color-mix(in srgb, currentColor 45%, transparent);
+  width: 2rem;
+  height: 1.4rem;
+  border: var(--edge);
+  border-radius: 4px;
+  background:
+    linear-gradient(currentColor 0 0) 18% 25% / 35% 2px no-repeat,
+    linear-gradient(currentColor 0 0) 88% 22% / 22% 4px no-repeat,
+    linear-gradient(currentColor 0 0) 30% 65% / 65% 1px no-repeat,
+    linear-gradient(currentColor 0 0) 22% 85% / 45% 1px no-repeat;
+  &.card {
+    border-color: transparent;
+    border-radius: 6px;
+    box-shadow: 0 1px 5px rgb(0 0 0 / 0.45);
+  }
+  &.line {
+    border-width: 0 0 0 3px;
+    border-color: currentColor;
+    border-radius: 0;
+  }
+  &.minimal {
+    border-color: transparent;
+  }
+  &.terminal {
+    border-color: currentColor;
+    border-radius: 0;
+  }
+}
+
+.own {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-height: 2.6rem;
+  padding: 0 0.8rem;
+  border: 1.5px dashed var(--color-fd-muted-foreground);
+  border-radius: 10px;
+  font-weight: 600;
+  font-size: 0.95rem;
+  cursor: pointer;
+  &[data-on] {
+    border: 3px solid var(--color-fd-ring);
+  }
+  input {
+    width: 1.5rem;
+    height: 1.5rem;
+    border: 0;
+    background: none;
+    cursor: pointer;
+  }
+}
+
+.controls .write {
+  flex-direction: column;
+  align-items: stretch;
+  > label:not(.own) {
+    display: grid;
+    width: 100%;
+    gap: 0.3rem;
+    justify-items: stretch;
+    padding: 0;
+    border: 0;
+    background: none;
+    cursor: auto;
+  }
+  :is(input, textarea) {
+    width: 100%;
+    padding: 0.6rem 0.8rem;
+    border: 1.5px solid var(--color-fd-muted-foreground);
+    border-radius: 10px;
+    background: var(--color-fd-background);
+    font-weight: 400;
+    font-size: 1rem;
+    resize: vertical;
+  }
+}
+
+.buttons ol {
+  display: grid;
+  flex-basis: 100%;
+  gap: 0.35rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.buttons li {
+  display: flex;
+  align-items: center;
+  gap: 0.3rem;
+  margin: 0;
+  padding: 0.25rem 0.25rem 0.25rem 0.8rem;
+  border-radius: 10px;
+  background: var(--color-fd-muted);
+  strong {
+    flex: 1;
+    min-width: 0;
+    line-height: 1.15;
+  }
+  label {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+    min-height: 2.4rem;
+    margin-right: 0.3rem;
+    font-size: 0.9rem;
+    cursor: pointer;
+  }
+  [type="checkbox"] {
+    width: 1.15rem;
+    height: 1.15rem;
+    accent-color: var(--color-fd-primary);
+  }
+  button {
+    justify-content: center;
+    width: 2.4rem;
+    min-height: 2.4rem;
+    padding: 0;
+    border-color: transparent;
+    background: var(--color-fd-background);
+  }
+  [aria-disabled="true"] {
+    opacity: 0.4;
+    cursor: default;
+  }
+}
+.controls .add {
+  border-style: dashed;
+  border-color: var(--color-fd-muted-foreground);
+}
+.controls .again {
+  justify-self: start;
+  align-self: end;
+  border-color: currentColor;
+}
+.make {
+  max-width: 44rem;
+  pre {
+    padding-inline: 1rem;
+  }
+  h2 {
+    margin-top: 3rem;
+  }
+}
+
+/* Every choice needs the script. The code of the first block doesn't. */
+@media (scripting: none) {
+  .controls,
+  .stage .chameleon {
+    display: none;
+  }
+}
+@media (min-width: 900px) {
+  .stage {
+    margin-inline: 0 -2rem;
+    padding: 1rem 2rem 1.6rem;
+    border: 0;
+    border-radius: 22px 0 0 22px;
+    .remark-prompt {
+      max-width: 44rem;
+      margin-inline: auto;
+    }
+    .chameleon {
+      width: 11rem;
+      margin: 0 auto -0.45rem;
+      translate: 13rem;
+    }
+  }
+  .controls {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}

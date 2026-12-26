@@ -4,6 +4,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Chameleon } from "../../components/clients";
 import { PageActions } from "../../components/page-actions";
+import { PlaygroundPage } from "../../components/playground-page";
 import { headingOf, markdownPath, pagePath } from "../../lib/markdown.mjs";
 import { source } from "../../lib/source.mjs";
 
@@ -49,7 +50,13 @@ export default async function Page({ params }) {
       <p className="lead">{description}</p>
       <PageActions markdown={markdownPath(page)} />
       <div className="prose">
-        <Content components={{ ...defaultMdxComponents, Chameleon }} />
+        <Content
+          components={{
+            ...defaultMdxComponents,
+            Chameleon,
+            Playground: PlaygroundPage,
+          }}
+        />
       </div>
       <nav className="around" aria-label="More pages">
         {previous && <Link href={previous.url}>Back to {previous.name}</Link>}

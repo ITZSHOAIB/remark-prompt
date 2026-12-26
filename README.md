@@ -13,7 +13,7 @@ Add a dark mode toggle to `<PROJECT_NAME>`.
 
 ![The Markdown above is typed and becomes a block titled "Add dark mode", with buttons for Copy, Claude and Cursor. Copy is pressed, and the block says "Prompt copied."](https://raw.githubusercontent.com/ITZSHOAIB/remark-prompt/main/docs/images/demo.gif)
 
-**[Try it live](https://remark-prompt.sohab.dev/)** · [Docs](https://remark-prompt.sohab.dev/docs/) · [Reference](https://remark-prompt.sohab.dev/docs/reference/)
+**[Try it live](https://remark-prompt.sohab.dev/)** · [Playground](https://remark-prompt.sohab.dev/docs/playground/) · [Docs](https://remark-prompt.sohab.dev/docs/) · [Reference](https://remark-prompt.sohab.dev/docs/reference/)
 
 ## Install
 

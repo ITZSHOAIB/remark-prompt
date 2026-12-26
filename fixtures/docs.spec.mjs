@@ -1,6 +1,11 @@
 import { readdir, readFile } from "node:fs/promises";
 import { AxeBuilder } from "@axe-core/playwright";
 import { expect, test } from "@playwright/test";
+import rehypeStringify from "rehype-stringify";
+import remarkParse from "remark-parse";
+import remarkRehype from "remark-rehype";
+import { unified } from "unified";
+import remarkPrompt from "../dist/index.js";
 
 const pages = [
   "/docs/",
@@ -20,6 +25,7 @@ const pages = [
   "/docs/customize/one-prompt/",
   "/docs/customize/assistants/",
   "/docs/customize/classes/",
+  "/docs/playground/",
   "/docs/reference/",
 ];
 const address = "https://remark-prompt.sohab.dev";
@@ -294,6 +300,217 @@ test.describe("docs site", () => {
     const fences = examples.match(/^(```|:::)prompt.*/gm).join();
     for (const name of [...settingNames, "class"])
       expect(fences).toContain(` ${name}`);
+  });
+
+  test.describe("playground", () => {
+    const block = (page) => page.locator(".stage .remark-prompt");
+    const code = (page, title) =>
+      page.locator(".make figure", { hasText: title }).locator("pre");
+    const buttons = (page) =>
+      block(page).locator(
+        ".remark-prompt-copy, .remark-prompt-actions > form, .remark-prompt-menu",
+      );
+    const pick = (page, group, name) =>
+      page
+        .getByRole("group", { name: group, exact: true })
+        .getByRole("radio", { name, exact: true })
+        .check();
+
+    test("starts with a block that needs only Markdown", async ({ page }) => {
+      await page.goto("/docs/playground/");
+      await expect(block(page)).toBeVisible();
+      await expect(code(page, "Markdown")).toContainText("```prompt title=");
+      await expect(page.locator(".make figure")).toHaveCount(1);
+      await page
+        .getByRole("textbox", { name: "Title" })
+        .fill('Say "hi" to `me` &amp; C:\\');
+      await page
+        .getByRole("textbox", { name: "Prompt" })
+        .fill("Use:\n\n```js\n1\n```");
+      await expect(block(page).locator("summary").first()).toContainText(
+        "Say 'hi' to 'me' &amp; C:\\",
+      );
+      await expect(block(page)).toHaveAttribute(
+        "data-prompt",
+        "Use:\n\n```js\n1\n```",
+      );
+      await expect(code(page, "Markdown")).toContainText("````prompt");
+    });
+
+    test("what it shows to copy makes the same block", async ({
+      page,
+      context,
+    }) => {
+      await page.goto("/docs/playground/");
+      await pick(page, "Theme", "Card");
+      await pick(page, "Accent", "Pink");
+      await pick(page, "Copy button", "Blue");
+      await pick(page, "Corners", "Square");
+      await pick(page, "Icons", "Icons only");
+      await pick(page, "Place", "Below the prompt");
+      await pick(page, "Views", "Raw first");
+      await page.getByRole("button", { name: "Add Gemini" }).click();
+      await page.getByRole("button", { name: "Move Gemini up" }).click();
+      await page.getByLabel("ChatGPT in the menu").check();
+      await page.getByLabel("Gemini in the menu").check();
+
+      const [markdown, config, css] = await Promise.all(
+        ["Markdown", "Config", "CSS"].map((title) =>
+          code(page, title).textContent(),
+        ),
+      );
+      expect(config).toContain('{ menu: ["gemini", "chatgpt"] }');
+      const options = new Function("remarkPrompt", `return ${config}`)(
+        (it) => it,
+      );
+      const html = String(
+        await unified()
+          .use(remarkParse)
+          .use(remarkPrompt, options)
+          .use(remarkRehype)
+          .use(rehypeStringify)
+          .process(markdown),
+      );
+      expect(
+        await block(page).evaluate((shown, html) => {
+          const made = document.createElement("div");
+          made.innerHTML = html;
+          return shown.isEqualNode(made.querySelector(".remark-prompt"));
+        }, html),
+      ).toBe(true);
+
+      // The same on a page that has only our stylesheet and this CSS.
+      const dist = (file) =>
+        readFile(new URL(`../dist/${file}`, import.meta.url), "utf8");
+      const theme = css.match(/themes\/\w+\.css/)[0];
+      const site = await context.newPage();
+      await site.setContent(
+        `<style>${await dist("styles.css")}${await dist(theme)}${css.replace(/@import.*/, "")}</style>${html}`,
+      );
+      const look = (page) =>
+        page.locator(".remark-prompt").evaluate((root) => {
+          const style = (element) => getComputedStyle(element);
+          const copy = style(root.querySelector(".remark-prompt-copy"));
+          return [
+            style(root).borderRadius,
+            style(root).boxShadow,
+            style(root).getPropertyValue("--remark-prompt-accent"),
+            copy.backgroundColor,
+            copy.color,
+          ];
+        });
+      expect(await look(page)).toEqual(await look(site));
+      expect((await look(site))[0]).toBe("0px");
+    });
+
+    test("buttons can be moved, hidden and brought back by keyboard", async ({
+      page,
+    }) => {
+      await page.goto("/docs/playground/");
+      await expect(buttons(page)).toHaveCount(3);
+      const up = page.getByRole("button", { name: "Move Claude up" });
+      await up.focus();
+      await page.keyboard.press("Enter");
+      await expect(buttons(page).first()).toContainText("Claude");
+      await expect(up).toBeFocused();
+      await expect(page.getByRole("status").last()).toHaveText(
+        "Claude is number 1 of 3",
+      );
+      // At the top, it stays there.
+      await page.keyboard.press("Enter");
+      await expect(buttons(page).first()).toContainText("Claude");
+      await page.getByRole("button", { name: "Remove Copy" }).focus();
+      await page.keyboard.press("Enter");
+      await expect(buttons(page)).toHaveCount(2);
+      const add = page.getByRole("button", { name: "Add Copy" });
+      await expect(add).toBeFocused();
+      await page.keyboard.press("Enter");
+      await expect(buttons(page)).toHaveCount(3);
+      for (const name of ["Claude", "ChatGPT", "Copy"])
+        await page.getByRole("button", { name: `Remove ${name}` }).click();
+      await expect(buttons(page)).toHaveCount(0);
+      await expect(block(page)).toBeVisible();
+    });
+
+    test("shows light and dark, and starts over", async ({ page }) => {
+      await page.goto("/docs/playground/");
+      const color = () =>
+        page
+          .locator(".stage")
+          .evaluate((stage) => getComputedStyle(stage).backgroundColor);
+      await pick(page, "Page", "Light");
+      const light = await color();
+      await pick(page, "Page", "Dark");
+      expect(await color()).not.toBe(light);
+      await pick(page, "Theme", "Terminal");
+      await page.getByRole("textbox", { name: "Title" }).fill("Mine");
+      await expect(page.locator(".make figure")).toHaveCount(2);
+      await page.getByRole("button", { name: "Start over" }).click();
+      await expect(page.locator(".make figure")).toHaveCount(1);
+      await expect(block(page)).not.toContainText("Mine");
+      await expect(
+        page
+          .getByRole("group", { name: "Theme" })
+          .getByRole("radio", { name: "None" }),
+      ).toBeChecked();
+    });
+
+    test("stays in view on a phone, and is usable at 320px", async ({
+      page,
+    }) => {
+      await page.setViewportSize({ width: 320, height: 568 });
+      await page.goto("/docs/playground/");
+      await pick(page, "Views", "Raw only");
+      await expect(page.locator(".stage")).toBeInViewport({ ratio: 0.9 });
+      await expect(block(page).locator(".remark-prompt-views")).toHaveCount(0);
+      const small = await page
+        .locator(".controls :is(button, label)")
+        .evaluateAll((all) =>
+          all
+            .map((one) => [one.textContent, one.getBoundingClientRect()])
+            .filter(([, { width, height }]) => width < 24 || height < 24)
+            .map(([text]) => text),
+        );
+      expect(small).toEqual([]);
+    });
+
+    for (const colorScheme of ["light", "dark"])
+      test(`has no accessibility violations when changed: ${colorScheme}`, async ({
+        page,
+      }) => {
+        await page.emulateMedia({ ...still, colorScheme });
+        await page.goto("/docs/playground/");
+        await pick(page, "Copy button", "Green");
+        await page.getByLabel("ChatGPT in the menu").check();
+        for (const shown of ["Light", "Dark"]) {
+          await pick(page, "Page", shown);
+          expect((await new AxeBuilder({ page }).analyze()).violations).toEqual(
+            [],
+          );
+        }
+      });
+
+    test("loads only on its own page, and is linked", async ({ page }) => {
+      const scripts = [];
+      page.on("response", (response) => {
+        if (response.url().endsWith(".js")) scripts.push(response.text());
+      });
+      const loaded = async () =>
+        (await Promise.all(scripts)).some((text) =>
+          text.includes("Start over"),
+        );
+      await page.goto("/docs/quick-start/");
+      await page.waitForLoadState("networkidle");
+      expect(await loaded()).toBe(false);
+      await page.goto("/");
+      await page.getByRole("link", { name: /playground/i }).click();
+      await expect(page).toHaveURL("/docs/playground/");
+      await expect(block(page)).toBeVisible();
+      await expect.poll(loaded).toBe(true);
+      await expect(
+        page.locator(".side").getByRole("link", { name: "Playground" }),
+      ).toHaveAttribute("aria-current", "page");
+    });
   });
 
   test("search finds a page without a server", async ({ page }) => {
