@@ -49,8 +49,19 @@ jobs:
         run: pnpm test:coverage
 
   fixtures:
-    name: Build host fixtures
+    name: Browser (${{ matrix.project }} ${{ matrix.part }})
     runs-on: ubuntu-latest
+    # The tests share a clipboard, so on one machine they run one by one. Each
+    # part has a machine of its own, and together they run every test.
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { project: hosts, part: 1/3 }
+          - { project: hosts, part: 2/3 }
+          - { project: hosts, part: 3/3 }
+          - { project: pages, part: 1/2 }
+          - { project: pages, part: 2/2 }
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -59,7 +70,7 @@ jobs:
         with:
           workspace-filter: "@remark-prompt/fixture-*..."
       - name: Build and verify host fixtures
-        run: pnpm test:fixtures
+        run: pnpm test:fixtures --project=${{ matrix.project }} --shard=${{ matrix.part }} --fully-parallel
 
   security:
     name: Dependency security

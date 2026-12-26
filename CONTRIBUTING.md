@@ -27,7 +27,7 @@ This installs only the package. The docs and test sites are larger, and [fixture
    pnpm test:package
    ```
 
-A commit runs most of these for you. GitHub also builds three docs sites and tests them in a browser, which takes about 20 minutes.
+A commit runs most of these for you. GitHub also builds three docs sites and tests them in a browser, which takes a few minutes.
 
 ## Add a changeset
 
