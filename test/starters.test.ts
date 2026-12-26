@@ -32,17 +32,27 @@ describe.each(Object.entries(pages))("the %s starter", (name, page) => {
       expect(version).toMatch(/^\d+\.\d+\.\d+$/);
   });
 
-  it("opens on that page from the README, the start page and its guide", () => {
-    for (const file of [
-      "README.md",
-      "demo/index.html",
-      `site/content/setup/${name}.mdx`,
-    ]) {
-      const [, link] = read(file).split(`${url}${name}?file=`);
-      expect(link?.match(/^[^)"&]+/)?.[0], file).toBe(page);
-    }
-    expect(
-      existsSync(new URL(`../examples/${name}/${page}`, import.meta.url)),
-    ).toBe(true);
-  });
+  // Next.js can't load Fumadocs on StackBlitz, so that one is copied instead.
+  if (name !== "fumadocs")
+    it("opens on that page from every link", () => {
+      for (const file of [
+        "README.md",
+        "demo/index.html",
+        `site/content/setup/${name}.mdx`,
+      ]) {
+        const [, link] = read(file).split(`${url}${name}?file=`);
+        expect(link?.match(/^[^)"&]+/)?.[0], file).toBe(page);
+      }
+      expect(
+        existsSync(new URL(`../examples/${name}/${page}`, import.meta.url)),
+      ).toBe(true);
+    });
+});
+
+it("links the command that copies the Fumadocs starter", () => {
+  expect(read("site/content/setup/fumadocs.mdx")).toContain(
+    "## See it running\n\nCopy a small Fumadocs site with this setup, and edit its prompts:\n\n```sh\nnpx giget@latest gh:ITZSHOAIB/remark-prompt/examples/fumadocs ",
+  );
+  for (const file of ["README.md", "demo/index.html"])
+    expect(read(file)).toContain("/docs/setup/fumadocs/#see-it-running");
 });

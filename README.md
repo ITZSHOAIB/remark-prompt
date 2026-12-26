@@ -30,7 +30,7 @@ Then add it to your site. Each guide takes a few minutes:
 - [Rspress](https://remark-prompt.sohab.dev/docs/setup/rspress/)
 - [Anything else that uses remark or unified](https://remark-prompt.sohab.dev/docs/setup/unified/)
 
-Want to try it first? Open a small docs site in your browser and edit its prompts: [Starlight](https://stackblitz.com/github/ITZSHOAIB/remark-prompt/tree/main/examples/starlight?file=src/content/docs/index.md), [Docusaurus](https://stackblitz.com/github/ITZSHOAIB/remark-prompt/tree/main/examples/docusaurus?file=docs/index.md) or [Fumadocs](https://stackblitz.com/github/ITZSHOAIB/remark-prompt/tree/main/examples/fumadocs?file=content/docs/index.mdx).
+Want to try it first? Open a small docs site in your browser and edit its prompts: [Starlight](https://stackblitz.com/github/ITZSHOAIB/remark-prompt/tree/main/examples/starlight?file=src/content/docs/index.md) or [Docusaurus](https://stackblitz.com/github/ITZSHOAIB/remark-prompt/tree/main/examples/docusaurus?file=docs/index.md). For Fumadocs, [copy one with a command](https://remark-prompt.sohab.dev/docs/setup/fumadocs/#see-it-running).
 
 Or let your coding agent do it. Give it this prompt in your docs project:
 

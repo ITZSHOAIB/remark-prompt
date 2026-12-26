@@ -36,7 +36,7 @@ Markdown → adapter → core → prompt block → adapter → HTML
 - `src/client.ts` runs in the browser: copy, menus and view switching. `src/tooltip.ts` is part of it.
 - `src/styles.css`, `src/themes/` and `src/icons/` become the published CSS in `scripts/copyAssets.mjs`.
 - `site/` is the docs, `demo/` the landing page, and `fixtures/` the test sites.
-- `examples/` are the starters people open on StackBlitz. They use the published package, so they show a new option only after its release.
+- `examples/` are the starters people open on StackBlitz, or copy (Next.js can't load Fumadocs there). They use the published package, so they show a new option only after its release.
 
 ## Rules
 
