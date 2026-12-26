@@ -70,7 +70,7 @@ A host that takes remark plugins needs no adapter, only a setup page (step 5). F
 
 1. Write `src/adapters/<processor>.ts`. Call `createTransform` once, then its result once per file, as `src/adapters/satteri.ts` does. Put no prompt logic here.
 2. Export it from `src/<processor>.ts`, and add the entry to `exports` in `package.json` with `types` and `default`. Make the processor an optional peer dependency.
-3. Add a helper to `test/helpers.ts`, and run the cases in `test/contract.test.ts` through it. The block must match the other adapters'.
+3. Add a helper to `test/helpers.ts`, and run the cases in `test/contract.test.ts` through it. The block must match the other adapters', apart from how characters are escaped and how the starting view is marked.
 4. For a new host, add a site to `fixtures/` and its tests to `fixtures/browser.spec.mjs`.
 5. Add `site/content/setup/<host>.mdx`, list it in `site/content/meta.json`, and link it from `README.md`.
 6. Add a minor changeset.
