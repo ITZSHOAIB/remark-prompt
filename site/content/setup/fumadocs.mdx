@@ -10,19 +10,20 @@ npm install remark-prompt
 
 ## 1. Add the plugin
 
+Put it in `source.config.ts`, next to `package.json`. A new site doesn't have this file, so make it:
+
 ```ts title="source.config.ts"
-import { applyMdxPreset, defineDocs } from "fumadocs-mdx/config";
+import { defineConfig } from "fumadocs-mdx/config";
 import remarkPrompt from "remark-prompt";
 
-export const docs = defineDocs({
-  dir: "content/docs",
-  docs: {
-    mdxOptions: applyMdxPreset({
-      remarkPlugins: (plugins) => [remarkPrompt, ...plugins],
-    }),
+export default defineConfig({
+  mdxOptions: {
+    remarkPlugins: (plugins) => [remarkPrompt, ...plugins],
   },
 });
 ```
+
+If your file also has `export const docs`, as in Fumadocs 16 and older, keep it. A collection with its own `mdxOptions` doesn't read the ones above, so there, add `remarkPrompt` to the collection's `remarkPlugins`.
 
 ## 2. Load the script
 

@@ -9,8 +9,8 @@ import { buildLanding } from "./landing.mjs";
 const caches = {
   docusaurus: [".docusaurus", "node_modules/.cache"],
   starlight: [".astro", "node_modules/.astro"],
-  fumadocs: [".next", ".source"],
-  docs: [".next", ".source"],
+  fumadocs: [".next"],
+  docs: [".next"],
 };
 // Our own docs. The others are sites made to test the package on.
 const folder = (host) => (host === "docs" ? "../site" : host);

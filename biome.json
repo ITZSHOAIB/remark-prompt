@@ -1,5 +1,5 @@
 {
-  "$schema": "https://biomejs.dev/schemas/2.6.7/schema.json",
+  "$schema": "https://biomejs.dev/schemas/2.6.12/schema.json",
   "vcs": {
     "enabled": false,
     "clientKind": "git",
@@ -18,10 +18,8 @@
       "!!fixtures/docusaurus/build",
       "!!fixtures/starlight/.astro",
       "!!fixtures/fumadocs/.next",
-      "!!fixtures/fumadocs/.source",
       "!!fixtures/fumadocs/out",
       "!!site/.next",
-      "!!site/.source",
       "!!site/out",
       "!.vscode",
       "!**/*.tgz"

@@ -21,10 +21,10 @@ export default async function Page({ params }) {
   const { slug } = await params;
   const page = source.getPage(slug);
   if (!page) notFound();
-  const Content = page.data.body;
+  const { body: Content, toc } = await page.data.load();
 
   return (
-    <DocsPage toc={page.data.toc} tableOfContent={{ style: "clerk" }}>
+    <DocsPage toc={toc} tableOfContent={{ style: "clerk" }}>
       <DocsTitle>{page.data.title}</DocsTitle>
       <DocsDescription>{page.data.description}</DocsDescription>
       <DocsBody>
