@@ -1,6 +1,11 @@
 import { readFileSync } from "node:fs";
 import { AxeBuilder } from "@axe-core/playwright";
 import { expect, test } from "@playwright/test";
+import rehypeStringify from "rehype-stringify";
+import remarkParse from "remark-parse";
+import remarkRehype from "remark-rehype";
+import { unified } from "unified";
+import remarkPrompt from "../dist/index.js";
 
 const hosts = ["Docusaurus", "Starlight", "Fumadocs"];
 const sizes = [
@@ -17,7 +22,12 @@ const demoPage = readFileSync(
   "utf8",
 );
 
-const clipboard = (page) => page.evaluate(() => navigator.clipboard.readText());
+// Windows adds a carriage return to each line on the clipboard.
+const clipboard = async (page) =>
+  (await page.evaluate(() => navigator.clipboard.readText())).replaceAll(
+    "\r\n",
+    "\n",
+  );
 const hero = (page) => page.locator("#top");
 const live = (page) => page.locator("#try");
 const pick = (scope, name) => scope.locator("label", { hasText: name }).click();
@@ -57,7 +67,9 @@ test.describe("landing page", () => {
     await expect(block).toBeVisible();
     await expect(written).toBeHidden();
     await pick(hero(page), "You write");
-    await expect(written).toContainText('```prompt title="Add dark mode"');
+    await expect(written).toContainText(
+      '```prompt title="Send a welcome email"',
+    );
     await expect(block).toBeHidden();
     await pick(hero(page), "Readers get");
     await expect(block).toBeVisible();
@@ -256,9 +268,6 @@ test.describe("landing page", () => {
             .getByRole("link", { name: "Open full site" })
             .and(sites.locator(":visible")),
         ).toHaveAttribute("href", `/${host.toLowerCase()}/`);
-        await expect(sites.locator(".setup:visible pre").first()).toContainText(
-          "remark-prompt",
-        );
       }
       // Part of the screen always stays outside the site, to scroll past it.
       expect((await frame.boundingBox()).height).toBeLessThan(height * 0.72);
@@ -295,11 +304,10 @@ test.describe("landing page", () => {
     expect(width).toBeLessThan(60);
   });
 
-  test("matches the docs on assistants and setup", async ({ page }) => {
+  test("matches the docs on assistants", async ({ page }) => {
     await page.goto("/");
     // Every generated part is in place.
     expect(await page.content()).not.toContain("<!--");
-    const text = await page.locator("main").evaluate((e) => e.textContent);
     const table = docs("reference")
       .split("\n## Assistants\n")[1]
       .split("\n## ")[0];
@@ -314,6 +322,18 @@ test.describe("landing page", () => {
       });
       await expect(row, id).toContainText(label.trim());
     }
+  });
+
+  test("has one command and a link to each setup guide", async ({
+    page,
+    request,
+  }) => {
+    await page.emulateMedia(still);
+    await page.goto("/");
+    const section = page.locator("#docs");
+    await expect(section.locator("code")).toHaveText([
+      "npm install remark-prompt",
+    ]);
     for (const name of [
       "docusaurus",
       "starlight",
@@ -322,14 +342,121 @@ test.describe("landing page", () => {
       "rspress",
       "unified",
     ]) {
-      const code = [
-        ...docs(`setup/${name}`).matchAll(/^```.+\n([\s\S]*?)^```$/gm),
-      ];
-      expect(code.length, name).toBeGreaterThan(1);
-      for (const [, snippet] of code) expect(text).toContain(snippet.trim());
-      await expect(page.locator(`a[href="/docs/setup/${name}/"]`)).toHaveCount(
-        1,
+      const link = page.locator(`a[href="/docs/setup/${name}/"]`);
+      await expect(link, name).toHaveCount(1);
+      await expect(link, name).toBeVisible();
+      const guide = await request.get(`/docs/setup/${name}/`);
+      expect(guide.ok(), name).toBe(true);
+    }
+  });
+
+  test("shows every block on a plain docs page, whatever the look", async ({
+    page,
+  }) => {
+    await page.emulateMedia(still);
+    const blocks = page.locator(".remark-prompt:visible");
+    // What a block stands on: the closest color behind it.
+    const behind = () =>
+      blocks.evaluateAll((all) =>
+        all.map((block) => {
+          let node = block.parentElement;
+          const color = () => getComputedStyle(node).backgroundColor;
+          while (color() === "rgba(0, 0, 0, 0)") node = node.parentElement;
+          return color();
+        }),
       );
+    const accents = new Set();
+    for (const [colorScheme, plain] of [
+      ["light", "rgb(255, 255, 255)"],
+      ["dark", "rgb(22, 24, 23)"],
+    ]) {
+      await page.emulateMedia({ colorScheme });
+      await page.goto("/");
+      for (const look of ["Leaf", "Blue", "Sun", "Pink", "Night"]) {
+        const color = hero(page).getByRole("button", { name: look });
+        await color.focus();
+        await page.keyboard.press("Enter");
+        await expect(color).toHaveAttribute("aria-pressed", "true");
+        const pages = await behind();
+        expect(pages.length).toBeGreaterThan(5);
+        // The last two show light and dark side by side.
+        for (const found of pages.slice(0, -2))
+          expect(found, `${look}, ${colorScheme}`).toBe(plain);
+        expect(pages.slice(-2)).toEqual([
+          "rgb(255, 255, 255)",
+          "rgb(22, 24, 23)",
+        ]);
+        accents.add(
+          await hero(page)
+            .locator(".remark-prompt-copy")
+            .evaluate((button) => getComputedStyle(button).borderTopColor),
+        );
+      }
+    }
+    expect(accents.size).toBe(10);
+  });
+
+  test("grows on a big screen", async ({ page }) => {
+    await page.emulateMedia(still);
+    const widths = async (width) => {
+      await page.setViewportSize({ width, height: 945 });
+      await page.goto("/");
+      const sizeOf = async (selector) =>
+        (await hero(page).locator(selector).boundingBox()).width;
+      return {
+        headline: await page
+          .locator("h1")
+          .evaluate((h1) => Number.parseFloat(getComputedStyle(h1).fontSize)),
+        chameleon: await sizeOf("canvas"),
+        block: await sizeOf(".machine"),
+      };
+    };
+    const laptop = await widths(1440);
+    const big = await widths(1900);
+    for (const part of Object.keys(big))
+      expect(big[part], part).toBeGreaterThan(laptop[part] * 1.15);
+    const frame = await page.locator("#docs .frame").boundingBox();
+    expect(frame.width).toBeGreaterThanOrEqual(1400);
+    // The first screen still holds all of it.
+    await expect(hero(page).locator(".machine")).toBeInViewport({ ratio: 1 });
+  });
+
+  test("shows what it promises", async ({ page }) => {
+    await page.emulateMedia(still);
+    await page.goto("/");
+    const safe = page.locator("#safe");
+    const block = safe.locator(".remark-prompt").first();
+    await expect(block).toContainText(
+      "Rename <PROJECT_NAME> to {name}, and update every <title> tag.",
+    );
+    await block.locator(".remark-prompt-copy").click();
+    await expect
+      .poll(() => clipboard(page))
+      .toBe("Rename <PROJECT_NAME> to {name}, and update every <title> tag.");
+    // Measured from the built script, which is all a page loads.
+    await expect(safe.locator(".weight")).toHaveText(/^\d\.\d\s*kB$/);
+    const { messages } = await unified()
+      .use(remarkParse)
+      .use(remarkPrompt)
+      .use(remarkRehype)
+      .use(rehypeStringify)
+      .process("```prompt open claude chatgtp\nHello\n```");
+    await expect(safe.locator(".log")).toContainText(messages[0].reason);
+    await expect(safe.locator(".log")).toContainText("docs/quickstart.md:3");
+  });
+
+  test("the download count fills the width", async ({ page }) => {
+    await page.emulateMedia(still);
+    for (const width of [320, 390, 1366, 1900]) {
+      await page.setViewportSize({ width, height: 844 });
+      await page.goto("/");
+      const share = await page.locator(".count strong").evaluate((count) => {
+        const text = document.createRange();
+        text.selectNodeContents(count);
+        return text.getBoundingClientRect().width / count.clientWidth;
+      });
+      expect(share, `${width}px`).toBeGreaterThan(0.93);
+      expect(share, `${width}px`).toBeLessThanOrEqual(1);
     }
   });
 
@@ -350,7 +477,12 @@ test.describe("landing page", () => {
     test.slow();
     await page.emulateMedia(still);
     for (const colorScheme of ["light", "dark"])
-      for (const [width, height] of [[320, 568], ...sizes]) {
+      for (const [width, height] of [
+        [320, 568],
+        [1366, 768],
+        [1900, 945],
+        ...sizes,
+      ]) {
         await page.emulateMedia({ colorScheme });
         await page.setViewportSize({ width, height });
         await page.goto("/");
@@ -365,7 +497,7 @@ test.describe("landing page", () => {
             ),
             `the whole install command, ${width}px`,
           ).toBe(true);
-        if (width === 320) continue;
+        if (width === 320 || width === 1366) continue;
         const { violations } = await new AxeBuilder({ page })
           .exclude("iframe")
           .analyze();
@@ -395,9 +527,6 @@ test.describe("landing page", () => {
     await expect(live(page).locator(".remark-prompt")).toBeVisible();
     for (const host of hosts) {
       await pick(page.locator("#docs"), host);
-      await expect(
-        page.locator("#docs .setup:visible pre").first(),
-      ).toBeVisible();
       const link = page.locator("#docs a:visible", {
         hasText: "Open full site",
       });

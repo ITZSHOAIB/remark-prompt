@@ -14,10 +14,13 @@
   src: url("../fonts/familjen-grotesk.woff2") format("woff2");
 }
 
-/* The five looks. Each sets the page, never the prompt blocks. */
+/* The five looks. Each sets the page, and only the accent, corners and font of
+   the prompt blocks on it. */
 :root,
 [data-look="leaf"],
 .leaf {
+  --on-light: #2f5a00;
+  --on-dark: #c9f26d;
   --page: #b5e550;
   --ink: #16240a;
   --accent: #2f5a00;
@@ -31,6 +34,8 @@
 }
 [data-look="blue"],
 .blue {
+  --on-light: #2238e8;
+  --on-dark: #a9b5ff;
   --page: #2238e8;
   --ink: #fff;
   --accent: #ffe14d;
@@ -44,6 +49,8 @@
 }
 [data-look="sun"],
 .sun {
+  --on-light: #7a5600;
+  --on-dark: #ffd21f;
   --page: #ffd21f;
   --ink: #241a00;
   --accent: #5e4300;
@@ -57,6 +64,8 @@
 }
 [data-look="pink"],
 .pink {
+  --on-light: #a30f4c;
+  --on-dark: #ffa9c6;
   --page: #ffc2d6;
   --ink: #3a0a1e;
   --accent: #a30f4c;
@@ -70,6 +79,8 @@
 }
 [data-look="night"],
 .night {
+  --on-light: #6b4700;
+  --on-dark: #f5cf85;
   --page: #14191a;
   --ink: #eef0ea;
   --accent: #f5cf85;
@@ -83,6 +94,8 @@
 }
 @media (prefers-color-scheme: dark) {
   :root:not([data-look]) {
+    --on-light: #6b4700;
+    --on-dark: #f5cf85;
     --page: #14191a;
     --ink: #eef0ea;
     --accent: #f5cf85;
@@ -97,7 +110,8 @@
 
 /* What a docs site would set. The blocks pick these up by themselves. */
 body,
-.flip {
+.flip,
+.paper {
   --back: var(--page);
   --fore: var(--ink);
   --mark: var(--accent);
@@ -125,6 +139,21 @@ body,
   --fore: #14191a;
 }
 
+/* A plain docs page. Every block stands on one, not on this page's own colors, so
+   it looks the way it will on a reader's site. */
+.paper {
+  --back: light-dark(#fff, #161817);
+  --fore: light-dark(#1d211b, #eceee8);
+  --mark: light-dark(var(--on-light), var(--on-dark));
+  --rule: light-dark(#d8dcd2, #3a403c);
+  color-scheme: light dark;
+}
+.sheet {
+  padding: 1rem;
+  border: 1px solid light-dark(rgb(0 0 0 / 0.14), rgb(255 255 255 / 0.2));
+  border-radius: 14px;
+}
+
 * {
   box-sizing: border-box;
 }
@@ -145,8 +174,6 @@ h3,
 p,
 pre,
 ul,
-dl,
-dd,
 fieldset {
   margin: 0;
   padding: 0;
@@ -206,7 +233,7 @@ html:not(.js) .needs-js {
 }
 .wrap {
   width: 100%;
-  max-width: 74rem;
+  max-width: var(--wide, 74rem);
   margin-inline: auto;
   padding-inline: 1.35rem;
 }
@@ -659,31 +686,28 @@ canvas.small {
 .frame[data-loading]::before {
   opacity: 1;
 }
-.open-site {
+.start {
+  display: grid;
+  gap: 0.25rem 1.5rem;
+  margin-top: 1.25rem;
+}
+.start a {
   display: inline-block;
   padding-block: 0.8rem;
   font-weight: 600;
 }
+.guides {
+  max-width: 46rem;
+  line-height: 1.9;
+}
+
 #docs:not(:has([value="docusaurus"]:checked)) [data-site="docusaurus"],
 #docs:not(:has([value="starlight"]:checked)) [data-site="starlight"],
 #docs:not(:has([value="fumadocs"]:checked)) [data-site="fumadocs"] {
   display: none;
 }
 
-/* Setup text from the docs */
-.setup {
-  max-width: 46rem;
-  margin-top: 1.25rem;
-}
-.setup > * + * {
-  margin-top: 0.8rem;
-}
-.setup blockquote {
-  margin-inline: 0;
-  padding: 0.8rem 1rem;
-  border: 2px solid var(--rule);
-  border-radius: 10px;
-}
+/* A setting to copy */
 .snippet {
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;
@@ -742,7 +766,26 @@ canvas.small {
 /* On a phone, the block stays above the choices that change it. */
 .mirror {
   order: -1;
-  min-height: 17rem;
+  min-height: 21rem;
+}
+.site-bar {
+  display: flex;
+  justify-content: space-between;
+  margin: -1rem -1rem 1.1rem;
+  padding: 0.7rem 1rem;
+  border-bottom: 1px solid var(--rule);
+}
+.site-bar span {
+  color: var(--mark);
+  font-weight: 600;
+}
+.topic {
+  font-weight: 700;
+  font-size: 1.5rem;
+  line-height: 1.2;
+}
+.text {
+  margin: 0.3rem 0 1rem;
 }
 .choices {
   display: flex;
@@ -779,45 +822,73 @@ canvas.small {
   display: none;
 }
 
-/* More setups */
-#setup details {
-  border-top: 2px solid var(--fore);
-}
-#setup details:last-child {
-  border-bottom: 2px solid var(--fore);
-}
-#setup summary {
-  padding-block: 0.9rem;
-  font-size: 1.25rem;
-  font-weight: 700;
-  cursor: pointer;
-}
-#setup .setup {
-  margin-top: 0;
-  padding-bottom: 1.5rem;
-}
-
-/* Facts */
-dl {
+/* Four facts, each shown */
+.proofs {
   display: grid;
-  gap: 1.75rem 3rem;
-  margin-top: 1.75rem;
+  gap: 3rem;
+  margin-top: 2rem;
 }
-dt {
-  margin-bottom: 0.3rem;
-  font-size: 1.25rem;
-  font-weight: 700;
+.proof {
+  min-width: 0;
+}
+.proof h3 {
+  margin: 1.1rem 0 0.35rem;
+  font-size: 1.4rem;
+}
+.proof h3 + p {
+  max-width: 32rem;
+}
+.weight {
+  font:
+    800 2.6rem / 0.8 "Bricolage Grotesque",
+    system-ui,
+    sans-serif;
+  letter-spacing: -0.03em;
+}
+.weight strong {
+  font-size: 7.5rem;
+  letter-spacing: -0.05em;
+}
+.log {
+  padding: 1.1rem 1.2rem;
+  border-radius: 10px;
+  background: var(--fore);
+  color: var(--back);
+  font-size: 0.9rem;
+  line-height: 1.6;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.log b {
+  text-decoration: underline wavy;
+  text-underline-offset: 0.25em;
+}
+.both {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  border: 2px solid var(--fore);
+  border-radius: 12px;
+  overflow: clip;
+}
+.both > div {
+  min-width: 0;
+  padding: 1.3rem 0.9rem;
+  color-scheme: light;
+}
+.both > div + div {
+  color-scheme: dark;
 }
 
 /* The maker's other plugin */
 .count {
+  container-type: inline-size;
   font-size: 1.25rem;
   font-weight: 600;
 }
 .count strong {
   display: block;
   font:
-    800 clamp(3rem, 18vw, 8.5rem) / 0.95 "Bricolage Grotesque",
+    800 23cqi / 0.95 "Bricolage Grotesque",
     system-ui,
     sans-serif;
   letter-spacing: -0.05em;
@@ -918,24 +989,100 @@ footer .command {
     gap: 3.5rem;
     align-items: start;
   }
-  .maker-story {
-    display: grid;
-    grid-template-columns: auto minmax(0, 1fr);
-    gap: 4rem;
-    align-items: center;
-  }
   .maker-story .intro-text {
-    margin: 0;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 3.5rem;
+    align-items: end;
+    max-width: none;
   }
-  .setup {
-    max-width: 52rem;
+  .start {
+    grid-template-columns: 22rem auto;
+    align-items: center;
+    justify-content: start;
+  }
+  .sheet {
+    padding: 1.5rem;
+  }
+  .site-bar {
+    margin: -1.5rem -1.5rem 1.4rem;
+    padding: 0.8rem 1.5rem;
   }
   canvas.small {
     width: 16rem;
     margin: -5rem 0 -0.6rem auto;
   }
-  dl {
+  .proofs {
     grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 4rem 3.5rem;
+    margin-top: 3rem;
+  }
+  /* The headings of a pair line up. */
+  .proof {
+    display: grid;
+    grid-template-rows: 1fr auto auto;
+  }
+  .proof > :first-child {
+    align-self: end;
+  }
+  .weight strong {
+    font-size: 10rem;
+  }
+  footer canvas {
+    width: min(46rem, 100%);
+    margin-bottom: -2.1rem;
+  }
+}
+/* Big screens: everything grows, not only the space around it. */
+@media (min-width: 1600px) {
+  html {
+    --wide: 84rem;
+    font-size: 112.5%;
+  }
+  h2 {
+    font-size: 4.6rem;
+  }
+  .hero {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    min-height: calc(100svh - 3.25rem);
+  }
+  h1 {
+    font-size: 5.15rem;
+  }
+  .pitch p {
+    font-size: 1.4rem;
+  }
+  .pitch .maker {
+    font-size: 1rem;
+  }
+  .stage canvas {
+    width: 32rem;
+    margin-bottom: -1.2rem;
+  }
+  :is(.stage, .output, .mirror) .remark-prompt {
+    font-size: 1.12rem;
+  }
+  .says {
+    right: 7rem;
+    width: 11.5rem;
+    font-size: 1.15rem;
+  }
+  .food {
+    top: 2.4rem;
+    scale: 1.55;
+  }
+  #try .intro-text {
+    max-width: 62rem;
+  }
+  .frame {
+    height: min(40rem, 70svh);
+  }
+  /* The same site, seen from closer. */
+  .frame iframe {
+    width: 78.125%;
+    height: 78.125%;
+    scale: 1.28;
+    transform-origin: 0 0;
   }
 }
 @media (prefers-reduced-motion: reduce) {
