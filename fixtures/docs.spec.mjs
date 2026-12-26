@@ -455,6 +455,50 @@ test.describe("docs site", () => {
       ).toBeChecked();
     });
 
+    for (const [width, height] of [
+      [390, 844],
+      [320, 568],
+    ])
+      test(`a swipe on the block scrolls the page at ${width}px`, async ({
+        browser,
+        baseURL,
+      }) => {
+        const context = await browser.newContext({
+          baseURL,
+          hasTouch: true,
+          isMobile: true,
+          viewport: { width, height },
+        });
+        const page = await context.newPage();
+        await page.goto("/docs/playground/");
+        await page
+          .getByRole("textbox", { name: "Prompt" })
+          .fill("A long line of text.\n\n".repeat(40));
+        await page.locator(".controls").evaluate((one) => {
+          one.scrollIntoView({ behavior: "instant" });
+        });
+        const scrolled = () => page.evaluate(() => Math.round(scrollY));
+        const from = await scrolled();
+        const box = await page.locator(".stage").boundingBox();
+        const touch = await context.newCDPSession(page);
+        const x = Math.round(box.x + box.width / 2);
+        const y = Math.round(box.y + box.height * 0.7);
+        const send = (type, ...touchPoints) =>
+          touch.send("Input.dispatchTouchEvent", { type, touchPoints });
+        await send("touchStart", { x, y });
+        for (let moved = 10; moved <= 150; moved += 10)
+          await send("touchMove", { x, y: y - moved });
+        await send("touchEnd");
+        await expect.poll(scrolled).toBeGreaterThan(from + 100);
+        // Nothing is out of reach: only the prompt's text is cut short.
+        expect(
+          await page
+            .locator(".stage")
+            .evaluate((one) => one.scrollHeight - one.clientHeight),
+        ).toBeLessThanOrEqual(1);
+        await context.close();
+      });
+
     test("stays in view on a phone, and is usable at 320px", async ({
       page,
     }) => {
@@ -472,6 +516,19 @@ test.describe("docs site", () => {
             .map(([text]) => text),
         );
       expect(small).toEqual([]);
+      // Each name keeps clear of its "In menu" checkbox.
+      const covered = await page.locator(".buttons li").evaluateAll((all) =>
+        all
+          .filter((one) => {
+            const name = document.createRange();
+            name.selectNodeContents(one.querySelector("strong"));
+            const a = name.getBoundingClientRect();
+            const b = one.querySelector("input")?.getBoundingClientRect();
+            return b && a.right > b.left && a.bottom > b.top;
+          })
+          .map((one) => one.textContent),
+      );
+      expect(covered).toEqual([]);
     });
 
     for (const colorScheme of ["light", "dark"])

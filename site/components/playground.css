@@ -6,12 +6,8 @@
   position: sticky;
   top: 0;
   z-index: 2;
-  max-height: 48svh;
   margin-inline: -1.25rem;
   padding: 0.75rem 1.25rem 1.25rem;
-  overflow: auto;
-  overscroll-behavior: contain;
-  scrollbar-width: thin;
   border-block: 1.5px solid var(--color-fd-border);
 }
 .stage .chameleon {
@@ -20,6 +16,24 @@
 }
 .stage .remark-prompt {
   margin-block: 0;
+}
+/* A long prompt fades out. If it scrolled here, a swipe would move it and not the page. */
+.stage :is(.remark-prompt-preview, .remark-prompt-source) {
+  --most: max(4.5rem, calc(48svh - 17rem));
+  max-height: var(--most);
+  overflow: clip;
+  mask: linear-gradient(#000 calc(var(--most) - 2rem), #0000 var(--most));
+}
+/* Room for the bullets, which sit outside the list. */
+.stage .remark-prompt-preview {
+  margin-inline: -0.75rem;
+  padding-inline: 0.75rem;
+}
+/* No room for the block and the choices. */
+@media (height < 32rem) {
+  .stage {
+    position: static;
+  }
 }
 .controls {
   display: grid;
@@ -33,10 +47,10 @@
   gap: 0.4rem;
   min-width: 0;
   /* Not under the block when it gets focus. */
-  scroll-margin-top: 50svh;
+  scroll-margin-top: 60svh;
 
   & :is(input, button, textarea) {
-    scroll-margin-top: 50svh;
+    scroll-margin-top: 60svh;
   }
   legend {
     margin-bottom: 0.5rem;
@@ -230,6 +244,16 @@
 }
 
 /* Every choice needs the script. The code of the first block doesn't. */
+@media (width < 23rem) {
+  .buttons li {
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    strong {
+      flex-basis: 100%;
+      padding-top: 0.4rem;
+    }
+  }
+}
 @media (scripting: none) {
   .controls,
   .stage .chameleon {
@@ -242,6 +266,9 @@
     padding: 1rem 2rem 1.6rem;
     border: 0;
     border-radius: 22px 0 0 22px;
+    :is(.remark-prompt-preview, .remark-prompt-source) {
+      --most: max(5rem, calc(50svh - 14rem));
+    }
     .remark-prompt {
       max-width: 44rem;
       margin-inline: auto;
