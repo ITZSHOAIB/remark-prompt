@@ -69,6 +69,10 @@ The same prompts, on three sites you can click through: [Docusaurus](https://rem
 - [Reference](https://remark-prompt.sohab.dev/docs/reference/): every option, label, CSS variable and class
 - [Report a problem or ask for something](https://github.com/ITZSHOAIB/remark-prompt/issues)
 
+## Contributing
+
+Ideas, bug reports and pull requests are welcome. [Start here](https://github.com/ITZSHOAIB/remark-prompt/blob/main/CONTRIBUTING.md).
+
 ## License
 
 [MIT](https://github.com/ITZSHOAIB/remark-prompt/blob/main/LICENSE)

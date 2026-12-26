@@ -18,6 +18,7 @@
       "!!fixtures/docusaurus/build",
       "!!fixtures/starlight/.astro",
       "!!fixtures/fumadocs/.next",
+      "!!fixtures/fumadocs/content/docs",
       "!!fixtures/fumadocs/out",
       "!!site/.next",
       "!!site/out",

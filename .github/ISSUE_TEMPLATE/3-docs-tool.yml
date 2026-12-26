@@ -1,0 +1,27 @@
+name: Docs tool or theme
+description: Ask for a setup guide or support for a docs tool, theme or starter template.
+labels: ["enhancement"]
+body:
+  - type: input
+    id: tool
+    attributes:
+      label: Docs tool or theme
+      description: A link to it, please.
+    validations:
+      required: true
+  - type: dropdown
+    id: result
+    attributes:
+      label: What happens when you try it?
+      options:
+        - It works, and needs a guide
+        - It works, but looks wrong
+        - It doesn't work
+        - I haven't tried
+    validations:
+      required: true
+  - type: textarea
+    id: details
+    attributes:
+      label: Details
+      description: How it takes remark plugins, what goes wrong, or a link to a site or repository that shows it.

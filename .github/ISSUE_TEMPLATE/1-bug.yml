@@ -1,0 +1,50 @@
+name: Bug report
+description: Something looks wrong, breaks the build, or doesn't work.
+labels: ["bug"]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: What happens, and what did you expect?
+      description: Add a screenshot if it's about how it looks.
+    validations:
+      required: true
+  - type: textarea
+    id: markdown
+    attributes:
+      label: The prompt that shows it
+      description: The smallest Markdown you can. It is shown here exactly as you paste it.
+      render: markdown
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: remark-prompt version
+      placeholder: 0.2.0
+    validations:
+      required: true
+  - type: input
+    id: host
+    attributes:
+      label: Docs tool and version
+      placeholder: Docusaurus 3.9, Starlight, Fumadocs, your own
+    validations:
+      required: true
+  - type: textarea
+    id: config
+    attributes:
+      label: Your remark-prompt options
+      description: Leave this empty if you set none.
+      render: js
+  - type: textarea
+    id: error
+    attributes:
+      label: Error message
+      description: From the build, or from the browser's console.
+      render: text
+  - type: input
+    id: device
+    attributes:
+      label: Browser and device
+      description: If it only happens in some.

@@ -1,1 +1,2 @@
-test/__snapshots__/* text eol=lf
+# The linter rejects Windows line endings, which Git would add on Windows.
+* text=auto eol=lf
