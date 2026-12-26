@@ -1,6 +1,7 @@
 import { readFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import remarkPrompt from "remark-prompt";
+import { scopeCss } from "./scope.mjs";
 
 const { resolve } = createRequire(import.meta.url);
 const read = (path) => readFileSync(resolve(path), "utf8");
@@ -11,8 +12,7 @@ const known = new Set(variables(read("remark-prompt/styles.css")));
 const cssFor = (name, css) => {
   const wrong = variables(css).find((variable) => !known.has(variable));
   if (wrong) throw new Error(`there is no ${wrong}`);
-  const all = css.replace(/@import "(.+?)";/g, (_, path) => read(path));
-  return `.${name} {\n${all.replaceAll(":root", ".remark-prompt")}\n}`;
+  return scopeCss(css, `.${name}`, read);
 };
 
 const paragraph = (value) => ({

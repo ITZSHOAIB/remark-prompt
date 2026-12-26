@@ -238,7 +238,7 @@ main figure.shiki {
   --color-fd-border: light-dark(#b9cd90, #47592f);
   margin: 1.6rem -1.25rem;
 }
-:is(.example, .example .rcg-block) {
+:is(.example, .example .rcg-block, .stage) {
   --color-fd-popover: var(--stage);
   --color-fd-popover-foreground: var(--color-fd-foreground);
   --color-fd-muted: var(--stage);
@@ -308,16 +308,18 @@ main figure.shiki {
   padding: 1.4rem 1.25rem 2rem;
 }
 /* A plain page, or people take the green for the block's own color. */
-.example.leaf .rcg-block:has(> .remark-prompt) {
+:is(.example.leaf .rcg-block:has(> .remark-prompt), .stage) {
   --stage: light-dark(#fff, #151515);
   --color-fd-foreground: light-dark(#1f1f1f, #ededed);
   --color-fd-primary: var(--color-fd-foreground);
   --color-fd-border: light-dark(#d9d9d9, #3d3d3d);
+  background: var(--stage);
+  color: var(--color-fd-foreground);
+}
+.example.leaf .rcg-block:has(> .remark-prompt) {
   margin: 0.4rem;
   padding-inline: clamp(0.85rem, 2vw, 1.6rem);
   border-radius: 10px;
-  background: var(--stage);
-  color: var(--color-fd-foreground);
 }
 .example .rcg-block > figure {
   max-width: 42rem;
