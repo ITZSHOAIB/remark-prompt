@@ -43,6 +43,9 @@ Rename <PROJECT_NAME> to {name}, and update every <title> tag.
   small: `\`\`\`prompt title="Fix the bug"
 Find it, and fix the cause.
 \`\`\``,
+  assistant: `\`\`\`prompt title="Explain this error" open claude
+Explain this error, and show me the smallest fix.
+\`\`\``,
   typo: `# Quickstart
 
 \`\`\`prompt open claude chatgtp
@@ -118,21 +121,39 @@ async function services() {
     ),
   ];
   const items = await Promise.all(
-    rows.map(async ([, id, label, does]) => ({
+    rows.map(async ([, id, name, does]) => ({
+      id,
+      label: name.trim(),
       copies: does.startsWith("Copies"),
-      html: `<li>${(await read(`../src/icons/${id}.svg`)).replace("<svg ", '<svg aria-hidden="true" ').trim()}<strong>${label}</strong><code>${id}</code></li>`,
+      icon: (await read(`../src/icons/${id}.svg`))
+        .replace("<svg ", '<svg aria-hidden="true" ')
+        .trim(),
     })),
   );
+  // The logos are on the page twice, so the ids of their colors have to differ.
   const list = (copies) =>
     items
       .filter((item) => item.copies === copies)
-      .map(({ html }) => html)
+      .map(
+        ({ id, label, icon }) =>
+          `<li>${icon.replaceAll("lobe-icons-", "list-")}<strong>${label}</strong><code>${id}</code></li>`,
+      )
       .join("");
-  return { filled: list(false), copied: list(true) };
+  const logos = items
+    .map(({ id, label, copies, icon }) => {
+      // The block starts with this one.
+      const caught = id === "claude";
+      const does = copies
+        ? `Copies the prompt, then opens ${label}.`
+        : `Opens ${label} with the prompt filled in.`;
+      return `<button type="button" value="${id}" aria-pressed="${caught}" data-does="${does}"${caught ? ' class="gone"' : ""}><i>${icon}</i>${label}</button>`;
+    })
+    .join("");
+  return { filled: list(false), copied: list(true), logos };
 }
 
 async function parts() {
-  const { filled, copied } = await services();
+  const { filled, copied, logos } = await services();
   // Without the names of services, so that the setting decides the buttons.
   const plain = written.hero.replace(" claude cursor", "");
   const looks = await Promise.all(
@@ -149,6 +170,8 @@ async function parts() {
     "hero-block": await render(written.hero),
     "editor-written": escapeHtml(written.editor),
     "editor-block": await render(written.editor),
+    "services-logos": logos,
+    "services-block": await render(written.assistant),
     "services-filled": filled,
     "services-copied": copied,
     "proof-anything": await render(written.anything),

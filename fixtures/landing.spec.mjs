@@ -396,6 +396,261 @@ test.describe("landing page", () => {
     expect(accents.size).toBe(10);
   });
 
+  test("the chameleon walks along the page as it scrolls, and back", async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 1366, height: 768 });
+    await page.goto("/");
+    // Where it stands when `edge` is that far down the screen.
+    const at = async (selector, part) => {
+      const canvas = page.locator(selector);
+      await canvas.evaluate((element, part) => {
+        const { bottom } = element.getBoundingClientRect();
+        scrollBy({ top: bottom - innerHeight * part, behavior: "instant" });
+      }, part);
+      await page.waitForTimeout(200);
+      const { x, width } = await canvas.boundingBox();
+      return { left: x, right: x + width };
+    };
+    const docs = "#docs canvas";
+    const frame = await page.locator("#docs .frame").boundingBox();
+    const start = await at(docs, 0.95);
+    const middle = await at(docs, 0.5);
+    const end = await at(docs, 0.1);
+    expect(start.right).toBeGreaterThan(frame.x + frame.width - 60);
+    expect(middle.left).toBeLessThan(start.left - 200);
+    expect(end.left).toBeLessThan(middle.left - 200);
+    expect(end.left).toBeGreaterThanOrEqual(frame.x - 1);
+    expect((await at(docs, 0.5)).left).toBeCloseTo(middle.left, -1);
+
+    for (const sitter of ["#try canvas", "#assistant canvas"]) {
+      // It comes in from the side of the screen, and stops on the block.
+      expect((await at(sitter, 0.99)).right).toBeGreaterThan(1366);
+      const sheet = await page
+        .locator(sitter)
+        .locator("xpath=following-sibling::*[1]")
+        .boundingBox();
+      const { left, right } = await at(sitter, 0.4);
+      expect(left).toBeGreaterThan(sheet.x);
+      expect(right).toBeLessThanOrEqual(sheet.x + sheet.width);
+    }
+  });
+
+  test("catches the nine assistants, and says what each one does", async ({
+    page,
+  }) => {
+    await page.emulateMedia(still);
+    await page.goto("/");
+    const shelf = page.locator("#services");
+    const typed = shelf.locator(".typed");
+    const button = (id) => shelf.locator(`.made [data-service="${id}"]`);
+    const services = [
+      ...docs("reference").matchAll(
+        /^\| `([\w-]+)` \| ([^|]+) \| ((?:Opens|Copies)[^|]*) \|$/gm,
+      ),
+    ];
+    expect(services).toHaveLength(9);
+    await expect(shelf.locator(".logos button")).toHaveCount(9);
+    await expect(typed).toHaveText("```prompt claude");
+    await expect(button("claude")).toBeVisible();
+    for (const [, id, label, does] of services) {
+      const logo = shelf.locator(`.logos [value="${id}"]`);
+      await expect(logo).toHaveAccessibleName(label.trim());
+      if (id === "claude") {
+        await logo.press("Enter");
+        await expect(logo).toHaveAttribute("aria-pressed", "false");
+        await expect(button(id)).toHaveCount(0);
+        await expect(typed).toHaveText("```prompt copy");
+        await expect(shelf.locator(".made .remark-prompt-copy")).toBeVisible();
+      }
+      await logo.press("Enter");
+      await expect(logo).toHaveAttribute("aria-pressed", "true");
+      await expect(button(id)).toBeVisible();
+      await expect(typed).toContainText(id);
+      const told = shelf.getByRole("status").last();
+      await expect(told).toHaveText(
+        does.startsWith("Copies")
+          ? `Copies the prompt, then opens ${label.trim()}.`
+          : `Opens ${label.trim()} with the prompt filled in.`,
+      );
+    }
+    // Ids stay unique next to the editor's block.
+    const ids = await page
+      .locator("[id]")
+      .evaluateAll((all) => all.map(({ id }) => id));
+    expect(new Set(ids).size).toBe(ids.length);
+  });
+
+  test("the chameleon catches one assistant by itself, once", async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 1366, height: 768 });
+    await page.goto("/");
+    const shelf = page.locator("#services");
+    await page.locator("#top").scrollIntoViewIfNeeded();
+    await page.waitForTimeout(1500);
+    await expect(shelf.locator(".typed")).toHaveText("```prompt claude");
+    await shelf.evaluate((it) => it.scrollIntoView({ behavior: "instant" }));
+    await expect(shelf.locator(".typed")).toHaveText(
+      "```prompt claude chatgpt",
+    );
+    await expect(shelf.locator('.made [data-service="chatgpt"]')).toBeVisible();
+    await page.waitForTimeout(2000);
+    await expect(shelf.locator('.logos [aria-pressed="true"]')).toHaveCount(2);
+    // A tap sends out the tongue.
+    await shelf.getByRole("button", { name: "Gemini" }).first().click();
+    await expect(page.locator("#air .tongue")).toHaveCount(1);
+    await expect(shelf.locator(".typed")).toContainText("gemini");
+  });
+
+  test("some sections have a color of their own, never the page's", async ({
+    page,
+  }) => {
+    await page.emulateMedia(still);
+    await page.goto("/");
+    for (const look of ["Night", "Leaf", "Blue", "Sun", "Pink"]) {
+      const color = hero(page).getByRole("button", { name: look });
+      await color.focus();
+      await page.keyboard.press("Enter");
+      await expect(color).toHaveAttribute("aria-pressed", "true");
+      // Past the change of color.
+      await page.waitForTimeout(600);
+      const colors = await page
+        .locator("body, .flip, #services, #look, #maker")
+        .evaluateAll((all) => [
+          ...new Set(all.map((it) => getComputedStyle(it).backgroundColor)),
+        ]);
+      // The page, its inverse, and three more.
+      expect(colors, look).toHaveLength(5);
+    }
+  });
+
+  test("the chameleon reads along in the editor, and catches words", async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 1366, height: 768 });
+    await page.goto("/");
+    const lab = live(page);
+    const canvas = lab.locator("canvas");
+    await expect(lab).toHaveAttribute("data-ready", "");
+    await lab.evaluate((it) => it.scrollIntoView({ behavior: "instant" }));
+    await page.waitForTimeout(600);
+    // The colors around its eye, without the part a blink changes.
+    const eye = () =>
+      canvas.evaluate((it) => {
+        const { width, height } = it;
+        const { data } = it
+          .getContext("2d")
+          .getImageData(width * 0.1, height * 0.2, width * 0.2, height * 0.35);
+        return data.join();
+      });
+    const editor = lab.getByRole("textbox");
+    await editor.press("Control+Home");
+    await editor.press("Space");
+    await page.waitForTimeout(400);
+    const up = await eye();
+    await editor.press("Control+End");
+    await editor.press("Space");
+    await page.waitForTimeout(400);
+    expect(await eye()).not.toBe(up);
+
+    await editor.fill("```prompt open claude\nHi\n```");
+    await lab.getByRole("button", { name: "gemini", exact: true }).click();
+    await expect(page.locator("#air .tongue")).toHaveCount(1);
+    await expect(lab.locator('.made [data-service="gemini"]')).toBeVisible();
+    await expect(page.locator("#air .tongue")).toHaveCount(0);
+  });
+
+  test("the chameleon naps, and wakes for a moment", async ({ page }) => {
+    await page.goto("/");
+    const nap = page.locator(".nap");
+    await nap.locator("canvas").scrollIntoViewIfNeeded();
+    await expect(nap.locator(".zzz")).toBeVisible();
+    await nap.locator("canvas").click();
+    await expect(nap).toHaveClass(/awake/);
+    await expect(nap.locator(".zzz")).toBeHidden();
+    await expect(nap).not.toHaveClass(/awake/);
+  });
+
+  test("what moves by itself settles within five seconds", async ({ page }) => {
+    await page.setViewportSize({ width: 1366, height: 768 });
+    const moving = () =>
+      page.evaluate(
+        () =>
+          document
+            .getAnimations()
+            .filter(({ playState }) => playState === "running").length,
+      );
+    for (const place of ["#services .logos", ".nap canvas"]) {
+      await page.emulateMedia({ reducedMotion: "no-preference" });
+      await page.goto("/");
+      await page.locator(place).scrollIntoViewIfNeeded();
+      await expect.poll(moving, place).toBeGreaterThan(0);
+      await page.waitForTimeout(5000);
+      expect(await moving(), place).toBe(0);
+
+      await page.emulateMedia(still);
+      await page.goto("/");
+      await page.locator(place).scrollIntoViewIfNeeded();
+      await page.waitForTimeout(300);
+      expect(await moving(), `${place}, reduced motion`).toBe(0);
+    }
+  });
+
+  test("the chameleons cover nothing", async ({ page }) => {
+    await page.emulateMedia(still);
+    for (const width of [320, 390, 768, 1024, 1366, 1900]) {
+      await page.setViewportSize({ width, height: 845 });
+      await page.goto("/");
+      const covered = await page.evaluate(() => {
+        const boxes = [];
+        const walk = document.createTreeWalker(
+          document.querySelector("main"),
+          NodeFilter.SHOW_TEXT,
+        );
+        const range = document.createRange();
+        while (walk.nextNode()) {
+          const text = walk.currentNode;
+          if (
+            !text.data.trim() ||
+            text.parentElement.closest(".zzz") ||
+            !text.parentElement.checkVisibility()
+          )
+            continue;
+          range.selectNodeContents(text);
+          for (const box of range.getClientRects())
+            boxes.push([text.data.trim(), box]);
+        }
+        for (const element of document.querySelectorAll(
+          "main :is(button, textarea, .switch, .command)",
+        ))
+          if (element.checkVisibility())
+            boxes.push([element.outerHTML, element.getBoundingClientRect()]);
+        const found = [];
+        for (const canvas of document.querySelectorAll(
+          "canvas.chameleon:not(#top canvas)",
+        )) {
+          const { left, right, top, bottom, height } =
+            canvas.getBoundingClientRect();
+          // Its feet stand a little over the edge.
+          const feet = bottom - height * 0.08;
+          for (const [what, box] of boxes)
+            if (
+              box.width &&
+              box.left < right &&
+              box.right > left &&
+              box.top < feet &&
+              box.bottom > top
+            )
+              found.push(what.slice(0, 60));
+        }
+        return found;
+      });
+      expect(covered, `${width}px`).toEqual([]);
+      await expect(page.locator("canvas.chameleon")).toHaveCount(8);
+    }
+  });
+
   test("grows on a big screen", async ({ page }) => {
     await page.emulateMedia(still);
     const widths = async (width) => {
@@ -535,6 +790,8 @@ test.describe("landing page", () => {
       await expect(page.locator(".remark-prompt").first()).toBeVisible();
       await page.goBack();
     }
+    // The list of assistants, with nothing to tap.
+    await expect(page.locator("#services li:visible")).toHaveCount(9);
     // Buttons that would do nothing are hidden.
     await expect(page.locator(".needs-js:visible")).toHaveCount(0);
     await context.close();

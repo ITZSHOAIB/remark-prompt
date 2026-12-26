@@ -108,6 +108,7 @@
               </fieldset>
             </div>
             <div class="output">
+              <canvas class="chameleon sitter walker needs-js" aria-hidden="true"></canvas>
               <div class="made paper sheet"><!-- editor-block --></div>
               <p class="message" role="status"></p>
             </div>
@@ -126,7 +127,9 @@
           <label><input type="radio" name="site" value="starlight" checked><span>Starlight</span></label>
           <label><input type="radio" name="site" value="fumadocs"><span>Fumadocs</span></label>
         </fieldset>
-        <canvas class="chameleon small needs-js" aria-hidden="true"></canvas>
+        <div class="path needs-js" aria-hidden="true">
+          <canvas class="chameleon walker"></canvas>
+        </div>
         <div class="frame needs-js"></div>
         <div class="start">
           <div class="command">
@@ -142,13 +145,24 @@
         <p class="guides">Set it up in <a href="/docs/setup/docusaurus/">Docusaurus</a>, <a href="/docs/setup/starlight/">Starlight and Astro</a>, <a href="/docs/setup/fumadocs/">Fumadocs</a>, <a href="/docs/setup/nextra/">Nextra</a>, <a href="/docs/setup/rspress/">Rspress</a> or <a href="/docs/setup/unified/">anything that runs remark</a>.</p>
       </section>
 
-      <section id="services" class="flip">
+      <section id="services" class="room blue">
         <div class="wrap">
           <div class="intro-text">
             <h2>Nine AI assistants. One word each.</h2>
-            <p>Type the word, and readers get the button. They keep using the assistant they already like.</p>
+            <p class="needs-js">Tap one. The chameleon catches it, and your readers get the button.</p>
+            <p class="no-js">Type the word, and readers get the button. They keep using the assistant they already like.</p>
           </div>
-          <div class="kinds">
+          <fieldset class="logos needs-js" aria-label="Assistants on the block"><!-- services-logos --></fieldset>
+          <pre class="typed"><code>```prompt <b>claude</b></code></pre>
+          <div class="catch">
+            <canvas class="chameleon needs-js" aria-hidden="true"></canvas>
+            <div class="paper sheet">
+              <p class="site-bar"><b>Acme Mail</b><span>Docs</span></p>
+              <div class="made"><!-- services-block --></div>
+            </div>
+            <p class="told" role="status"></p>
+          </div>
+          <div class="kinds no-js">
             <div>
               <h3>Opens with the prompt filled in</h3>
               <ul><!-- services-filled --></ul>
@@ -162,14 +176,21 @@
         </div>
       </section>
 
-      <section id="look" class="wrap">
-        <div class="intro-text">
-          <h2>One line for a whole new look</h2>
-          <p>It already matches your site. Want more character? Each theme is a single import, and your colors stay.</p>
-          <p class="more"><a href="/docs/playground/">Design your own in the playground</a></p>
-        </div>
-        <div class="fitting">
+      <section id="look" class="room pink">
+        <div class="wrap fitting">
+          <div class="mirror">
+            <canvas class="chameleon needs-js" aria-hidden="true"></canvas>
+            <div class="paper sheet">
+              <p class="site-bar"><b>Acme Mail</b><span>Docs</span></p>
+              <p class="topic">Welcome emails</p>
+              <p class="text">Say hello when someone signs up.</p>
+              <!-- look-blocks -->
+            </div>
+          </div>
           <div class="settings">
+            <h2>One line for a whole new look</h2>
+            <p>It already matches your site. Want more character? Each theme is a single import, and your colors stay.</p>
+            <p><a href="/docs/playground/">Design your own in the playground</a></p>
             <fieldset class="choices">
               <legend>Theme</legend>
               <label><input type="radio" name="theme" value="none" checked><span>None</span></label>
@@ -190,14 +211,6 @@
             </fieldset>
             <div class="setting"><!-- look-layouts --></div>
           </div>
-          <div class="mirror">
-            <div class="paper sheet">
-              <p class="site-bar"><b>Acme Mail</b><span>Docs</span></p>
-              <p class="topic">Welcome emails</p>
-              <p class="text">Say hello when someone signs up.</p>
-              <!-- look-blocks -->
-            </div>
-          </div>
         </div>
       </section>
 
@@ -207,7 +220,10 @@
             <h2>Busy? Let your AI set it up</h2>
             <p>Give this prompt to Claude Code or Cursor in your docs project. It’s a remark-prompt block too: a long prompt shows its first lines, and Copy takes all of it.</p>
           </div>
-          <div class="paper sheet"><!-- assistant-block --></div>
+          <div>
+            <canvas class="chameleon sitter walker needs-js" aria-hidden="true"></canvas>
+            <div class="paper sheet"><!-- assistant-block --></div>
+          </div>
         </div>
       </section>
 
@@ -240,7 +256,11 @@
         </div>
       </section>
 
-      <section id="maker" class="flip">
+      <section id="maker" class="room sun">
+        <div class="nap needs-js" aria-hidden="true">
+          <p class="zzz"><i>z</i><i>z</i><i>z</i></p>
+          <canvas class="chameleon"></canvas>
+        </div>
         <div class="wrap maker-story">
           <p class="count"><strong>200,000+</strong> npm downloads of rehype-code-group</p>
           <div class="intro-text">
