@@ -372,6 +372,8 @@ let turn = Promise.resolve();
 let touched = false;
 
 async function take(logo) {
+  // Before anything changes, so that a failed download can be tried again.
+  const { render } = await import("./live.js");
   const id = logo.value;
   const gives = caught.includes(id);
   if (gives) caught.splice(caught.indexOf(id), 1);
@@ -390,7 +392,6 @@ async function take(logo) {
   // Without a name, a prompt gets the site's buttons. This leaves only Copy.
   const words = caught.join(" ") || "copy";
   $(".typed b", shelf).textContent = words;
-  const { render } = await import("./live.js");
   const { html } = render(
     `\`\`\`prompt ${words} open title="${title}"\n${text}\n\`\`\``,
   );
@@ -403,7 +404,11 @@ async function take(logo) {
 }
 for (const logo of logos)
   logo.addEventListener("click", () => {
-    turn = turn.then(() => take(logo));
+    turn = turn
+      .then(() => take(logo))
+      .catch(() => {
+        $(".told", shelf).textContent = "That didn’t load. Please tap again.";
+      });
   });
 // Someone who is already using this section doesn't need to be shown.
 for (const type of ["click", "focusin"])

@@ -481,6 +481,28 @@ test.describe("landing page", () => {
     expect(new Set(ids).size).toBe(ids.length);
   });
 
+  test("catches again after the block's code failed to load", async ({
+    page,
+  }) => {
+    await page.emulateMedia(still);
+    let offline = true;
+    await page.route(/\/live-[^/]+\.js/, (route) =>
+      offline ? route.abort() : route.continue(),
+    );
+    await page.goto("/");
+    const shelf = page.locator("#services");
+    const logo = shelf.locator('.logos [value="gemini"]');
+    await logo.click();
+    await expect(shelf.getByRole("status").last()).toContainText("tap again");
+    // Nothing was caught.
+    await expect(logo).toHaveAttribute("aria-pressed", "false");
+    await expect(shelf.locator(".typed")).toHaveText("```prompt claude");
+    offline = false;
+    await logo.click();
+    await expect(logo).toHaveAttribute("aria-pressed", "true");
+    await expect(shelf.locator('.made [data-service="gemini"]')).toBeVisible();
+  });
+
   test("the chameleon catches one assistant by itself, once", async ({
     page,
   }) => {
