@@ -1,0 +1,20 @@
+{
+  "name": "remark-prompt-fumadocs",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "next dev",
+    "build": "next build"
+  },
+  "dependencies": {
+    "@tailwindcss/postcss": "4.3.5",
+    "fumadocs-core": "17.0.4",
+    "fumadocs-mdx": "16.1.6",
+    "fumadocs-ui": "17.0.4",
+    "next": "16.5.3",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
+    "remark-prompt": "0.2.0",
+    "tailwindcss": "4.3.5"
+  }
+}

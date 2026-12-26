@@ -62,3 +62,12 @@ server get a stub page, so no real service is contacted.
 
 Playwright grants clipboard access and always reports the page as focused. After
 changing how copy-and-open works, also try it by hand in a normal browser window.
+
+## Starters
+
+[starters.mjs](starters.mjs) copies each site in [examples](../examples) out of this
+repo, installs it with npm and builds it, as someone who opens it would:
+
+```sh
+node fixtures/starters.mjs starlight
+```
