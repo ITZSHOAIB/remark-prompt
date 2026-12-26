@@ -111,6 +111,7 @@
 /* What a docs site would set. The blocks pick these up by themselves. */
 body,
 .flip,
+.room,
 .paper {
   --back: var(--page);
   --fore: var(--ink);
@@ -220,7 +221,8 @@ textarea {
   outline: 3px solid var(--fore);
   outline-offset: 3px;
 }
-html:not(.js) .needs-js {
+html:not(.js) .needs-js,
+.js .no-js {
   display: none;
 }
 .sr {
@@ -238,6 +240,7 @@ html:not(.js) .needs-js {
   padding-inline: 1.35rem;
 }
 section.wrap:not(.hero),
+.room,
 .flip {
   padding-block: 4.5rem;
 }
@@ -599,6 +602,12 @@ canvas.chameleon {
   }
 }
 
+/* It comes in from the side, and stops on a block. */
+.sitter {
+  width: 8.5rem;
+  margin: 0 0.6rem -0.34rem auto;
+}
+
 /* Editor */
 .editor {
   display: grid;
@@ -654,7 +663,7 @@ textarea {
 #docs .switch {
   max-width: 30rem;
 }
-canvas.small {
+.path canvas {
   width: 11.5rem;
   margin: 0.75rem 0 -0.45rem auto;
 }
@@ -728,7 +737,101 @@ canvas.small {
   outline-offset: -5px;
 }
 
-/* Services */
+/* Services: the logos it catches, or without JavaScript the whole list */
+#services.blue {
+  --corner: 14px;
+  --face: "Familjen Grotesk", system-ui, sans-serif;
+}
+#services :is(.intro-text, .intro-text p, .more) {
+  margin-inline: auto;
+  text-align: center;
+}
+.logos {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: center;
+  gap: 1rem 0.35rem;
+  max-width: 46rem;
+  margin-inline: auto;
+}
+.logos button {
+  --size: 3.5rem;
+  position: relative;
+  width: 3.9rem;
+  padding: 0;
+  border: 0;
+  background: none;
+  font-weight: 600;
+  font-size: 0.8rem;
+  line-height: 1.15;
+}
+.logos button:nth-child(odd) {
+  translate: 0 0.55rem;
+}
+.logos button:nth-child(3n) {
+  translate: 0 -0.4rem;
+}
+/* The empty place of a logo that was caught. */
+.logos button::before {
+  position: absolute;
+  top: 0;
+  left: calc(50% - var(--size) / 2);
+  width: var(--size);
+  height: var(--size);
+  border: 2px dashed currentcolor;
+  box-sizing: border-box;
+  border-radius: 50%;
+  opacity: 0.6;
+  content: "";
+}
+.logos i {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: var(--size);
+  height: var(--size);
+  margin: 0 auto 0.35rem;
+  border-radius: 50%;
+  background: #fff;
+  color: #111;
+}
+.logos svg {
+  width: 49%;
+  height: 49%;
+}
+.logos button:hover i {
+  scale: 1.1;
+}
+.logos button.gone i {
+  scale: 0;
+}
+.typed {
+  margin-top: 1.9rem;
+  font-weight: 600;
+  text-align: center;
+  white-space: pre-wrap;
+}
+.typed b {
+  color: var(--mark);
+}
+.catch {
+  max-width: 42rem;
+  margin: 0.5rem auto 0;
+}
+.catch canvas {
+  width: 11rem;
+  margin: 0 0.5rem -0.42rem auto;
+}
+.told {
+  min-height: 1.5em;
+  margin-top: 0.5rem;
+  font-weight: 600;
+  text-align: center;
+}
+.morsel.logo {
+  fill: #fff;
+}
 .kinds {
   display: grid;
   gap: 2.5rem;
@@ -763,10 +866,33 @@ canvas.small {
 .fitting > * {
   min-width: 0;
 }
-/* On a phone, the block stays above the choices that change it. */
-.mirror {
-  order: -1;
-  min-height: 21rem;
+.settings > p {
+  max-width: 34rem;
+  margin-top: 0.9rem;
+}
+.settings > p + fieldset {
+  margin-top: 1.5rem;
+}
+.mirror canvas {
+  width: 11rem;
+  margin: 0 0 -0.42rem auto;
+}
+/* On a phone, the block stays right above the choices that change it. */
+@media (max-width: 899px) {
+  #look .fitting {
+    gap: 0;
+  }
+  .settings {
+    display: contents;
+  }
+  .settings > :is(h2, p) {
+    order: -2;
+  }
+  .mirror {
+    order: -1;
+    min-height: 32rem;
+    margin-top: 1.25rem;
+  }
 }
 .site-bar {
   display: flex;
@@ -879,7 +1005,104 @@ canvas.small {
   color-scheme: dark;
 }
 
-/* The maker's other plugin */
+/* The maker's other plugin, and a nap on its edge */
+#safe {
+  padding-bottom: 11rem;
+}
+#maker {
+  position: relative;
+}
+.nap canvas,
+.zzz {
+  position: absolute;
+  right: 1.2rem;
+  bottom: 100%;
+}
+.nap canvas {
+  width: 11rem;
+  margin-bottom: -0.42rem;
+  pointer-events: auto;
+  cursor: pointer;
+}
+.zzz {
+  margin: 0 10rem 4rem 0;
+  color: var(--ink);
+  font:
+    800 1.4rem "Bricolage Grotesque",
+    system-ui,
+    sans-serif;
+}
+.zzz i {
+  display: inline-block;
+  margin-right: 0.2rem;
+  font-style: normal;
+}
+.zzz i:nth-child(2) {
+  font-size: 1.3em;
+}
+.zzz i:nth-child(3) {
+  font-size: 1.7em;
+}
+.awake .zzz {
+  visibility: hidden;
+}
+
+/* Both start when they come into view, and settle within five seconds. */
+@media (prefers-reduced-motion: no-preference) {
+  .room {
+    transition: background-color 0.5s;
+  }
+  .logos i {
+    transition: scale 0.4s cubic-bezier(0.3, 1.7, 0.5, 1);
+  }
+  .logos button.gone i {
+    transition: none;
+  }
+  .logos.near svg {
+    animation: drift 4.5s ease-in-out;
+  }
+  .logos.near button:nth-child(2n) svg {
+    animation-direction: reverse;
+  }
+  .logos.near button:nth-child(3n) svg {
+    animation-duration: 3.6s;
+  }
+  .near.nap:not(.awake) canvas {
+    transform-origin: 50% 95%;
+    animation: breathe 2.3s ease-in-out 2;
+  }
+  .near.nap:not(.awake) .zzz i {
+    animation: doze 1.6s ease-out both;
+  }
+  .near.nap .zzz i:nth-child(2) {
+    animation-delay: 0.8s;
+  }
+  .near.nap .zzz i:nth-child(3) {
+    animation-delay: 1.6s;
+  }
+}
+@keyframes drift {
+  25% {
+    transform: translate(-3px, 4px);
+  }
+  50% {
+    transform: translate(3px, -5px);
+  }
+  75% {
+    transform: translate(-2px, 2px);
+  }
+}
+@keyframes breathe {
+  50% {
+    transform: scale(1.012, 1.035);
+  }
+}
+@keyframes doze {
+  from {
+    opacity: 0;
+    translate: 0.4rem 0.8rem;
+  }
+}
 .count {
   container-type: inline-size;
   font-size: 1.25rem;
@@ -967,11 +1190,9 @@ footer .command {
     transform-origin: 0 0;
   }
   section.wrap:not(.hero),
+  .room,
   .flip {
     padding-block: 7rem;
-  }
-  .mirror {
-    order: 0;
   }
   .editor,
   .fitting {
@@ -1008,9 +1229,73 @@ footer .command {
     margin: -1.5rem -1.5rem 1.4rem;
     padding: 0.8rem 1.5rem;
   }
-  canvas.small {
-    width: 16rem;
-    margin: -5rem 0 -0.6rem auto;
+  .path canvas {
+    width: 13rem;
+    margin-bottom: -0.5rem;
+  }
+  #try .sitter {
+    width: 15rem;
+    margin: -8.6rem 1rem -0.57rem auto;
+  }
+  #assistant .sitter {
+    width: 11rem;
+    margin: -5.5rem 1rem -0.42rem auto;
+  }
+  /* All of it fits a laptop. */
+  #services {
+    padding-block: 3rem;
+  }
+  .typed {
+    margin-top: 1.4rem;
+  }
+  #services .intro-text {
+    max-width: none;
+    margin-bottom: 2rem;
+  }
+  #services h2 {
+    font-size: min(5.2vw, 4rem);
+  }
+  .logos {
+    flex-wrap: nowrap;
+    gap: 0.9rem;
+    max-width: none;
+  }
+  .logos button {
+    --size: 4.8rem;
+    width: 5.6rem;
+    font-size: 0.95rem;
+  }
+  .catch canvas {
+    width: 14rem;
+    margin-bottom: -0.53rem;
+  }
+  #look .fitting {
+    grid-template-columns: 1.1fr 1fr;
+    gap: 4.5rem;
+    align-items: center;
+  }
+  .mirror {
+    min-height: 39rem;
+  }
+  .mirror canvas {
+    width: 24rem;
+    max-width: 100%;
+    margin-bottom: -0.9rem;
+  }
+  #safe {
+    padding-bottom: 15rem;
+  }
+  .nap canvas,
+  .zzz {
+    right: max(1.35rem, calc(50% - 35rem));
+  }
+  .nap canvas {
+    width: 17rem;
+    margin-bottom: -0.64rem;
+  }
+  .zzz {
+    margin: 0 15.5rem 6rem 0;
+    font-size: 2rem;
   }
   .proofs {
     grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -1061,6 +1346,16 @@ footer .command {
   }
   :is(.stage, .output, .mirror) .remark-prompt {
     font-size: 1.12rem;
+  }
+  #services h2 {
+    font-size: 4.6rem;
+  }
+  .logos {
+    gap: 1.5rem;
+  }
+  .logos button {
+    --size: 5.4rem;
+    width: 6.4rem;
   }
   .says {
     right: 7rem;

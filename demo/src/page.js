@@ -1,5 +1,5 @@
 import "remark-prompt/client.js";
-import { Chameleon, tongue } from "./chameleon.js";
+import { Chameleon, clamp, tongue } from "./chameleon.js";
 import { docsFrame } from "./frame.js";
 import { skins } from "./looks.js";
 
@@ -53,11 +53,18 @@ const chameleons = $$("canvas.chameleon").map(
   (canvas) => new Chameleon(canvas, skins[startLook], calm),
 );
 const [hungry] = chameleons;
+const the = (selector) =>
+  chameleons[$$("canvas.chameleon").indexOf($(selector))];
 const pressed = (look) => {
   for (const button of food)
     button.setAttribute("aria-pressed", String(button.value === look));
 };
 pressed(startLook);
+
+// These sections have a look of their own, never the one of the page.
+const rooms = { services: "blue", look: "pink", maker: "sun" };
+const roomOf = (id, look) => (rooms[id] === look ? "leaf" : rooms[id]);
+the("#look canvas").change(skins[rooms.look]);
 
 const middle = (element) => {
   const { left, top, width, height } = element.getBoundingClientRect();
@@ -115,11 +122,16 @@ async function eatColor(button) {
   }
   const change = () => {
     root.dataset.look = look;
+    for (const id of Object.keys(rooms))
+      $(`#${id}`).className = `room ${roomOf(id, look)}`;
     button.classList.remove("eaten");
     pressed(look);
   };
   const recolor = () => {
-    for (const chameleon of chameleons) chameleon.change(skins[look]);
+    for (const chameleon of chameleons)
+      chameleon.change(
+        skins[chameleon === the("#look canvas") ? roomOf("look", look) : look],
+      );
   };
   if (calm.matches || !document.startViewTransition) {
     change();
@@ -259,7 +271,17 @@ function update() {
     ? warnings.join(" ")
     : "Start with a line that says ```prompt or :::prompt to get a block.";
 }
-editor.addEventListener("input", update);
+const reader = the("#try canvas");
+editor.addEventListener("input", () => {
+  update();
+  // It reads along, about where the caret is.
+  const before = editor.value.slice(0, editor.selectionStart).split("\n");
+  const { left, top, width } = editor.getBoundingClientRect();
+  reader.see(
+    left + Math.min(width, 16 + before.at(-1).length * 9),
+    top + 14 + before.length * 24 - editor.scrollTop,
+  );
+});
 for (const word of words)
   word.addEventListener("click", () => {
     const title = meta().match(/title="[^"]*"/)?.[0];
@@ -267,7 +289,12 @@ for (const word of words)
     const others = listed().filter((item) => item && item !== id);
     if (!listed().includes(id)) others[id === "open" ? "unshift" : "push"](id);
     setMeta([title, ...others].filter(Boolean).join(" "));
-    update();
+    if (calm.matches) return update();
+    reader.see(...middle(word));
+    tongue($("#air"), reader.mouth(), middle(word)).then(() =>
+      reader.swallow(),
+    );
+    setTimeout(update, 170);
   });
 for (const syntax of syntaxes)
   syntax.addEventListener("change", () => {
@@ -297,3 +324,124 @@ whenNear($(".frame", sites), () => {
   for (const input of $$('[name="site"]', sites))
     input.addEventListener("change", () => show(site()));
 });
+
+// ---- The walks ----
+
+for (const canvas of $$(".walker")) {
+  const walker = chameleons[$$("canvas.chameleon").indexOf(canvas)];
+  const sits = canvas.classList.contains("sitter");
+  const track = canvas.parentElement;
+  let near = false;
+  let last;
+  const place = () => {
+    if (!near) return;
+    const box = track.getBoundingClientRect();
+    const size = canvas.clientWidth;
+    // How far up the screen it is, from 0 to 1.
+    const up = 1 - canvas.getBoundingClientRect().bottom / innerHeight;
+    const part = clamp(sits ? up / 0.42 : (up - 0.04) / 0.86);
+    // Onto its place on the block, or along the whole edge.
+    const way = sits ? innerWidth - box.right + size + 20 : box.width - size;
+    const gone = way * (calm.matches ? Number(sits) : part);
+    canvas.style.translate = `${sits ? way - gone : -gone}px`;
+    if (last !== undefined && Math.abs(gone - last) > 0.3) walker.walk(gone);
+    last = gone;
+  };
+  new IntersectionObserver(
+    ([entry]) => {
+      near = entry.isIntersecting;
+      place();
+    },
+    { rootMargin: "200px" },
+  ).observe(track);
+  addEventListener("scroll", () => requestAnimationFrame(place), {
+    passive: true,
+  });
+  addEventListener("resize", place);
+}
+
+// ---- The logos ----
+
+const shelf = $("#services");
+const catcher = the("#services canvas");
+const logos = $$(".logos button", shelf);
+const caught = ["claude"];
+const title = $(".remark-prompt-title", shelf).textContent.trim();
+const text = $("[data-prompt]", shelf).dataset.prompt;
+let turn = Promise.resolve();
+let touched = false;
+
+async function take(logo) {
+  // Before anything changes, so that a failed download can be tried again.
+  const { render } = await import("./live.js");
+  const id = logo.value;
+  const gives = caught.includes(id);
+  if (gives) caught.splice(caught.indexOf(id), 1);
+  else caught.push(id);
+  logo.setAttribute("aria-pressed", String(!gives));
+  const spot = middle($("i", logo));
+  const moves = !gives && !calm.matches;
+  if (moves) {
+    catcher.see(...spot);
+    setTimeout(() => logo.classList.add("gone"), 165);
+    await tongue($("#air"), catcher.mouth(), spot, { value: "logo" });
+    catcher.swallow();
+  }
+  logo.classList.toggle("gone", !gives);
+  $(".told", shelf).textContent = gives ? "" : logo.dataset.does;
+  // Without a name, a prompt gets the site's buttons. This leaves only Copy.
+  const words = caught.join(" ") || "copy";
+  $(".typed b", shelf).textContent = words;
+  const { html } = render(
+    `\`\`\`prompt ${words} open title="${title}"\n${text}\n\`\`\``,
+  );
+  $(".made", shelf).innerHTML = html.replaceAll("live-prompt", "caught-prompt");
+  if (moves)
+    $(`.made [data-service="${id}"]`, shelf).animate(
+      { scale: [0, 1.15, 1] },
+      { duration: 420, easing: "ease-out" },
+    );
+}
+for (const logo of logos)
+  logo.addEventListener("click", () => {
+    turn = turn
+      .then(() => take(logo))
+      .catch(() => {
+        $(".told", shelf).textContent = "That didn’t load. Please tap again.";
+      });
+  });
+// Someone who is already using this section doesn't need to be shown.
+for (const type of ["click", "focusin"])
+  shelf.addEventListener(type, () => {
+    touched = true;
+  });
+new IntersectionObserver(
+  async ([entry], observer) => {
+    if (!entry.isIntersecting) return;
+    observer.disconnect();
+    await wait(900);
+    if (!touched && !calm.matches)
+      logos.find(({ value }) => value === "chatgpt").click();
+  },
+  { threshold: 1 },
+).observe($(".catch canvas"));
+
+// ---- The nap ----
+
+const nap = $(".nap");
+const sleeper = the(".nap canvas");
+sleeper.sleep(true);
+$("canvas", nap).addEventListener("click", async () => {
+  nap.classList.add("awake");
+  sleeper.sleep(false);
+  await wait(3500);
+  sleeper.sleep(true);
+  nap.classList.remove("awake");
+});
+for (const [element, seen] of [
+  [$(".logos"), $(".logos")],
+  [nap, $("canvas", nap)],
+])
+  new IntersectionObserver(([entry]) =>
+    element.classList.toggle("near", entry.isIntersecting),
+  ).observe(seen);

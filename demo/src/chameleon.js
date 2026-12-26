@@ -7,7 +7,7 @@ const full = Math.PI * 2;
 const mouthAt = [36, 124];
 const eyeAt = [82, 95];
 
-const clamp = (value, low = 0, high = 1) =>
+export const clamp = (value, low = 0, high = 1) =>
   Math.max(low, Math.min(high, value));
 const between = (a, b, t) => a + (b - a) * t;
 const mix = (a, b, t) => a.map((value, i) => between(value, b[i], t));
@@ -101,16 +101,16 @@ const headPath =
 
 // From the back to the front.
 const shapes = [
-  { kind: "far", circles: farHind },
-  { kind: "far", circles: foot(198, -1) },
-  { kind: "far", circles: farFront },
-  { kind: "far", circles: foot(174, 1) },
+  { kind: "far", circles: farHind, hip: farHind[0], beat: 1 },
+  { kind: "far", circles: foot(198, -1), hip: farHind[0], beat: 1 },
+  { kind: "far", circles: farFront, hip: farFront[0], beat: 0 },
+  { kind: "far", circles: foot(174, 1), hip: farFront[0], beat: 0 },
   { kind: "tail", circles: tail },
   { kind: "body", circles: torso },
-  { kind: "leg", circles: hind },
-  { kind: "leg", circles: foot(226, 1) },
-  { kind: "leg", circles: front },
-  { kind: "leg", circles: foot(136, 1) },
+  { kind: "leg", circles: hind, hip: hind[0], beat: 0 },
+  { kind: "leg", circles: foot(226, 1), hip: hind[0], beat: 0 },
+  { kind: "leg", circles: front, hip: front[0], beat: 1 },
+  { kind: "leg", circles: foot(136, 1), hip: front[0], beat: 1 },
   { kind: "head" },
 ];
 
@@ -158,7 +158,7 @@ function measure() {
   if (drawing) return drawing;
   const context = document.createElement("canvas").getContext("2d");
   const space = 3.9;
-  const parts = shapes.map(({ kind, circles }) => {
+  const parts = shapes.map(({ kind, circles, hip, beat }) => {
     const path = new Path2D(kind === "head" ? headPath : undefined);
     for (const [x, y, radius] of circles ?? []) {
       path.moveTo(x + radius, y);
@@ -192,7 +192,7 @@ function measure() {
           color: stripes[kind](x, y) ? "band" : "lit",
         });
       }
-    return { kind, path, scales };
+    return { kind, path, scales, hip, beat };
   });
   drawing = {
     parts,
@@ -227,6 +227,10 @@ export class Chameleon {
   #lid = 0;
   #throat = 0;
   #seen = false;
+  #phase = 0;
+  #stride = 0;
+  #walked = Number.NEGATIVE_INFINITY;
+  #asleep = false;
   #frame = 0;
 
   constructor(canvas, skin, calm) {
@@ -240,7 +244,8 @@ export class Chameleon {
       this.#draw();
     }).observe(canvas);
     setInterval(() => {
-      if (Math.random() < 0.6) this.#pulse(260, (t) => (this.#lid = t));
+      if (!this.#asleep && Math.random() < 0.6)
+        this.#pulse(260, (t) => (this.#lid = t));
     }, 2600);
   }
 
@@ -263,11 +268,26 @@ export class Chameleon {
   }
 
   see(x, y) {
-    if (!this.#seen) return;
+    if (!this.#seen || this.#asleep) return;
     const [left, top] = this.#onScreen(eyeAt);
     const distance = Math.hypot(x - left, y - top) || 1;
     const turn = Math.min(1, distance / 60) / distance;
     this.#eye = [(x - left) * turn, (y - top) * turn];
+    this.#draw();
+  }
+
+  // `distance` is how far it is from where it set off, in CSS pixels. Its legs
+  // keep up with it, also on the way back.
+  walk(distance) {
+    const scale = this.#canvas.clientWidth / width || 1;
+    this.#phase = (distance / scale / 92) * full;
+    this.#walked = performance.now();
+    this.#draw();
+  }
+
+  sleep(asleep) {
+    this.#asleep = asleep;
+    this.#lid = asleep ? 1 : 0;
     this.#draw();
   }
 
@@ -301,8 +321,13 @@ export class Chameleon {
     if (this.#frame || !this.#seen) return;
     this.#frame = requestAnimationFrame(() => {
       this.#frame = 0;
+      // From standing to walking, and back when it hasn't moved for a while.
+      const goal = performance.now() - this.#walked < 140 ? 1 : 0;
+      this.#stride += (goal - this.#stride) * 0.22;
+      if (this.#stride < 0.01) this.#stride = 0;
       this.#paint();
-      if (performance.now() - this.#started < spread) this.#draw();
+      if (performance.now() - this.#started < spread || this.#stride)
+        this.#draw();
     });
   }
 
@@ -346,7 +371,9 @@ export class Chameleon {
     context.setTransform(scale, 0, 0, scale, 0, 0);
     context.clearRect(0, 0, width, height);
     const { parts, spikes } = measure();
-    for (const { kind, path, scales } of parts) {
+    const bob = Math.abs(Math.sin(this.#phase)) * -2.2 * this.#stride;
+    context.translate(0, bob);
+    for (const { kind, path, scales, hip, beat } of parts) {
       if (kind === "tail")
         for (const { x, y, angle, size } of spikes) {
           context.fillStyle = colorAt("base", x, y);
@@ -363,6 +390,15 @@ export class Chameleon {
           context.fill();
         }
       context.save();
+      if (hip && this.#stride) {
+        // A leg swings from the hip, and its foot leaves the ground.
+        const at = this.#phase + beat * Math.PI;
+        const lift = Math.max(0, Math.cos(at)) * 7 * this.#stride;
+        context.translate(hip[0], hip[1] - bob - lift);
+        context.rotate(Math.sin(at) * 0.3 * this.#stride);
+        context.translate(-hip[0], -hip[1]);
+      }
+      context.save();
       if (kind !== "far") {
         // Separates a part from the one behind it.
         context.shadowColor = "rgb(0 0 0 / 0.38)";
@@ -377,6 +413,7 @@ export class Chameleon {
         const swell = done ? 0 : Math.sin(Math.PI * arrived(x, y));
         dot(x, y, radius * (1 + 0.75 * swell));
       }
+      context.restore();
     }
 
     context.strokeStyle = css(mix(after.base, black, 0.55));
@@ -459,7 +496,7 @@ export function tongue(svg, from, to, caught) {
       }
       food?.setAttribute("r", time > 170 ? 17 * Math.min(1, out * 1.3) : 0);
       if (time < 560) return requestAnimationFrame(step);
-      svg.replaceChildren();
+      for (const part of [line, tip, food]) part?.remove();
       done();
     };
     requestAnimationFrame(step);
