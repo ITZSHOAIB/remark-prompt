@@ -3,7 +3,12 @@ import { defineConfig } from "@playwright/test";
 const port = 4318;
 
 export default defineConfig({
-  testMatch: ["browser.spec.mjs", "docs.spec.mjs", "landing.spec.mjs"],
+  testMatch: "*.spec.mjs",
+  // CI gives each of these its own machines. A new file goes to `pages`.
+  projects: [
+    { name: "hosts", testMatch: "browser.spec.mjs" },
+    { name: "pages", testIgnore: "browser.spec.mjs" },
+  ],
   outputDir: "../node_modules/.cache/playwright",
   // Pages share one clipboard, so hosts can't be tested in parallel.
   workers: 1,
