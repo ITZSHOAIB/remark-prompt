@@ -1,8 +1,9 @@
 // Builds the start page and the 404 page from demo/ into demo-dist/. Every
-// prompt block on them is made here by the built package, and the setup steps
-// and the list of assistants come from the docs, so they can't fall behind them.
+// prompt block on them is made here by the built package, and the list of
+// assistants comes from the docs, so they can't fall behind them.
 import { readFile } from "node:fs/promises";
 import { fileURLToPath } from "node:url";
+import { gzipSync } from "node:zlib";
 import rehypeStringify from "rehype-stringify";
 import remarkParse from "remark-parse";
 import remarkRehype from "remark-rehype";
@@ -24,17 +25,28 @@ const escapeHtml = (text) =>
 const between = (text, start, end) => text.split(start)[1].split(end)[0];
 
 const written = {
-  hero: `\`\`\`prompt title="Add dark mode" open claude cursor
-Add a dark mode toggle to my app.
+  hero: `\`\`\`prompt title="Send a welcome email" open claude cursor
+Email new users when they sign up.
 
-- Save the choice in \`localStorage\`
-- Follow the system setting at first
+- Read the key from \`ACME_API_KEY\`
+- Send it only once
 \`\`\``,
   editor: `\`\`\`prompt title="Fix a failing test" open claude chatgpt
 Find out why \`<TEST_NAME>\` fails, and fix the cause.
 
 - Run it **on its own** first
 - Don't change the test to make it pass
+\`\`\``,
+  anything: `\`\`\`prompt title="Rename a project" open claude
+Rename <PROJECT_NAME> to {name}, and update every <title> tag.
+\`\`\``,
+  small: `\`\`\`prompt title="Fix the bug"
+Find it, and fix the cause.
+\`\`\``,
+  typo: `# Quickstart
+
+\`\`\`prompt open claude chatgtp
+Hello
 \`\`\``,
 };
 
@@ -72,29 +84,30 @@ async function render(markdown, options) {
 const snippet = (code, name = "Copy the code") =>
   `<div class="snippet"><pre tabindex="0"><code>${escapeHtml(code)}</code></pre><button type="button" class="copy needs-js" aria-label="${name}">Copy</button></div>`;
 
-/** The steps of a setup page. The rest of it is a click away. */
-async function setup(name, level) {
-  const page = await read(`../site/content/setup/${name}.mdx`);
-  const steps = page
-    .replace(/^---\n.*?\n---\n/s, "")
-    .split(/^## (?:Directives|See it running)$/m)[0]
-    .replace(/^## /gm, `${"#".repeat(level)} `)
-    .replace(
-      /^```\w+ title="(.+)"$/gm,
-      (fence, file) => `\`${file}\`:\n\n${fence}`,
-    )
-    .replace(/\]\(\/([^)#]*)/g, "](/docs/$1/");
-  const html = String(
-    await unified()
-      .use(remarkParse)
-      .use(remarkRehype)
-      .use(rehypeStringify)
-      .process(steps),
-  ).replace(
-    /<pre><code[^>]*>([\s\S]*?)\n<\/code><\/pre>/g,
-    '<div class="snippet"><pre tabindex="0"><code>$1</code></pre><button type="button" class="copy needs-js" aria-label="Copy the code">Copy</button></div>',
-  );
-  return `${html}<p><a href="/docs/setup/${name}/">Full setup guide</a></p>`;
+// All the JavaScript a reader's browser loads for the blocks, in kB.
+async function scriptSize() {
+  const { output } = await build({
+    configFile: false,
+    logLevel: "silent",
+    build: {
+      write: false,
+      minify: true,
+      rollupOptions: { input: folder("../dist/client.js") },
+    },
+  });
+  return (gzipSync(output[0].code).length / 1000).toFixed(1);
+}
+
+/** What the build says about a misspelled service. */
+async function warning() {
+  const { path, messages } = await unified()
+    .use(remarkParse)
+    .use(remarkPrompt)
+    .use(remarkRehype)
+    .use(rehypeStringify)
+    .process({ path: "docs/quickstart.md", value: written.typo });
+  const [{ line, reason }] = messages;
+  return `${path}:${line}\n${escapeHtml(reason).replace("chatgtp", "<b>chatgtp</b>")}`;
 }
 
 async function services() {
@@ -138,12 +151,11 @@ async function parts() {
     "editor-block": await render(written.editor),
     "services-filled": filled,
     "services-copied": copied,
-    "setup-docusaurus": await setup("docusaurus", 4),
-    "setup-starlight": await setup("starlight", 4),
-    "setup-fumadocs": await setup("fumadocs", 4),
-    "setup-nextra": await setup("nextra", 3),
-    "setup-rspress": await setup("rspress", 3),
-    "setup-unified": await setup("unified", 3),
+    "proof-anything": await render(written.anything),
+    "proof-size": await scriptSize(),
+    "proof-warning": await warning(),
+    "proof-light": await render(written.small, { buttons: ["copy"] }),
+    "proof-dark": await render(written.small, { buttons: ["copy"] }),
     "look-blocks": looks.join(""),
     "look-themes": themes
       .map(

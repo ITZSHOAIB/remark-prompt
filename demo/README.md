@@ -8,8 +8,8 @@ from [site](../site/) under `/docs/`.
 parts marked `<!-- name -->` in [index.html](index.html):
 
 - Every prompt block is made by the built package.
-- The setup steps and the list of assistants come from the
-  [docs](../site/content/), so change them there.
+- The list of assistants comes from the [docs](../site/content/), so change it there.
+- The script's size and the warning for a typo are made by the built package too.
 - The settings a visitor can copy are the ones that made the block beside them.
 
 After a full build, `node fixtures/landing.mjs` rebuilds only this page, but empties
