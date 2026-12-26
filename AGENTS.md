@@ -45,7 +45,7 @@ Most are decisions with a record in `docs/adr/`. Read the record before you chan
 - **No raw HTML and no JSX component.** Blocks are mdast nodes with `data.hName` ([ADR 1](docs/adr/0001-real-elements-not-raw-html.md)).
 - **The fence comes first.** Whatever works in a directive must work in a fence, and Mirrordown fences and Vocs directives must keep working ([ADR 2](docs/adr/0002-fence-first-and-syntax-compatibility.md)).
 - **Prompt length is checked at build time,** not in the browser ([ADR 3](docs/adr/0003-copy-and-open-decided-at-build-time.md)).
-- **Every export has `types` and `default`,** and nothing else ([ADR 4](docs/adr/0004-default-export-conditions.md)).
+- **Every code export has `types` and `default`,** and nothing else. CSS exports are plain paths ([ADR 4](docs/adr/0004-default-export-conditions.md)).
 - **Classes, attributes and `--remark-prompt-*` variables are public.** Sites style them, so renaming one is a breaking change.
 - **Every adapter gives the same block.** The snapshots in `test/__snapshots__/` pin the HTML. Read their diff before you update them.
 - **Our styles are easy to override.** Keep the looks inside `:where()`, and take colors and fonts from the site.
