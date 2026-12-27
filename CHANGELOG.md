@@ -1,5 +1,11 @@
 # remark-prompt
 
+## 0.2.2
+
+### Patch Changes
+
+- [#91](https://github.com/ITZSHOAIB/remark-prompt/pull/91) [`4b56341`](https://github.com/ITZSHOAIB/remark-prompt/commit/4b5634148598d8fe3e9c02aedbbf227d7a1ae114) Thanks [@ITZSHOAIB](https://github.com/ITZSHOAIB)! - A long link or name in a prompt now wraps on a narrow screen. Before, the end of it was cut off.
+
 ## 0.2.1
 
 ### Patch Changes
