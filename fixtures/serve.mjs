@@ -1,8 +1,11 @@
 // Serves demo-dist/ for the browser tests, the way Cloudflare Pages does: an
-// unknown page gets the closest 404.html above it.
+// unknown page gets the closest 404.html above it, and the addresses in
+// _routes.json go through _worker.js.
 import { readFile } from "node:fs/promises";
 import { createServer } from "node:http";
 import path from "node:path";
+import routes from "../demo-dist/_routes.json" with { type: "json" };
+import worker from "../demo-dist/_worker.js";
 
 const root = path.join(import.meta.dirname, "../demo-dist");
 const types = {
@@ -26,8 +29,13 @@ const notFound = async (file) => {
   }
 };
 
-createServer(async (request, response) => {
-  const { pathname } = new URL(request.url ?? "/", "http://localhost");
+const matches = (pathname) => (route) =>
+  route.endsWith("*")
+    ? pathname.startsWith(route.slice(0, -1))
+    : pathname === route;
+
+const fetchFile = async (request) => {
+  const { pathname } = new URL(request.url ?? request);
   const file = path.join(
     root,
     decodeURIComponent(pathname),
@@ -37,10 +45,26 @@ createServer(async (request, response) => {
     if (!file.startsWith(root + path.sep)) throw new Error("outside root");
     const body = await readFile(file);
     const type = types[path.extname(file)] ?? "application/octet-stream";
-    response.writeHead(200, { "content-type": type }).end(body);
+    return new Response(body, { headers: { "content-type": type } });
   } catch {
-    response
-      .writeHead(404, { "content-type": types[".html"] })
-      .end(await notFound(file));
+    return new Response(await notFound(file), {
+      status: 404,
+      headers: { "content-type": types[".html"] },
+    });
   }
+};
+
+createServer(async ({ url, method, headers }, response) => {
+  const request = new Request(new URL(url ?? "/", "http://localhost"), {
+    method,
+    headers: { accept: headers.accept ?? "*/*" },
+  });
+  const isRoute = matches(new URL(request.url).pathname);
+  const answer =
+    routes.include.some(isRoute) && !routes.exclude.some(isRoute)
+      ? await worker.fetch(request, { ASSETS: { fetch: fetchFile } })
+      : await fetchFile(request);
+  response
+    .writeHead(answer.status, Object.fromEntries(answer.headers))
+    .end(Buffer.from(await answer.arrayBuffer()));
 }).listen(Number(process.env.PORT), "127.0.0.1");

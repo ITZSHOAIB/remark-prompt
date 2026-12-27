@@ -39,5 +39,9 @@ Once, in the Cloudflare dashboard:
 
 Each pull request then gets its own preview address.
 
+[_worker.js](public/_worker.js) answers a docs page in Markdown when a request asks
+for `text/markdown`. [_routes.json](public/_routes.json) says which addresses go
+through it.
+
 [_headers](public/_headers) keeps the three sites and every `pages.dev` address out of
 search results.

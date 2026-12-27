@@ -115,12 +115,39 @@ test.describe("docs site", () => {
     for (const url of links) {
       const text = await read(new URL(url).pathname);
       expect(text, url).toMatch(/^# \S/);
+      expect(text, url).toContain(`\n> All pages: ${address}/llms.txt\n`);
       // Only Markdown is left, with addresses that work from anywhere.
       expect(text, url).not.toMatch(/<\/?Example|<Chameleon|\]\(\//);
     }
     const prompts = await read("/docs/md/writing-prompts.md");
     expect(prompts).toContain('```prompt title="Plan a migration" open');
     expect(prompts).toContain("menu: [");
+  });
+
+  test("answers in Markdown when asked for it", async ({ request }) => {
+    const ask = (path, accept) => request.get(path, { headers: { accept } });
+    const markdown = "text/markdown, text/html, */*";
+    for (const [path, title] of [
+      ["/", "# Prompts your readers can use"],
+      ["/docs/", "# Prompts your readers can use"],
+      ["/docs/quick-start/", "# Quick start"],
+      ["/docs/setup/nextra", "# Set up in Nextra"],
+    ]) {
+      const response = await ask(path, markdown);
+      expect(response.headers()["content-type"], path).toContain("markdown");
+      expect(response.headers().vary, path).toContain("Accept");
+      expect(await response.text(), path).toMatch(new RegExp(`^${title}\n`));
+    }
+    const browser = "text/html,application/xhtml+xml,*/*;q=0.8";
+    for (const accept of [browser, "*/*"]) {
+      const response = await ask("/docs/quick-start/", accept);
+      expect(response.headers()["content-type"], accept).toContain("html");
+      expect(response.headers().vary, accept).toContain("Accept");
+    }
+    const lost = await ask("/docs/nope/", markdown);
+    expect(lost.status()).toBe(404);
+    expect(await lost.text()).toContain(`${address}/llms.txt`);
+    expect((await ask("/docs/nope/", browser)).status()).toBe(404);
   });
 
   test("a page can be copied, or opened in an AI", async ({ page }) => {

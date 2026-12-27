@@ -19,7 +19,7 @@ export async function markdownOf(page) {
     .replace(/^---\n.*?\n---\n/s, "")
     .replace(/^<\/?(?:Example|Chameleon|Playground)\b.*>\n\n?/gm, "")
     .replace(/\]\((\/[^)#]*)/g, (_, url) => `](${address}${pagePath({ url })}`);
-  return `# ${headingOf(page)}\n\n${page.data.description}\n\n${body.trim()}\n`;
+  return `# ${headingOf(page)}\n\n${page.data.description}\n\n> All pages: ${address}/llms.txt\n\n${body.trim()}\n`;
 }
 
 /** The list that AI tools look for at the root of a site. */
