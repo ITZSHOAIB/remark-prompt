@@ -1,5 +1,17 @@
 # remark-prompt
 
+## 0.2.1
+
+### Patch Changes
+
+- [#89](https://github.com/ITZSHOAIB/remark-prompt/pull/89) [`b8f6154`](https://github.com/ITZSHOAIB/remark-prompt/commit/b8f61548739a91abf7e1c0f6ec60c978cb48f985) Thanks [@ITZSHOAIB](https://github.com/ITZSHOAIB)! - The spacing is even everywhere: the title and the buttons share one middle in any font, the header has the same space above and below its title on a phone, and lists and buttons keep the block's own space around them. Bullets on Fumadocs stay inside the block, and the arrow lines up with the text below.
+  
+  A title that doesn't fit beside the buttons now gets a row of its own. With four or more buttons, a phone shows only the assistants' logos beside Copy, so they stay on one row. Each keeps its name for screen readers and in a tooltip.
+  
+  The words of the title and of each button are now in a `span` with the class `remark-prompt-label`, which `classes` can add to as `label`.
+
+- [#89](https://github.com/ITZSHOAIB/remark-prompt/pull/89) [`b8f6154`](https://github.com/ITZSHOAIB/remark-prompt/commit/b8f61548739a91abf7e1c0f6ec60c978cb48f985) Thanks [@ITZSHOAIB](https://github.com/ITZSHOAIB)! - Pages with a prompt now work in tools that turn pages into Markdown. Fumadocs 16 and older no longer fail with ``Cannot handle unknown node `promptElement` `` when `includeProcessedMarkdown` is on, and get the prompt back as it was written. `starlight-llms-txt` gets the title and the prompt once, without the text of the switch and the buttons.
+
 ## 0.2.0
 
 ### Minor Changes
