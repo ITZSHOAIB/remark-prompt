@@ -602,6 +602,26 @@ for (const host of Object.keys(allowed)) {
       await fits(page, host);
     });
 
+    test("wraps a long link or name inside the block", async ({ page }) => {
+      await page.setViewportSize({ width: 320, height: 800 });
+      await page.goto(`/${host}/`);
+      if (host !== "starlight") await reactReady(page);
+      const outside = await preview(
+        block(page, "Add a welcome email"),
+      ).evaluate((node) =>
+        ["a", "code"].map((name) => {
+          const line = document.createElement("p");
+          const long = document.createElement(name);
+          long.textContent = `https://example.com/${"long".repeat(20)}.md`;
+          line.append(long);
+          node.append(line);
+          const { right } = node.getBoundingClientRect();
+          return long.getBoundingClientRect().right > right + 0.5;
+        }),
+      );
+      expect(outside).toEqual([false, false]);
+    });
+
     test.describe("up close", () => {
       test.use({ deviceScaleFactor: 4, reducedMotion: "reduce" });
 

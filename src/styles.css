@@ -593,6 +593,10 @@
 :where(.prose) .remark-prompt-preview > ul:not(.contains-task-list) > li {
   margin-inline-start: max(0.5rem, 0.75rem - var(--_space));
 }
+/* A long link has nowhere to break, and the block cuts off what sticks out. */
+:where(.remark-prompt-preview) {
+  overflow-wrap: break-word;
+}
 .remark-prompt-preview > :first-child {
   margin-top: 0;
 }
