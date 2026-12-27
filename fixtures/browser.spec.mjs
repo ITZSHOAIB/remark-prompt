@@ -979,7 +979,8 @@ for (const host of Object.keys(allowed)) {
               });
             const states = [
               ["at rest", () => {}],
-              ["first button", () => prompt.locator("summary").press("Tab")],
+              ["switch", () => prompt.locator("summary").press("Tab")],
+              ["first button", () => page.keyboard.press("Tab")],
               [
                 "last button",
                 async () => {
@@ -990,7 +991,6 @@ for (const host of Object.keys(allowed)) {
                     await page.keyboard.press("Tab");
                 },
               ],
-              ["switch", () => page.keyboard.press("Tab")],
             ];
             for (const [state, act] of states) {
               await act();

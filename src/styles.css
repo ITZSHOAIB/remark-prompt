@@ -125,10 +125,11 @@
   list-style: none;
 }
 /* Browsers draw text on whole pixels. This keeps the title's letters a whole
-   number of pixels from those of the smaller buttons, so both round the same way. */
+   number of pixels from those of the smaller buttons, so both round the same way.
+   Not `calc()`: Docusaurus's minifier warns about `cap` in it. */
 .remark-prompt-title > .remark-prompt-label {
   position: relative;
-  top: calc(round(0.0882cap, 1px) - 0.0882cap);
+  top: max(-1px, round(0.0882cap, 1px) - 0.0882cap);
 }
 /* Firefox keeps the whole line, so there is less space to add around it. */
 @supports not (text-box: trim-both cap alphabetic) {
@@ -566,10 +567,10 @@
   min-width: 1.5rem;
   margin: 0;
   padding-block: 0.25rem;
-  border-radius: 0.125rem;
   cursor: pointer;
 }
 .remark-prompt-view + :where(label:hover) {
+  border-radius: 0.125rem;
   background: var(--_header);
   box-shadow: 0 0 0 0.25rem var(--_header);
 }
