@@ -196,7 +196,7 @@ You can also leave out our stylesheet and write your own. Then set `excerpt: fal
 
 ## Data attributes
 
-To style a block or button by its state. The last three are for the script, so leave those alone.
+To style a block or button by its state. The last four are for the script and other tools, so leave those alone.
 
 | Attribute | Where it is |
 | --- | --- |
@@ -213,6 +213,7 @@ To style a block or button by its state. The last three are for the script, so l
 | `data-open-url` | On a button that copies first: the page it then opens |
 | `data-copied-message` | On a button that copies: the message to show |
 | `data-failed-message` | On the status: the message when copying fails |
+| `data-mdast` | On what makes no sense without the page, so that tools like `starlight-llms-txt` leave it out of your pages' text: `ignore` |
 
 ## Without JavaScript, and in older browsers
 

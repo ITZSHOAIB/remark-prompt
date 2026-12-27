@@ -45,6 +45,12 @@ const el = (
   children,
 });
 
+/**
+ * For a part that only means something on screen. Tools that turn a page into
+ * Markdown, such as starlight-llms-txt, leave it out.
+ */
+const screenOnly = { dataMdast: "ignore" };
+
 const text = (value: string): Text => ({ type: "text", value });
 
 export interface PromptInput
@@ -325,6 +331,8 @@ export const buildPrompt = (
         className: [...part(name, look), ...(long ? part("long", look) : [])],
         style: long && `--_lines: ${long.lines}`,
         dataNarrow: long?.narrow ? "" : undefined,
+        // The source has the prompt as it was written.
+        ...(name === "preview" && views.includes("raw") ? screenOnly : {}),
       },
       children,
     );
@@ -363,6 +371,7 @@ export const buildPrompt = (
                     className: part("views", look),
                     role: "radiogroup",
                     ariaLabel: labels.view,
+                    ...screenOnly,
                   },
                   views.flatMap(choice),
                 ),
@@ -372,7 +381,7 @@ export const buildPrompt = (
           // Empty: whether it is open decides how much of the views shows.
           ...(isLong
             ? [
-                el("details", { className: [classes.more] }, [
+                el("details", { className: [classes.more], ...screenOnly }, [
                   el("summary", own(look, "more"), [
                     el("span", { className: part("showAll", look) }, [
                       text(labels.showAll),
@@ -389,7 +398,7 @@ export const buildPrompt = (
     ),
     el(
       "div",
-      { className: part("actions", look) },
+      { className: part("actions", look), ...screenOnly },
       buttons.flatMap((button) =>
         buttonElements(button, { id, value }, labels, look),
       ),
@@ -399,6 +408,7 @@ export const buildPrompt = (
       className: part("status", look),
       role: "status",
       dataFailedMessage: labels.copyFailed,
+      ...screenOnly,
     }),
   ]);
 };

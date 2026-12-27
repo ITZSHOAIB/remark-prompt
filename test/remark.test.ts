@@ -61,7 +61,7 @@ describe("prompt fences", () => {
   it("parses the preview as Markdown and shows placeholders as text", async () => {
     const html = await remarkHtml(fence);
     expect(html).toContain(
-      '<div class="remark-prompt-preview"><p>Add tabs to &#x3C;PROJECT_NAME>, see {pageUrl}.</p>',
+      '<div class="remark-prompt-preview" data-mdast="ignore"><p>Add tabs to &#x3C;PROJECT_NAME>, see {pageUrl}.</p>',
     );
     expect(html).toContain("<li>Run <code>npm run build</code></li>");
   });
