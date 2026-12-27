@@ -55,7 +55,7 @@ describe.each([
   it("adds the button after both views, and keeps the full text", async () => {
     const html = await render(fence(list(30), "open"));
     expect(html).toMatch(
-      /<details class="remark-prompt-more"><summary><span class="remark-prompt-show-all">Show all<\/span><span class="remark-prompt-show-less">Show less<\/span><\/summary><\/details><\/div><\/details>/,
+      /<details class="remark-prompt-more" data-mdast="ignore"><summary><span class="remark-prompt-show-all">Show all<\/span><span class="remark-prompt-show-less">Show less<\/span><\/summary><\/details><\/div><\/details>/,
     );
     expect(html).toContain('style="--_lines: 12"');
     expect(html.match(/Item 29/g)?.length).toBeGreaterThanOrEqual(3);

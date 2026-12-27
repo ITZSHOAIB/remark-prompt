@@ -41,6 +41,8 @@ export const classes = {
   logos: `${root}-logos`,
   menuList: `${root}-menu-list`,
   icon: `${root}-icon`,
+  /** Around the words of the title and of each button. */
+  label: `${root}-label`,
   /** Added by the client script. */
   tooltip: `${root}-tooltip`,
   status: `${root}-status`,

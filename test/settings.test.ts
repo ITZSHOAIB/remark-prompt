@@ -178,7 +178,7 @@ it("reads settings after a title that looks like one", async () => {
   const html = await remarkHtml(
     fence("title=\"Use theme=card views=raw\" class='a b' open claude"),
   );
-  expect(html).toContain(">Use theme=card views=raw</summary>");
+  expect(html).toContain(">Use theme=card views=raw</span></summary>");
   expect(root(html)).not.toContain("data-prompt-theme");
   expect(rootClass(html)).toBe("remark-prompt a b");
   expect(buttons(html)).toEqual(["copy", "claude"]);

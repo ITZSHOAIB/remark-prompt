@@ -189,6 +189,7 @@ The package makes ordinary HTML elements, not raw HTML. Use the name in the `cla
 | `logos` | `.remark-prompt-logos` | The logos on it |
 | `menuList` | `.remark-prompt-menu-list` | The open menu |
 | `icon` | `.remark-prompt-icon` | An icon |
+| `label` | `.remark-prompt-label` | The words of the title, and of each button |
 | `status` | `.remark-prompt-status` | The message after copying. Empty until then, and read out by screen readers |
 | None | `.remark-prompt-tooltip` | The tooltip, at the end of the page while it shows |
 
@@ -196,7 +197,7 @@ You can also leave out our stylesheet and write your own. Then set `excerpt: fal
 
 ## Data attributes
 
-To style a block or button by its state. The last three are for the script, so leave those alone.
+To style a block or button by its state. The last four are for the script and other tools, so leave those alone.
 
 | Attribute | Where it is |
 | --- | --- |
@@ -213,6 +214,7 @@ To style a block or button by its state. The last three are for the script, so l
 | `data-open-url` | On a button that copies first: the page it then opens |
 | `data-copied-message` | On a button that copies: the message to show |
 | `data-failed-message` | On the status: the message when copying fails |
+| `data-mdast` | On what makes no sense without the page, so that tools like `starlight-llms-txt` leave it out of your pages' text: `ignore` |
 
 ## Without JavaScript, and in older browsers
 

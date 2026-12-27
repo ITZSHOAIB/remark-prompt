@@ -53,7 +53,7 @@ describe("prompt fences", () => {
     ]);
     expect(html).toContain('<div class="remark-prompt" id="remark-prompt-0"');
     expect(html).toContain(
-      '<summary class="remark-prompt-title">Add tabs</summary>',
+      '<summary class="remark-prompt-title"><span class="remark-prompt-label">Add tabs</span></summary>',
     );
     expect(html).not.toContain('<details class="remark-prompt-details" open');
   });
@@ -61,7 +61,7 @@ describe("prompt fences", () => {
   it("parses the preview as Markdown and shows placeholders as text", async () => {
     const html = await remarkHtml(fence);
     expect(html).toContain(
-      '<div class="remark-prompt-preview"><p>Add tabs to &#x3C;PROJECT_NAME>, see {pageUrl}.</p>',
+      '<div class="remark-prompt-preview" data-mdast="ignore"><p>Add tabs to &#x3C;PROJECT_NAME>, see {pageUrl}.</p>',
     );
     expect(html).toContain("<li>Run <code>npm run build</code></li>");
   });
@@ -103,10 +103,10 @@ describe("prompt fences", () => {
       await remarkHtml("```prompt open title='Two words'\nHi\n```\n"),
     ).toMatch(/<details class="remark-prompt-details" open>.*Two words/s);
     expect(await remarkHtml("```prompt title=Bare\nHi\n```\n")).toContain(
-      ">Bare</summary>",
+      ">Bare</span></summary>",
     );
     expect(await remarkHtml("```prompt\nHi\n```\n")).toContain(
-      ">Prompt</summary>",
+      ">Prompt</span></summary>",
     );
   });
 
@@ -131,9 +131,9 @@ describe("prompt fences", () => {
         open: "Ouvrir dans {service}",
       },
     });
-    expect(html).toContain(">Invite</summary>");
+    expect(html).toContain(">Invite</span></summary>");
     expect(html).toContain(">Aperçu</label>");
-    expect(html).toContain(">Copier</button>");
+    expect(html).toContain(">Copier</span></button>");
     expect(html).toContain('aria-label="Ouvrir dans Claude"');
   });
 });
@@ -146,7 +146,7 @@ describe(":::prompt directives", () => {
     expect(prompts(html)).toEqual([
       "Summarize **this page** for <NAME>.\n\n1. Three bullets",
     ]);
-    expect(html).toContain(">Summarize</summary>");
+    expect(html).toContain(">Summarize</span></summary>");
     expect(html).toContain('<details class="remark-prompt-details" open>');
     expect(html).toContain("chatgpt.com");
     expect(html).not.toContain("claude.ai");
@@ -154,7 +154,7 @@ describe(":::prompt directives", () => {
 
   it("uses the directive label as the title", async () => {
     const html = await remarkHtml(":::prompt[Label *title*]\nBody\n:::\n");
-    expect(html).toContain(">Label title</summary>");
+    expect(html).toContain(">Label title</span></summary>");
     expect(prompts(html)).toEqual(["Body"]);
   });
 
