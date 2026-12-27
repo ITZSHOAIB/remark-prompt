@@ -5,7 +5,7 @@ const parts = [
   ...["root", "title", "views", "view", "viewPreview", "viewMarkdown"],
   ...["preview", "source", "actions", "copy", "service", "menu", "menuList"],
   ...["menuText", "logos"],
-  ...["icon", "status", "details", "body", "long", "more"],
+  ...["icon", "label", "status", "details", "body", "long", "more"],
   ...["showAll", "showLess"],
 ];
 

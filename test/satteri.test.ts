@@ -69,7 +69,7 @@ describe("satteriPrompt", () => {
 
   it("uses the label as the title and leaves other code alone", () => {
     const html = satteriHtml(page);
-    expect(html).toContain(">Directive label</summary>");
+    expect(html).toContain(">Directive label</span></summary>");
     expect(html).toContain('class="language-js"');
   });
 
@@ -80,6 +80,6 @@ describe("satteriPrompt", () => {
     });
     expect(html).toContain("cursor.com");
     expect(html).not.toContain("claude.ai");
-    expect(html).toContain(">Copier</button>");
+    expect(html).toContain(">Copier</span></button>");
   });
 });

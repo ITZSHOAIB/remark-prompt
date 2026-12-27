@@ -53,6 +53,9 @@
   );
   --_font: var(--remark-prompt-font);
   --_line: var(--remark-prompt-line, 0px);
+  /* The height of a button, and the space above and below it in the header. */
+  --_button: 2rem;
+  --_bar: 0.625rem;
   /* A square block with no space at its sides sticks out this far, or it would
      cut off focus outlines. */
   --_edge: max(0px, 4px - var(--_space) - 100 * var(--_radius));
@@ -83,6 +86,15 @@
   margin-block: 0;
 }
 
+/* Cut to the height of a capital letter, so that words and icons share a middle
+   in every font. Browsers without it center the line, as they do elsewhere. */
+.remark-prompt-label,
+.remark-prompt-menu-text,
+.remark-prompt-more > summary > span {
+  min-width: 0;
+  text-box: trim-both cap alphabetic;
+}
+
 /* The header: the title, then the buttons. They share a row if both fit. */
 .remark-prompt-details {
   flex: 1 0 100%;
@@ -97,9 +109,12 @@
   box-sizing: border-box;
   display: flex;
   align-items: center;
-  gap: 0.625em;
+  gap: 0.5em;
+  /* As high as a button with the space around it, so that the title has the same
+     space above and below when the buttons have a row of their own. */
+  min-height: calc(var(--_button) + 2 * var(--_bar));
   margin: 0;
-  padding: 0.75em var(--_space);
+  padding: 1rem var(--_space);
   background: var(--_header);
   color: inherit;
   cursor: pointer;
@@ -108,6 +123,18 @@
   font-weight: 600;
   line-height: 1.4;
   list-style: none;
+}
+/* Browsers draw text on whole pixels. This keeps the title's letters a whole
+   number of pixels from those of the smaller buttons, so both round the same way. */
+.remark-prompt-title > .remark-prompt-label {
+  position: relative;
+  top: calc(round(0.0882cap, 1px) - 0.0882cap);
+}
+/* Firefox keeps the whole line, so there is less space to add around it. */
+@supports not (text-box: trim-both cap alphabetic) {
+  .remark-prompt-title {
+    padding-block: 0.875rem;
+  }
 }
 .remark-prompt-title::-webkit-details-marker {
   display: none;
@@ -122,17 +149,19 @@
   box-sizing: border-box;
   width: 0.5em;
   height: 0.5em;
-  margin: 0;
+  /* Turned, it is as wide as its diagonal, 0.7em. */
+  margin: 0 0.1em;
   border: solid currentColor;
   border-width: 0 0.125em 0.125em 0;
   background: none;
   mask: none;
   opacity: 0.7;
-  transform: rotate(-45deg);
+  /* The arrow is half of the square, so it moves to where the text starts. */
+  transform: translateX(-0.26em) rotate(-45deg);
   transition: transform 0.15s;
 }
 .remark-prompt:dir(rtl) .remark-prompt-title::before {
-  transform: rotate(135deg);
+  transform: translateX(0.26em) rotate(135deg);
 }
 .remark-prompt .remark-prompt-details[open] > .remark-prompt-title::before {
   transform: translateY(-0.125em) rotate(45deg);
@@ -146,10 +175,13 @@
   display: flex;
   flex-wrap: wrap;
   align-items: center;
+  /* Beside the title, its height makes the space above. In a row of their own,
+     there is no more than the title already has below it. */
+  align-content: flex-end;
   gap: 0.375rem;
   min-width: 0;
   max-width: 100%;
-  padding: 0.5rem var(--_space);
+  padding: 0 var(--_space) var(--_bar);
   background: var(--_header);
   font-family: var(--_font, inherit);
 }
@@ -170,8 +202,9 @@
     display: contents;
   }
   :where(.remark-prompt:not([data-buttons]) > *) > .remark-prompt-title {
-    flex: 999 1 14em;
-    min-width: 0;
+    /* As wide as its text, so that a long title has a row of its own. */
+    flex: 999 1 auto;
+    min-width: min(14em, 100%);
   }
   :where(.remark-prompt:not([data-buttons]))
     > .remark-prompt-details::details-content {
@@ -182,14 +215,20 @@
   }
 }
 /* Buttons below the prompt: a bar like the header, with the same line. */
+:where(.remark-prompt[data-buttons]) > .remark-prompt-actions {
+  padding-bottom: max(4px, var(--_space));
+}
 :where(.remark-prompt[data-buttons] > .remark-prompt-details[open])
   + .remark-prompt-actions {
+  padding-top: max(0.75rem, var(--_space));
   border-top: var(--remark-prompt-divider, 1px) solid var(--_border);
 }
 
 /* The buttons. Their looks are as weak as one class, so that a class of your own
    wins if it loads later. */
 .remark-prompt-service {
+  /* Around a form's button, the space of a line of text would move it. */
+  display: flex;
   margin: 0;
 }
 .remark-prompt-actions :where(button, a),
@@ -198,7 +237,7 @@
   box-sizing: border-box;
   display: inline-flex;
   align-items: center;
-  min-height: 2rem;
+  min-height: var(--_button);
   margin: 0;
   padding: 0.25rem 0.75rem;
   gap: 0.5em;
@@ -326,6 +365,32 @@
     overflow: hidden;
     clip-path: inset(50%);
     white-space: nowrap;
+  }
+  /* With four or more, services show only their logo too. */
+  :where(
+      .remark-prompt-actions:has(
+          > :nth-child(4 of :not(.remark-prompt-menu-list))
+        )
+        > .remark-prompt-service
+        .remark-prompt-icon
+    )
+    + .remark-prompt-label {
+    display: none;
+  }
+  :where(
+      .remark-prompt-actions:has(
+        > :nth-child(4 of :not(.remark-prompt-menu-list))
+      )
+    )
+    > .remark-prompt-service:where(:has(> .remark-prompt-icon)),
+  :where(
+      .remark-prompt-actions:has(
+        > :nth-child(4 of :not(.remark-prompt-menu-list))
+      )
+    )
+    > .remark-prompt-service
+    > :where(button:has(> .remark-prompt-icon)) {
+    padding-inline: 0.5rem;
   }
 }
 
@@ -459,10 +524,16 @@
 }
 
 @media (pointer: coarse) {
-  .remark-prompt-actions button,
-  .remark-prompt-actions a,
-  .remark-prompt .remark-prompt-more > summary {
-    min-height: 2.5rem;
+  .remark-prompt {
+    --_button: 2.5rem;
+  }
+  .remark-prompt-actions :where(button, a) {
+    min-width: var(--_button);
+    justify-content: center;
+  }
+  .remark-prompt-menu-list :where(button, a) {
+    min-height: var(--_button);
+    justify-content: flex-start;
   }
 }
 
@@ -482,6 +553,7 @@
   margin-bottom: 0.5rem;
   font-family: var(--_font, inherit);
   font-size: 0.875em;
+  line-height: 1.4;
 }
 /* The labels are the visible switch. The radios stay focusable, but both lie over
    the first label, so they let clicks through. */
@@ -494,6 +566,7 @@
   min-width: 1.5rem;
   margin: 0;
   padding-block: 0.25rem;
+  border-radius: 0.125rem;
   cursor: pointer;
 }
 .remark-prompt-view + :where(label:hover) {
@@ -515,10 +588,22 @@
 .remark-prompt-preview > :is(ul, ol) > li {
   margin-inline-start: max(0px, 0.75rem - var(--_space));
 }
+/* Fumadocs and others with Tailwind's typography leave less room. */
+:where(.prose) .remark-prompt-preview > ul:not(.contains-task-list) > li {
+  margin-inline-start: max(0.5rem, 0.75rem - var(--_space));
+}
 .remark-prompt-preview > :first-child {
   margin-top: 0;
 }
-.remark-prompt-preview > :last-child {
+/* Also the last item of a list, and the last line in it. */
+.remark-prompt-preview > :last-child,
+.remark-prompt-preview > :is(ul, ol, blockquote):last-child > :last-child,
+.remark-prompt-preview > :is(ul, ol):last-child > li:last-child > :last-child,
+.remark-prompt-preview
+  > :is(ul, ol):last-child
+  > li:last-child
+  > :is(ul, ol):last-child
+  > li:last-child {
   margin-bottom: 0;
 }
 /* With a switch, one view shows. Raw does if it is checked, or if it is first

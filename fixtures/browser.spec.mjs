@@ -193,6 +193,84 @@ const differs = (page, ...pictures) =>
     pictures.map((it) => `data:image/png;base64,${it.toString("base64")}`),
   );
 
+/** The box around what is drawn in `clip`, on a background of one color. */
+const drawn = async (page, clip) => {
+  const picture = await page.screenshot({ clip, animations: "disabled" });
+  return page.evaluate(
+    async ([url, { x, y, width }]) => {
+      const image = new Image();
+      image.src = url;
+      await image.decode();
+      const canvas = document.createElement("canvas");
+      Object.assign(canvas, { width: image.width, height: image.height });
+      const context = canvas.getContext("2d");
+      context.drawImage(image, 0, 0);
+      const { data } = context.getImageData(0, 0, image.width, image.height);
+      const [xs, ys] = [[], []];
+      for (let i = 0; i < data.length; i += 4) {
+        const apart = [0, 1, 2].map((c) => Math.abs(data[i + c] - data[c]));
+        if (Math.max(...apart) < 60) continue;
+        xs.push((i / 4) % image.width);
+        ys.push(Math.floor(i / 4 / image.width));
+      }
+      if (!xs.length) return null;
+      const scale = image.width / width;
+      const least = (all) => all.reduce((a, b) => Math.min(a, b));
+      const most = (all) => all.reduce((a, b) => Math.max(a, b)) + 1;
+      return {
+        left: x + least(xs) / scale,
+        top: y + least(ys) / scale,
+        bottom: y + most(ys) / scale,
+      };
+    },
+    [`data:image/png;base64,${picture.toString("base64")}`, clip],
+  );
+};
+
+/** The middle of a label's capital letters, as drawn. */
+const middle = async (page, label) => {
+  await label.evaluate((node) => {
+    node.textContent = "HHH";
+  });
+  const { x, y, width, height } = await label.boundingBox();
+  const clip = { x: x - 1, y: y - 5, width: width + 2, height: height + 10 };
+  const { top, bottom } = await drawn(page, clip);
+  return (top + bottom) / 2;
+};
+
+/** The space around the parts of a block, in pixels. */
+const spaces = (prompt) =>
+  prompt.evaluate((node) => {
+    const box = (it) => it.getBoundingClientRect();
+    const find = (name) => node.querySelector(`.remark-prompt-${name}`);
+    const block = box(node);
+    const title = box(find("title").firstElementChild);
+    const buttons = [
+      ...node.querySelectorAll(".remark-prompt-actions :is(button, a)"),
+    ].filter((it) => it.offsetWidth && !it.closest("[popover]"));
+    const rects = buttons.map(box);
+    let last = [...node.querySelectorAll(".remark-prompt-preview > *")].at(-1);
+    while (last?.lastElementChild?.matches("ul, ol, li, p"))
+      last = last.lastElementChild;
+    const line = Number.parseFloat(getComputedStyle(node).borderBottomWidth);
+    const inside = block.bottom - line;
+    return {
+      above: title.top - block.top - line,
+      between: Math.min(...rects.map((it) => it.top)) - title.bottom,
+      belowButtons: inside - Math.max(...rects.map((it) => it.bottom)),
+      belowText: last && inside - box(last).bottom,
+      side: box(find("body").firstElementChild).left - block.left - line,
+      rows: new Set(rects.map((it) => Math.round(it.top))).size,
+      sizes: rects.map(({ width, height }) => [width, height]),
+      words: buttons.map((it) => {
+        const label = it.querySelector(".remark-prompt-label");
+        return label.offsetWidth ? label.textContent : "";
+      }),
+      names: buttons.map((it) => it.ariaLabel),
+      tooltips: buttons.map((it) => it.title),
+    };
+  });
+
 const fits = async (page, host, css = "/**/", route = "") => {
   const checkFit = async (state) => {
     const problems = await page.evaluate(() => {
@@ -522,6 +600,146 @@ for (const host of Object.keys(allowed)) {
       page,
     }) => {
       await fits(page, host);
+    });
+
+    test.describe("up close", () => {
+      test.use({ deviceScaleFactor: 4, reducedMotion: "reduce" });
+
+      test("lines up the title and the buttons in any font", async ({
+        page,
+      }) => {
+        await page.goto(`/${host}/fences/`);
+        if (host !== "starlight") await reactReady(page);
+        const prompt = block(page, "Keep the zero-width");
+        // On a whole pixel. Near half of one, the browser may draw the title's
+        // letters rounded up and the button's rounded down.
+        await prompt.evaluate((node) => {
+          const { top } = node.getBoundingClientRect();
+          node.style.position = "relative";
+          node.style.top = `${Math.ceil(top) - top}px`;
+        });
+        for (const font of ["", "Arial", "Georgia", "Verdana", "Courier New"]) {
+          await page.evaluate((name) => {
+            const { style } = document.documentElement;
+            style.setProperty("--remark-prompt-font", name || null);
+          }, font);
+          const [title, copy] = [
+            await middle(page, prompt.locator("summary > span").first()),
+            await middle(
+              page,
+              prompt.locator(".remark-prompt-copy > span + *"),
+            ),
+          ];
+          expect(Math.abs(title - copy), font || "the site's").toBeLessThan(
+            0.51,
+          );
+        }
+      });
+
+      test("keeps bullets and numbers in line with the text", async ({
+        page,
+      }) => {
+        for (const width of [1280, 390]) {
+          await page.setViewportSize({ width, height: 1000 });
+          await page.goto(`/${host}/`);
+          const prompt = block(page, "Add a welcome email");
+          const { x, y, height } = await preview(prompt).boundingBox();
+          await page.evaluate((top) => window.scrollBy(0, top - 100), y);
+          const clip = { x: x - 12, y: 100, width: 11.5, height };
+          expect(await drawn(page, clip), `${width}px`).toBeNull();
+        }
+      });
+
+      test("lines up the arrow with the text below", async ({ page }) => {
+        await page.goto(`/${host}/`);
+        if (host !== "starlight") await reactReady(page);
+        const prompt = block(page, "Add a welcome email");
+        const label = prompt.locator("summary > span").first();
+        const text = await preview(prompt).boundingBox();
+        const starts = [];
+        for (const state of ["open", "closed"]) {
+          const { x, y, height } = await label.boundingBox();
+          starts.push(x);
+          const left = text.x - 8;
+          const clip = { x: left, y, width: x - left - 1, height };
+          const arrow = await drawn(page, clip);
+          expect(Math.abs(arrow.left - text.x), state).toBeLessThan(1);
+          await label.click();
+          await leave(page);
+        }
+        expect(starts[0]).toBe(starts[1]);
+      });
+    });
+
+    test("spaces the title, the buttons and the text evenly", async ({
+      page,
+    }) => {
+      for (const width of [1280, 390, 320]) {
+        await page.setViewportSize({ width, height: 800 });
+        await page.goto(`/${host}/`);
+        const four = await spaces(block(page, "Add a welcome email"));
+        const state = `${width}px`;
+        expect(four.rows, state).toBe(1);
+        expect(four.words, state).toEqual(
+          width === 1280
+            ? ["Copy", "Claude", "ChatGPT", "Cursor"]
+            : ["Copy", "", "", ""],
+        );
+        expect(four.names.slice(1)).toEqual([
+          "Open in Claude",
+          "Open in ChatGPT",
+          "Open in Cursor",
+        ]);
+        expect(four.tooltips.slice(1)).toEqual(four.names.slice(1));
+        // In a row of their own on a phone.
+        if (width < 1280) {
+          expect(four.between, state).toBeGreaterThan(0);
+          expect(Math.abs(four.between - four.above), state).toBeLessThan(2);
+        }
+
+        await page.goto(`/${host}/fences/`);
+        const { belowText, side } = await spaces(block(page, "Add an example"));
+        expect(Math.abs(belowText - side), `${state}, a list`).toBeLessThan(2);
+        await page.goto(`/${host}/prompt-only/`);
+        const bar = await spaces(block(page, "Explain"));
+        expect(Math.abs(bar.belowButtons - bar.side), state).toBeLessThan(2);
+      }
+    });
+
+    test("keeps the text of a button without a logo on a phone", async ({
+      page,
+    }) => {
+      await page.setViewportSize({ width: 390, height: 800 });
+      await page.goto(`/${host}/`);
+      const prompt = block(page, "Add a welcome email");
+      await prompt
+        .locator("[data-service=chatgpt] .remark-prompt-icon")
+        .evaluate((icon) => icon.remove());
+      expect((await spaces(prompt)).words).toEqual(["Copy", "", "ChatGPT", ""]);
+    });
+
+    test("gives the switch the same size on every site", async ({ page }) => {
+      await page.goto(`/${host}/`);
+      const label = viewLabel(block(page, "Add a welcome email"), "Raw");
+      await label.hover();
+      expect((await label.boundingBox()).height).toBeCloseTo(27.6, 0);
+      await expect(label).not.toHaveCSS("border-radius", "0px");
+    });
+
+    test.describe("on a touch screen", () => {
+      test.use({ hasTouch: true, isMobile: true });
+
+      test("has buttons big enough to tap, in one row", async ({ page }) => {
+        for (const width of [390, 320]) {
+          await page.setViewportSize({ width, height: 800 });
+          await page.goto(`/${host}/`);
+          const four = await spaces(block(page, "Add a welcome email"));
+          expect(four.rows, `${width}px`).toBe(1);
+          expect(Math.abs(four.between - four.above)).toBeLessThan(2);
+          for (const size of four.sizes)
+            expect(Math.min(...size), `${width}px`).toBeGreaterThanOrEqual(40);
+        }
+      });
     });
 
     test("imports a theme from the site's own CSS", async ({ page }) => {

@@ -143,7 +143,7 @@ for (const { name, highlighter } of hosts) {
     // A theme component would add its own classes or wrappers.
     assert.equal(
       html.match(
-        /<details class="remark-prompt-details own-details"[^>]*><summary class="remark-prompt-title own-title">[^<]*<\/summary><div class="remark-prompt-body own-body">/g,
+        /<details class="remark-prompt-details own-details"[^>]*><summary class="remark-prompt-title own-title"><span class="remark-prompt-label own-label">[^<]*<\/span><\/summary><div class="remark-prompt-body own-body">/g,
       )?.length,
       prompts(html).length,
       `${page} plain wrappers`,

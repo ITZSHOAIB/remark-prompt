@@ -100,6 +100,9 @@ const image = (icon: Icon, className: string[] = [classes.icon]) =>
     dataFullColor: icon.fullColor ? "" : undefined,
   });
 
+const words = (value: string, look: ButtonLook) =>
+  el("span", { className: part("label", look) }, [text(value)]);
+
 /**
  * What a button shows: its icon if it has one, and its text. Without the text,
  * `name` becomes a tooltip and the name screen readers use.
@@ -111,13 +114,15 @@ const face = (
   iconOnly: boolean,
   look: ButtonLook,
 ): { properties: Properties; children: RootContent[] } => {
-  if (!icon) return { properties: {}, children: [text(label)] };
+  if (!icon) return { properties: {}, children: [words(label, look)] };
   const shown = image(icon, part("icon", look));
   return iconOnly
     ? { properties: { ariaLabel: name, title: name }, children: [shown] }
-    : { properties: {}, children: [shown, text(label)] };
+    : { properties: {}, children: [shown, words(label, look)] };
 };
 
+/** With more buttons in the row, a phone shows only the services' logos. */
+const maxNames = 3;
 const maxLogos = 3;
 
 /**
@@ -166,6 +171,7 @@ const serviceAction = (
   value: string,
   labels: Labels,
   look: ButtonLook,
+  mayHideName: boolean,
 ): PromptElement => {
   const { id, label } = service;
   const action = submittedAction(service, value);
@@ -181,7 +187,8 @@ const serviceAction = (
     look.iconOnly(id),
     look,
   );
-  const name = { ariaLabel, ...properties };
+  const title = mayHideName && look.icons.has(id) ? ariaLabel : undefined;
+  const name = { ariaLabel, title, ...properties };
   const marks = { className: part("service", look), dataService: id };
   if (action.kind === "form")
     return el(
@@ -237,9 +244,10 @@ const buttonElements = (
   { id, value }: Pick<PromptInput, "id" | "value">,
   labels: Labels,
   look: ButtonLook,
+  mayHideNames: boolean,
 ): PromptElement[] => {
   if (button.kind === "service")
-    return [serviceAction(button.service, value, labels, look)];
+    return [serviceAction(button.service, value, labels, look, mayHideNames)];
   const label = labels[button.kind];
   const { properties, children } =
     button.kind === "menu"
@@ -278,10 +286,13 @@ const buttonElements = (
         popover: "auto",
       },
       button.services.map((service) =>
-        serviceAction(service, value, labels, {
-          ...look,
-          iconOnly: () => false,
-        }),
+        serviceAction(
+          service,
+          value,
+          labels,
+          { ...look, iconOnly: () => false },
+          false,
+        ),
       ),
     ),
   ];
@@ -360,7 +371,7 @@ export const buildPrompt = (
       { className: part("details", look), open: open || undefined },
       [
         el("summary", { className: part("title", look) }, [
-          text(title ?? labels.title),
+          words(title ?? labels.title, look),
         ]),
         el("div", { className: part("body", look) }, [
           ...(views.length > 1
@@ -400,7 +411,13 @@ export const buildPrompt = (
       "div",
       { className: part("actions", look), ...screenOnly },
       buttons.flatMap((button) =>
-        buttonElements(button, { id, value }, labels, look),
+        buttonElements(
+          button,
+          { id, value },
+          labels,
+          look,
+          buttons.length > maxNames,
+        ),
       ),
     ),
     // Empty until the client script fills it. `status` is a polite live region.

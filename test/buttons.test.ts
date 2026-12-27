@@ -100,7 +100,7 @@ describe.each([
       // The image is in the stylesheet.
       expect(icon).not.toContain("style=");
     }
-    expect(html).toContain("</span>Copy</button>");
+    expect(html).toContain(">Copy</span></button>");
     const custom = { x: { label: "X", url: "https://x.test/" } };
     expect(
       (await render(fence("x"), { customServices: custom })).match(menuIcon),
@@ -222,15 +222,39 @@ describe.each([
       expect(row).toContain(`title="${name}"`);
     }
     expect(row).not.toMatch(/>(Copy|Claude|Open in)</);
-    expect(menu).toContain("</span>ChatGPT</button>");
+    expect(menu).toContain(">ChatGPT</span></button>");
 
     const some = await render(fence(), { ...site, iconOnly: ["claude"] });
-    expect(some).toContain("</span>Copy</button>");
-    expect(some).not.toContain("</span>Claude</button>");
+    expect(some).toContain(">Copy</span></button>");
+    expect(some).not.toContain(">Claude</span></button>");
     // No icon, so its text stays.
     expect(
       await render(fence("grok"), { iconOnly: true, icons: false }),
-    ).toContain(">Grok</button>");
+    ).toContain(">Grok</span></button>");
+  });
+
+  // A phone shows only the logos of the services then.
+  it("names services in a tooltip from four buttons in the row on", async () => {
+    const titles = async (meta: string, options?: RemarkPromptOptions) => {
+      const { row, menu } = split(await render(fence(meta), options));
+      expect(menu ?? "").not.toMatch(/<button type="submit"[^>]*title=/);
+      return [...row.matchAll(/ title="([^"]*)"/g)].map(([, name]) => name);
+    };
+    expect(await titles("claude chatgpt")).toEqual([]);
+    expect(await titles("claude chatgpt cursor")).toEqual([
+      "Open in Claude",
+      "Open in ChatGPT",
+      "Open in Cursor",
+    ]);
+    expect(await titles("claude menu chatgpt cursor grok")).toEqual([]);
+    expect(await titles("claude chatgpt menu cursor grok")).toEqual([
+      "Open in Claude",
+      "Open in ChatGPT",
+    ]);
+    // It keeps its text, since it has no icon.
+    expect(
+      await titles("claude chatgpt cursor", { icons: { cursor: false } }),
+    ).toEqual(["Open in Claude", "Open in ChatGPT"]);
   });
 
   it("can't be broken out of by an icon's address", async () => {
