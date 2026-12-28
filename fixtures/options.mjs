@@ -37,14 +37,16 @@ export const layouts = {
   "raw-first": { views: ["raw", "prompt"], buttonsPosition: "bottom" },
   "prompt-only": { views: ["prompt"], buttonsPosition: "bottom" },
   "raw-only": { views: ["raw"] },
-  chinese: { labels: zhCN },
 };
+// Settings for one page. `chinese` has prompts of its own.
+const pageSettings = { ...layouts, chinese: { labels: zhCN } };
 const layoutOf = (path = "") =>
-  Object.keys(layouts).find((name) => path.includes(`${name}.`)) ?? "default";
+  Object.keys(pageSettings).find((name) => path.includes(`${name}.`)) ??
+  "default";
 const forEachLayout = (create) => ({
   default: create(promptOptions),
   ...Object.fromEntries(
-    Object.entries(layouts).map(([name, layout]) => [
+    Object.entries(pageSettings).map(([name, layout]) => [
       name,
       create({ ...promptOptions, ...layout }),
     ]),

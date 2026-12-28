@@ -28,11 +28,11 @@ for (const name of [
   "fences.mdx",
   "long.mdx",
   "settings.md",
+  "chinese.md",
   // Docusaurus and Fumadocs leave out which view is checked in `.md` files.
   ...Object.keys(layouts).map((layout) => `${layout}.md`),
 ]) {
-  const isLayout = name !== "chinese.md" && name.replace(".md", "") in layouts;
-  const file = isLayout ? "layout.md" : name;
+  const file = name.replace(".md", "") in layouts ? "layout.md" : name;
   const source = await readFile(
     new URL(`content/${file}`, import.meta.url),
     "utf8",

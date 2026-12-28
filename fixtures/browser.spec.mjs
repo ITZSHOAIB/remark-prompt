@@ -427,9 +427,11 @@ const isAccessible = async (page, host, routes, css = "/**/") => {
     if (switches.length) await scan("the other view");
     const [first] = await page.locator(".remark-prompt").all();
     await first.locator(".remark-prompt-copy").click();
-    await expect(status(first)).toHaveText("Prompt copied.");
+    await expect(status(first)).toHaveText(/Prompt copied\.|提示词已复制。/);
     await scan("after copying");
-    const menu = menuButton(page.locator(".remark-prompt"));
+    const menu = page.locator(".remark-prompt").getByRole("button", {
+      name: /^(Open in|打开方式)$/,
+    });
     if (await menu.count()) {
       await menu.click();
       await scan("menu open");
@@ -2110,6 +2112,13 @@ for (const host of Object.keys(allowed)) {
         test("fit in Chinese", async ({ page }) => {
           await fits(page, host, css, "chinese/");
         });
+        for (const colorScheme of ["light", "dark"])
+          test(`are accessible in Chinese in ${colorScheme} mode`, async ({
+            page,
+          }) => {
+            await page.emulateMedia({ colorScheme });
+            await isAccessible(page, host, ["chinese/"], css);
+          });
         test("fit, and cut nothing off", async ({ page }) => {
           await fits(page, host, css, "raw-first/");
           await page.emulateMedia({ reducedMotion: "reduce" });

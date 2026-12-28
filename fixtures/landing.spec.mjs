@@ -813,7 +813,7 @@ test.describe("landing page", () => {
       await page.goBack();
     }
     // The list of assistants, with nothing to tap.
-    await expect(page.locator("#services li:visible")).toHaveCount(9);
+    await expect(page.locator("#services li:visible")).toHaveCount(13);
     // Buttons that would do nothing are hidden.
     await expect(page.locator(".needs-js:visible")).toHaveCount(0);
     await context.close();
