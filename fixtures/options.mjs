@@ -1,3 +1,5 @@
+import zhCN from "remark-prompt/labels/zh-CN";
+
 const icon = (path) =>
   `data:image/svg+xml,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="${path}" stroke="#07f" stroke-width="3"/></svg>`)}`;
 
@@ -35,6 +37,7 @@ export const layouts = {
   "raw-first": { views: ["raw", "prompt"], buttonsPosition: "bottom" },
   "prompt-only": { views: ["prompt"], buttonsPosition: "bottom" },
   "raw-only": { views: ["raw"] },
+  chinese: { labels: zhCN },
 };
 const layoutOf = (path = "") =>
   Object.keys(layouts).find((name) => path.includes(`${name}.`)) ?? "default";

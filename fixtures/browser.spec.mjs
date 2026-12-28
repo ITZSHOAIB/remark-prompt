@@ -2049,8 +2049,67 @@ for (const host of Object.keys(allowed)) {
         }
     });
 
+    test("sends a Chinese prompt to the assistants of a Chinese site", async ({
+      page,
+    }) => {
+      for (const url of ["https://www.kimi.com/**", "https://chat.qwen.ai/**"])
+        await page.context().route(url, (route) => route.fulfill({ body: "" }));
+      await page.goto(`/${host}/chinese/`);
+      const prompt = block(page, "把我的应用");
+      const send = (name) =>
+        prompt.getByRole("button", { name: `在 ${name} 中打开`, exact: true });
+      const text = await promptText(prompt);
+      const kimi = await openedBy(page, send("Kimi"));
+      expect(kimi.pathname).toBe("/_prefill_chat");
+      expect(kimi.searchParams.get("send_immediately")).toBe("false");
+      expect(unix(kimi.searchParams.get("prefill_prompt"))).toBe(text);
+      const qwen = await openedBy(page, send("Qwen"));
+      expect(unix(qwen.searchParams.get("text"))).toBe(text);
+      for (const [name, url] of [
+        ["DeepSeek", "https://chat.deepseek.com/"],
+        ["豆包", "https://www.doubao.com/chat/"],
+      ])
+        await expect(
+          prompt.getByRole("button", {
+            name: `复制提示词并打开 ${name}`,
+            exact: true,
+          }),
+        ).toHaveAttribute("data-open-url", url);
+      await copies(page, prompt);
+      await expect(status(prompt)).toHaveText("提示词已复制。");
+    });
+
+    test("shows the logos that are in the block", async ({ page }) => {
+      await page.goto(`/${host}/chinese/`);
+      for (const colorScheme of ["light", "dark"]) {
+        await page.emulateMedia({ colorScheme });
+        const logos = page.locator(
+          ".remark-prompt-service .remark-prompt-icon:visible, [data-logo] .remark-prompt-icon:visible",
+        );
+        // Four buttons, and three on the menu.
+        await expect(logos).toHaveCount(7);
+        for (const logo of await logos.all()) {
+          const loaded = await logo.evaluate(async (node) => {
+            const style = getComputedStyle(node);
+            const [, src] =
+              /url\("(data:.*)"\)/.exec(
+                `${style.maskImage} ${style.backgroundImage}`,
+              ) ?? [];
+            const image = new Image();
+            image.src = src;
+            await image.decode();
+            return image.naturalWidth;
+          });
+          expect(loaded).toBeGreaterThan(0);
+        }
+      }
+    });
+
     for (const [name, css] of [["no", "/**/"], ...Object.entries(themes)])
       test.describe(`other layouts with ${name} theme`, () => {
+        test("fit in Chinese", async ({ page }) => {
+          await fits(page, host, css, "chinese/");
+        });
         test("fit, and cut nothing off", async ({ page }) => {
           await fits(page, host, css, "raw-first/");
           await page.emulateMedia({ reducedMotion: "reduce" });

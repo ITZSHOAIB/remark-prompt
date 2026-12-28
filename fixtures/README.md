@@ -31,6 +31,7 @@ The other pages are only for tests, and the demo doesn't link to them:
 - `settings/` tests what one prompt can set for itself.
 - `raw-first/`, `prompt-only/` and `raw-only/` test the layouts in
   [options.mjs](options.mjs), all with the prompts from `layout.md`.
+- `chinese/` tests the Chinese texts, and the assistants whose logo is in the block.
 
 [options.mjs](options.mjs) sets the default service, registers the custom ones, and
 gives every part a class of its own, such as `own-copy`, for the tests to style.
