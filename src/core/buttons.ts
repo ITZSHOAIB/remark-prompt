@@ -1,3 +1,4 @@
+import { logos } from "./logos.js";
 import { type ResolvedService, type ServiceId, services } from "./services.js";
 
 /** `"copy"`, a service id, or one drop-down menu of services. */
@@ -15,7 +16,7 @@ export type Button =
   | { kind: "menu"; services: readonly ResolvedService[] };
 
 export interface Icon {
-  /** Absent for our own, whose image is in the stylesheet. */
+  /** Absent when the image is in our stylesheet. */
   src?: string;
   fullColor: boolean;
 }
@@ -77,19 +78,22 @@ export const promptButtons = (
     : [...chosen, { kind: "copy" }];
 };
 
-/** Presets whose logo in `src/icons` has its own colors. */
+/** Presets whose logo has its own colors. */
 const colorLogos = new Set([
   "claude",
   "copilot",
+  "deepseek",
+  "doubao",
   "gemini",
   "mistral",
   "perplexity",
 ]);
 
-/**
- * The icon of every button: ours, which the stylesheet holds, unless the site
- * sets its own or turns it off.
- */
+const logoSrc = (id: string) =>
+  logos[id] &&
+  `data:image/svg+xml,${logos[id].replace(/[%#<>"]/g, encodeURIComponent)}`;
+
+/** The icon of every button: ours, unless the site sets its own or turns it off. */
 export const resolveIcons = (
   options: false | Record<string, IconOption | false>,
   isService: (id: string) => boolean,
@@ -97,7 +101,7 @@ export const resolveIcons = (
   const icons = new Map<string, Icon>();
   if (options === false) return icons;
   for (const id of ["copy", "menu", ...Object.keys(services)])
-    icons.set(id, { fullColor: colorLogos.has(id) });
+    icons.set(id, { src: logoSrc(id), fullColor: colorLogos.has(id) });
   for (const [id, option] of Object.entries(options)) {
     if (!icons.has(id) && !isService(id))
       fail(`icons: unknown button "${id}".`);

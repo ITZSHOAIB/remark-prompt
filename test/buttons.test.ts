@@ -1,5 +1,6 @@
 import { readdirSync, readFileSync } from "node:fs";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { logos } from "../src/core/logos.js";
 import { type RemarkPromptOptions, services } from "../src/index.js";
 import { remarkHtml, satteriHtml } from "./helpers.js";
 
@@ -294,11 +295,34 @@ describe("our icons", () => {
   const folder = new URL("../src/icons/", import.meta.url);
   const files = readdirSync(folder).filter((name) => name.endsWith(".svg"));
 
-  it("include every preset, Copy and the menu", () => {
-    expect(files.map((name) => name.slice(0, -4)).sort()).toEqual(
-      [...Object.keys(services), "copy", "menu"].sort(),
-    );
+  it("include every preset, Copy and the menu, once each", () => {
+    expect(
+      [...files.map((name) => name.slice(0, -4)), ...Object.keys(logos)].sort(),
+    ).toEqual([...Object.keys(services), "copy", "menu"].sort());
   });
+
+  it.each(Object.entries(logos))(
+    "put %s in the page that shows it",
+    (id, svg) => {
+      const image = decodeURIComponent(
+        satteriHtml(fence(), { buttons: [id] }).match(
+          /--_icon: url\((?:"|&#x22;|&quot;)data:image\/svg\+xml,(.*?)(?:"|&#x22;|&quot;)\)/,
+        )?.[1] ?? "",
+      );
+      expect(image).toBe(svg);
+      // Tools that read styles as a list would end the style there.
+      expect(svg).not.toContain(";");
+      expect(satteriHtml(fence())).not.toContain("--_icon");
+    },
+  );
+
+  it.each(Object.entries(logos))(
+    "shows %s in its own colors if it has any",
+    (id, svg) => {
+      const html = satteriHtml(fence(), { buttons: [id] });
+      expect(/data-full-color/.test(html)).toBe(/#[0-9a-f]{6}"/i.test(svg));
+    },
+  );
 
   it.each(files)("shows %s in its own colors if it has any", (name) => {
     const svg = readFileSync(new URL(name, folder), "utf8");

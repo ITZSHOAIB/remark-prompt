@@ -10,6 +10,10 @@ export const assistants = {
   grok: "Grok",
   mistral: "Mistral",
   perplexity: "Perplexity",
+  deepseek: "DeepSeek",
+  doubao: "豆包",
+  kimi: "Kimi",
+  qwen: "Qwen",
 };
 
 /** Easy to see on white and on black, and behind white text. */

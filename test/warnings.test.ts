@@ -13,7 +13,7 @@ const customServices = {
   kagi: { label: "Kagi", url: "https://kagi.com/assistant?q={prompt}" },
 };
 const presets =
-  "chatgpt, claude, cursor, github-copilot, grok, copilot, gemini, mistral, perplexity";
+  "chatgpt, claude, cursor, github-copilot, grok, copilot, gemini, mistral, perplexity, deepseek, doubao, kimi, qwen";
 const unknown = (id: string, known = presets) =>
   `Unknown service "${id}". Known services: ${known}.`;
 
