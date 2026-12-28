@@ -58,8 +58,12 @@ What you can write after `prompt`, in any order. In a directive, the same words 
 | `gemini` | Gemini | Copies the prompt, then opens Gemini |
 | `mistral` | Le Chat | Copies the prompt, then opens Le Chat |
 | `perplexity` | Perplexity | Copies the prompt, then opens Perplexity |
+| `deepseek` | DeepSeek | Copies the prompt, then opens DeepSeek |
+| `doubao` | 豆包 | Copies the prompt, then opens 豆包 |
+| `kimi` | Kimi | Opens Kimi with the prompt filled in. The reader sends it |
+| `qwen` | Qwen | Opens Qwen with the prompt filled in. The reader sends it |
 
-The ids are the same as [Mirrordown](https://github.com/mirrordown/mirrordown)'s, so prompts written for it keep working.
+The first nine ids are the same as [Mirrordown](https://github.com/mirrordown/mirrordown)'s, so prompts written for it keep working.
 
 A mistyped id on a prompt prints a warning, and the other buttons still show. If none are left, the prompt uses the site's own:
 
@@ -83,7 +87,7 @@ What each entry of `customServices` takes:
 
 ## Labels
 
-Change any of them for a site in another language. `{service}` becomes the assistant's name.
+Change any of them for a site in another language. `{service}` becomes the assistant's name. For Simplified Chinese, [import them](#in-chinese).
 
 | Label | Default | Where it is |
 | --- | --- | --- |
@@ -129,6 +133,28 @@ remarkPrompt({
 });
 ```
 </Example>
+
+### In Chinese
+
+The texts in Simplified Chinese come with the package. To change one, add it after them: `labels: { ...zhCN, copy: "拷贝" }`.
+
+<Example label="On a Chinese site">
+````md
+```prompt title="检查我的页面" open
+检查这个页面，并改正错别字。
+```
+````
+```js
+import zhCN from "remark-prompt/labels/zh-CN";
+
+remarkPrompt({
+  labels: zhCN,
+  buttons: ["copy", "deepseek", "kimi", { menu: ["doubao", "qwen", "chatgpt"] }],
+});
+```
+</Example>
+
+A Chinese character counts as nine in an assistant's [`maxLength`](#your-own-assistants), so a Chinese prompt with more than about 900 is copied instead of put in the link.
 
 ## CSS variables
 

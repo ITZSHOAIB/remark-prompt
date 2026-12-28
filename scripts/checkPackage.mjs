@@ -37,6 +37,9 @@ assert.equal(
   "function",
 );
 assert.equal(typeof (await import("remark-prompt/astro")).default, "function");
+const zhCN = "remark-prompt/labels/zh-CN";
+assert.equal((await import(zhCN)).default.copy, "复制", "the Chinese texts");
+assert.equal(require(zhCN).default.copy, "复制", "the Chinese texts");
 await import("remark-prompt/client"); // must not touch `document` on the server
 
 const docusaurus = require("remark-prompt/docusaurus");

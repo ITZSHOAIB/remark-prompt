@@ -1,12 +1,15 @@
 import { readFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import remarkPrompt from "remark-prompt";
+import zhCN from "remark-prompt/labels/zh-CN";
 import { scopeCss } from "./scope.mjs";
 
 const { resolve } = createRequire(import.meta.url);
 const read = (path) => readFileSync(resolve(path), "utf8");
 const variables = (css) => css.match(/--remark-prompt-[\w-]+/g) ?? [];
 const known = new Set(variables(read("remark-prompt/styles.css")));
+
+const chineseImport = /^import zhCN from "remark-prompt\/labels\/zh-CN";\s+/;
 
 /** A site's CSS, for the block of one example instead of the whole page. */
 const cssFor = (name, css) => {
@@ -29,7 +32,8 @@ const tab = (label, ...content) => [
 /**
  * Turns `<Example label="…">` into tabs. Inside it are code blocks: the Markdown
  * an author writes, and the site's config (`js`) and CSS if it needs them. The
- * package makes the preview from those, so they can't differ from it.
+ * package makes the preview from those, so they can't differ from it. A config may
+ * import the Chinese texts.
  */
 export default function remarkExample() {
   const parse = (text) => this.parse(text);
@@ -53,7 +57,11 @@ export default function remarkExample() {
         fail(message);
       }
       const options = config
-        ? new Function("remarkPrompt", `return ${config.value}`)((it) => it)
+        ? new Function(
+            "remarkPrompt",
+            "zhCN",
+            `return ${config.value.replace(chineseImport, "")}`,
+          )((it) => it, zhCN)
         : {};
       const preview = parse(written.value);
       remarkPrompt(options)(preview, {
