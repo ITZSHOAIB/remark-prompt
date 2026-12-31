@@ -1,5 +1,13 @@
 # remark-prompt
 
+## 0.3.1
+
+### Patch Changes
+
+- [#98](https://github.com/ITZSHOAIB/remark-prompt/pull/98) [`959b5a2`](https://github.com/ITZSHOAIB/remark-prompt/commit/959b5a26f2190f62e1ef7d329f5eac197e09587a) Thanks [@ITZSHOAIB](https://github.com/ITZSHOAIB)! - Headings inside a prompt no longer count as headings of the page. On Astro and Starlight, and on sites with `rehype-slug`, they showed in the table of contents and took the page's ids, so a link to `#steps` could end up inside a prompt.
+  
+  They are now `<div role="heading">` with the same level for screen readers, in our own sizes instead of the site's. To style them, use `.remark-prompt-preview [role="heading"]`.
+
 ## 0.3.0
 
 ### Minor Changes
