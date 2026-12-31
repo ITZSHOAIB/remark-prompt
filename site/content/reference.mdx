@@ -219,6 +219,8 @@ The package makes ordinary HTML elements, not raw HTML. Use the name in the `cla
 | `status` | `.remark-prompt-status` | The message after copying. Empty until then, and read out by screen readers |
 | None | `.remark-prompt-tooltip` | The tooltip, at the end of the page while it shows |
 
+A heading in a prompt is a `<div role="heading">`, so it stays out of the page's table of contents. Style it with `.remark-prompt-preview [role="heading"]`, or one level with `[aria-level="2"]`.
+
 You can also leave out our stylesheet and write your own. Then set `excerpt: false`, or style the button under long prompts yourself.
 
 ## Data attributes

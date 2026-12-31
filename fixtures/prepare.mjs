@@ -25,6 +25,7 @@ Acme Mail is a made-up product, and these docs are a demo. The prompt blocks are
 for (const name of [
   ...pages.map((page) => `${page}.md`),
   "markdown.md",
+  "headings.md",
   "fences.mdx",
   "long.mdx",
   "settings.md",

@@ -597,6 +597,22 @@
 :where(.remark-prompt-preview) {
   overflow-wrap: break-word;
 }
+/* Not `<h2>`, so that they stay out of the page's table of contents. */
+:where(.remark-prompt-preview [role="heading"]) {
+  margin-block: 1.25em 0.5em;
+  font-size: 1em;
+  font-weight: 600;
+  line-height: 1.4;
+}
+:where(.remark-prompt-preview [aria-level="1"]) {
+  font-size: 1.375em;
+}
+:where(.remark-prompt-preview [aria-level="2"]) {
+  font-size: 1.25em;
+}
+:where(.remark-prompt-preview [aria-level="3"]) {
+  font-size: 1.125em;
+}
 .remark-prompt-preview > :first-child {
   margin-top: 0;
 }

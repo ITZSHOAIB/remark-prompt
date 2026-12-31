@@ -1,5 +1,6 @@
 import { type State, toHast } from "mdast-util-to-hast";
 import { classes, type PromptElement } from "../core/contract.js";
+import { headingRole } from "../core/preview.js";
 
 type Element = Extract<ReturnType<typeof toHast>, { type: "element" }>;
 
@@ -28,6 +29,8 @@ const toElement = (element: PromptElement, id: string, jsx: boolean): Element =>
   toHast(element, {
     // Keeps footnote ids apart from the page's and other prompts'.
     clobberPrefix: `${id}-`,
+    footnoteLabelTagName: "div",
+    footnoteLabelProperties: { className: ["sr-only"], ...headingRole(2) },
     handlers: {
       promptElement: (state: State, node: PromptElement): Element =>
         // On its own, so footnotes are listed inside the preview.
