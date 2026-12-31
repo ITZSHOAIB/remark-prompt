@@ -67,7 +67,7 @@ for (const { name, highlighter } of hosts) {
       if (origin !== site.origin) continue;
       assert.doesNotMatch(
         pathname,
-        /\/(fences|markdown|long|settings)\//,
+        /\/(fences|markdown|long|settings|headings)\//,
         `${where} links to no test page`,
       );
       const file = pathname.endsWith("/") ? `${pathname}index.html` : pathname;
@@ -99,6 +99,21 @@ for (const { name, highlighter } of hosts) {
     markdown.includes('action="https://cursor.com/link/prompt"'),
     `${name} configured service`,
   );
+
+  // The prompt on this page has its own "Steps".
+  const headings = await readFile(
+    new URL("headings/index.html", directory),
+    "utf8",
+  );
+  const links = [...headings.matchAll(/href="(#[^"]+)"/g)].map(([, id]) => id);
+  assert.ok(links.includes("#before-the-prompt"), `${name} table of contents`);
+  assert.match(
+    headings,
+    /<h2[^>]*\bid="steps"/,
+    `${name} link to the page's own heading`,
+  );
+  for (const id of ["#write-a-post", "#rules", "#tone", "#steps-1"])
+    assert.ok(!links.includes(id), `${name} lists no heading of a prompt`);
 
   const mdxPrompts = prompts(mdx);
   assert.equal(mdxPrompts.length, 6, name);
