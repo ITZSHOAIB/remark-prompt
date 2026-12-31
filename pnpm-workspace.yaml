@@ -19,6 +19,19 @@ overrides:
   parse5: 8.1.1
   websocket-driver: 0.8.3
 
+# html-minifier-terser has no fixed version yet. Only Docusaurus uses it, to
+# build our own test site. Remove these once Docusaurus has a fix.
+auditConfig:
+  ignoreGhsas:
+    - GHSA-64vc-xmc6-68xc
+    - GHSA-8hjf-fpv2-qp3w
+    - GHSA-8qm5-hj8f-2jcg
+    - GHSA-fqqw-8w82-9whr
+    - GHSA-rhj3-8v7v-9x9v
+    - GHSA-w94h-pxwq-2r67
+    - GHSA-xj2w-hgmw-33h3
+    - GHSA-xwg2-h89f-j6f4
+
 allowBuilds:
   core-js: false
   esbuild: true
