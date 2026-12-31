@@ -1,3 +1,5 @@
+import zhCN from "remark-prompt/labels/zh-CN";
+
 const icon = (path) =>
   `data:image/svg+xml,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="${path}" stroke="#07f" stroke-width="3"/></svg>`)}`;
 
@@ -36,12 +38,15 @@ export const layouts = {
   "prompt-only": { views: ["prompt"], buttonsPosition: "bottom" },
   "raw-only": { views: ["raw"] },
 };
+// Settings for one page. `chinese` has prompts of its own.
+const pageSettings = { ...layouts, chinese: { labels: zhCN } };
 const layoutOf = (path = "") =>
-  Object.keys(layouts).find((name) => path.includes(`${name}.`)) ?? "default";
+  Object.keys(pageSettings).find((name) => path.includes(`${name}.`)) ??
+  "default";
 const forEachLayout = (create) => ({
   default: create(promptOptions),
   ...Object.fromEntries(
-    Object.entries(layouts).map(([name, layout]) => [
+    Object.entries(pageSettings).map(([name, layout]) => [
       name,
       create({ ...promptOptions, ...layout }),
     ]),

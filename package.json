@@ -24,6 +24,10 @@
       "types": "./dist/client.d.ts",
       "default": "./dist/client.js"
     },
+    "./labels/zh-CN": {
+      "types": "./dist/labels/zh-CN.d.ts",
+      "default": "./dist/labels/zh-CN.js"
+    },
     "./styles.css": "./dist/styles.css",
     "./themes/card.css": "./dist/themes/card.css",
     "./themes/line.css": "./dist/themes/line.css",

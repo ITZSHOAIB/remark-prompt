@@ -56,7 +56,7 @@ Add the remark-prompt plugin to this docs site, so I can write prompts in Markdo
 
 - **It looks like your docs.** The block picks up your site's fonts and colors, in light and dark, with nothing to set up.
 - **A prompt can contain anything.** `<PROJECT_NAME>`, `{var}` and HTML show as you wrote them, and can't break an MDX page.
-- **Nine assistants are built in,** and you can [add your own](https://remark-prompt.sohab.dev/docs/customize/assistants/) with one link.
+- **Thirteen assistants are built in,** and you can [add your own](https://remark-prompt.sohab.dev/docs/customize/assistants/) with one link.
 - **It is light.** Plain HTML and CSS, with one small script for Copy and tooltips. There is no framework to load.
 - **It is accessible.** Every button works by keyboard and has a full name for screen readers, and prompts open without JavaScript.
 - **You can change all of it:** [themes](https://remark-prompt.sohab.dev/docs/customize/themes/), [colors](https://remark-prompt.sohab.dev/docs/customize/colors/), [buttons](https://remark-prompt.sohab.dev/docs/customize/buttons/), [layout](https://remark-prompt.sohab.dev/docs/customize/layout/) and every word.

@@ -25,7 +25,7 @@ Markdown → adapter → core → prompt block → adapter → HTML
 
 - `transform.ts`: the plugin's options, and one transform per file. Start here.
 - `syntax.ts` reads a fence or directive. `settings.ts` reads what one prompt sets for itself.
-- `services.ts`: the presets, and how each link carries a prompt.
+- `services.ts`: the presets, and how each link carries a prompt. `logos.ts` has the logos of the newer ones.
 - `buttons.ts`, `layout.ts`, `excerpt.ts`: which buttons and views show, and how a long prompt is cut short.
 - `preview.ts` reads the prompt as Markdown. `render.ts` makes the elements.
 - `contract.ts`: every class and attribute in the HTML.
@@ -59,7 +59,7 @@ For your own site, [one option](https://remark-prompt.sohab.dev/docs/customize/a
 
 1. Open the service's link with a prompt that has line breaks, `&` and `#`. If the prompt arrives whole, put `{prompt}` in the URL. If not, leave it out, and the button copies the prompt first.
 2. Add its id, name and URL to `src/core/services.ts`.
-3. Add its logo as `src/icons/<id>.svg`, and credit it in `src/icons/LICENSE` if it isn't from lobe-icons. If the logo has its own colors, add the id to the list in `src/core/buttons.ts`.
+3. Add its logo to `src/core/logos.ts`, which puts it only on pages that show its button. (`src/icons/` goes into the stylesheet of every page, so it stays as it is.) Credit it in `src/icons/LICENSE` if it isn't from lobe-icons. If the logo has its own colors, add the id to the list in `src/core/buttons.ts`.
 4. Run `pnpm test`. Update the lists in `test/services.test.ts` and `test/warnings.test.ts`.
 5. Add it to `site/content/reference.mdx`, `site/content/writing-prompts.mdx` and `site/lib/playground.mjs`. No test catches the last two.
 6. Correct the number of assistants in `README.md` and `demo/index.html`.

@@ -9,6 +9,7 @@ import remarkParse from "remark-parse";
 import remarkRehype from "remark-rehype";
 import { unified } from "unified";
 import { build } from "vite";
+import { logos as inlineLogos } from "../dist/core/logos.js";
 import remarkPrompt from "../dist/index.js";
 
 const read = async (path) =>
@@ -125,7 +126,7 @@ async function services() {
       id,
       label: name.trim(),
       copies: does.startsWith("Copies"),
-      icon: (await read(`../src/icons/${id}.svg`))
+      icon: (inlineLogos[id] ?? (await read(`../src/icons/${id}.svg`)))
         .replace("<svg ", '<svg aria-hidden="true" ')
         .trim(),
     })),

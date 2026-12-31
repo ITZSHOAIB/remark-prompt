@@ -312,9 +312,9 @@ test.describe("landing page", () => {
       .split("\n## Assistants\n")[1]
       .split("\n## ")[0];
     const services = [...table.matchAll(/^\| `([\w-]+)` \| ([^|]+) \|/gm)];
-    // The heading says "Nine", so change it when this fails.
-    expect(services).toHaveLength(9);
-    await expect(page.locator("#services h2")).toHaveText(/^Nine /);
+    // The heading says "Thirteen", so change it when this fails.
+    expect(services).toHaveLength(13);
+    await expect(page.locator("#services h2")).toHaveText(/^Thirteen /);
     await expect(page.locator("#services li")).toHaveCount(services.length);
     for (const [, id, label] of services) {
       const row = page.locator("#services li", {
@@ -436,7 +436,7 @@ test.describe("landing page", () => {
     }
   });
 
-  test("catches the nine assistants, and says what each one does", async ({
+  test("catches every assistant, and says what each one does", async ({
     page,
   }) => {
     await page.emulateMedia(still);
@@ -449,8 +449,8 @@ test.describe("landing page", () => {
         /^\| `([\w-]+)` \| ([^|]+) \| ((?:Opens|Copies)[^|]*) \|$/gm,
       ),
     ];
-    expect(services).toHaveLength(9);
-    await expect(shelf.locator(".logos button")).toHaveCount(9);
+    expect(services).toHaveLength(13);
+    await expect(shelf.locator(".logos button")).toHaveCount(13);
     await expect(typed).toHaveText("```prompt claude");
     await expect(button("claude")).toBeVisible();
     for (const [, id, label, does] of services) {
@@ -813,7 +813,7 @@ test.describe("landing page", () => {
       await page.goBack();
     }
     // The list of assistants, with nothing to tap.
-    await expect(page.locator("#services li:visible")).toHaveCount(9);
+    await expect(page.locator("#services li:visible")).toHaveCount(13);
     // Buttons that would do nothing are hidden.
     await expect(page.locator(".needs-js:visible")).toHaveCount(0);
     await context.close();

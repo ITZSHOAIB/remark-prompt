@@ -23,18 +23,22 @@ const kind = (id: string) => createRegistry().get(id)?.action.kind;
 describe("registry", () => {
   const registry = createRegistry();
 
-  it("holds every Mirrordown preset", () => {
+  it("holds every preset", () => {
     expect([...registry.keys()].sort()).toEqual(
       [
         "chatgpt",
         "claude",
         "copilot",
         "cursor",
+        "deepseek",
+        "doubao",
         "gemini",
         "github-copilot",
         "grok",
+        "kimi",
         "mistral",
         "perplexity",
+        "qwen",
       ].sort(),
     );
   });
@@ -50,10 +54,31 @@ describe("registry", () => {
       action: "https://github.com/copilot",
       fields: [["prompt", null]],
     });
+    expect(registry.get("qwen")?.action).toEqual({
+      kind: "form",
+      action: "https://chat.qwen.ai/",
+      fields: [["text", null]],
+    });
+    // The first field tells Kimi not to send the prompt by itself.
+    expect(registry.get("kimi")?.action).toEqual({
+      kind: "form",
+      action: "https://www.kimi.com/_prefill_chat",
+      fields: [
+        ["send_immediately", "false"],
+        ["prefill_prompt", null],
+      ],
+    });
   });
 
   it("makes templates without a placeholder copy-and-open", () => {
-    for (const id of ["copilot", "gemini", "mistral", "perplexity"])
+    for (const id of [
+      "copilot",
+      "gemini",
+      "mistral",
+      "perplexity",
+      "deepseek",
+      "doubao",
+    ])
       expect(kind(id), id).toBe("copy");
   });
 

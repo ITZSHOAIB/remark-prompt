@@ -15,7 +15,7 @@ export interface ServiceDefinition {
   maxLength?: number;
 }
 
-/** Match Mirrordown 0.1.x ids, labels and destinations. */
+/** The first nine match Mirrordown 0.1.x ids, labels and destinations. */
 export const services = {
   chatgpt: { label: "ChatGPT", url: "https://chatgpt.com/?prompt={prompt}" },
   claude: { label: "Claude", url: "https://claude.ai/new?q={prompt}" },
@@ -35,6 +35,14 @@ export const services = {
   gemini: { label: "Gemini", url: "https://gemini.google.com/app" },
   mistral: { label: "Le Chat", url: "https://chat.mistral.ai/chat" },
   perplexity: { label: "Perplexity", url: "https://www.perplexity.ai/" },
+  deepseek: { label: "DeepSeek", url: "https://chat.deepseek.com/" },
+  doubao: { label: "豆包", url: "https://www.doubao.com/chat/" },
+  kimi: {
+    label: "Kimi",
+    // The first part tells Kimi not to send the prompt by itself.
+    url: "https://www.kimi.com/_prefill_chat?send_immediately=false&prefill_prompt={prompt}",
+  },
+  qwen: { label: "Qwen", url: "https://chat.qwen.ai/?text={prompt}" },
 } as const satisfies Record<string, ServiceDefinition>;
 
 export type PresetId = keyof typeof services;
